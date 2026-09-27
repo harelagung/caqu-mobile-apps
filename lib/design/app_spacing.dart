@@ -20,7 +20,6 @@ abstract final class AppSizes {
   static const minTouchTarget = 48.0;
   static const homeTileAspectRatio = 1 / 0.85;
   static const bottomNavBarHeight = 56.0;
-  static const homeIndicatorHeight = 5.0;
   static const categoryIconTile = 40.0;
   static const listRowMinHeight = 64.0;
   static const menuRowHeight = 56.0;

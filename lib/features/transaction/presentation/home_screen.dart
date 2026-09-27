@@ -68,12 +68,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             AppSpacing.md,
           ),
           children: [
-            TransactionSearchBar(
-              controller: _searchController,
-              onSubmitted: _submitSearch,
-              trailing: const SizedBox.shrink(),
-            ),
-            const SizedBox(height: AppSpacing.lg),
             GridView.count(
               crossAxisCount: 2,
               shrinkWrap: true,
@@ -112,6 +106,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ],
             ),
+            TransactionSearchBar(
+              controller: _searchController,
+              onSubmitted: _submitSearch,
+              trailing: const SizedBox.shrink(),
+            ),
+            const SizedBox(height: AppSpacing.lg),
             const SizedBox(height: AppSpacing.xl),
             Text(
               'Transaksi Terbaru',

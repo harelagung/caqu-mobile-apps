@@ -21,7 +21,6 @@ abstract final class AppColors {
   static const textOnDarkSecondary = Color(0xFF9C9C9C);
   static const navActiveOnDark = Color(0xFFFFFFFF);
   static const navInactiveOnDark = Color(0xFF6E6E6E);
-  static const homeIndicatorBar = Color(0xFFFFFFFF);
 
   // ── Semantic amount colours, one pair per canvas ──
   //

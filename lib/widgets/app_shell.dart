@@ -3,7 +3,6 @@ import 'package:caqu/features/auth/presentation/profile_screen.dart';
 import 'package:caqu/features/transaction/presentation/home_screen.dart';
 import 'package:caqu/features/transaction/presentation/riwayat_screen.dart';
 import 'package:caqu/widgets/app_bottom_nav_bar.dart';
-import 'package:caqu/widgets/home_indicator_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -45,7 +44,6 @@ class AppShell extends ConsumerWidget {
                 ? AppColors.navInactiveOnPeach
                 : AppColors.navInactiveOnDark,
           ),
-          const HomeIndicatorBar(),
         ],
       ),
     );

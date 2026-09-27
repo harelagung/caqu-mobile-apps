@@ -1,7 +1,6 @@
 import 'package:caqu/design/app_colors.dart';
 import 'package:caqu/widgets/app_bottom_nav_bar.dart';
 import 'package:caqu/widgets/app_shell.dart';
-import 'package:caqu/widgets/home_indicator_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -34,7 +33,6 @@ class SubRouteScaffold extends ConsumerWidget {
             activeColor: AppColors.navActiveOnDark,
             inactiveColor: AppColors.navInactiveOnDark,
           ),
-          const HomeIndicatorBar(),
         ],
       ),
     );
