@@ -3,7 +3,7 @@ import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:flutter/material.dart';
 
-/// One of the three most recent transactions, sitting directly on peach with no card behind it.
+/// One of the three most recent transactions, sitting on the dark sheet.
 class RecentTransactionTile extends StatelessWidget {
   const RecentTransactionTile({
     required this.title,
@@ -28,7 +28,7 @@ class RecentTransactionTile extends StatelessWidget {
           height: AppSizes.listRowMinHeight,
           child: Row(
             children: [
-              const Icon(Icons.schedule, color: AppColors.textOnPeachSecondary, size: 20),
+              const Icon(Icons.schedule, color: AppColors.textOnDarkSecondary, size: 20),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
@@ -40,7 +40,7 @@ class RecentTransactionTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.bodyLarge.copyWith(
-                        color: AppColors.textOnPeachPrimary,
+                        color: AppColors.textOnDarkPrimary,
                       ),
                     ),
                     Text(
@@ -48,7 +48,7 @@ class RecentTransactionTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.bodyMedium.copyWith(
-                        color: AppColors.textOnPeachSecondary,
+                        color: AppColors.textOnDarkSecondary,
                       ),
                     ),
                   ],
