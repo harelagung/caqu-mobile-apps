@@ -56,54 +56,55 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           error: (error, stack) => false,
         );
 
-    return DecoratedBox(
-      decoration: const BoxDecoration(gradient: AppColors.peachCanvasGradient),
+    return Container(
+      decoration: BoxDecoration(
+        gradient: AppColors.peachCanvasGradient,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(AppRadius.sheetTop)),
+      ),
       child: SafeArea(
         bottom: false,
         child: Column(
           children: [
             Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: AppSizes.screenPadding,
-                vertical: AppSpacing.md,
-              ),
-              child: GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: AppSpacing.md,
-                crossAxisSpacing: AppSpacing.md,
-                childAspectRatio: AppSizes.homeTileAspectRatio,
-                children: [
-                  CategoryTile(
-                    icon: Icons.arrow_upward,
-                    accent: AppColors.expenseOnPeach,
-                    label: 'Pengeluaran',
-                    onTap: () => _openForm(TransactionType.expense),
-                  ),
-                  CategoryTile(
-                    icon: Icons.arrow_downward,
-                    accent: AppColors.incomeOnPeach,
-                    label: 'Pemasukan',
-                    onTap: () => _openForm(TransactionType.income),
-                  ),
-                  CategoryTile(
-                    icon: Icons.account_balance_wallet,
-                    accent: AppColors.textOnDarkPrimary,
-                    label: 'Dompet',
-                    onTap: () => Navigator.of(
-                      context,
-                    ).push(MaterialPageRoute(builder: (_) => const DompetScreen())),
-                  ),
-                  CategoryTile(
-                    icon: Icons.bar_chart,
-                    accent: AppColors.textOnDarkPrimary,
-                    label: 'Laporan',
-                    onTap: () => Navigator.of(
-                      context,
-                    ).push(MaterialPageRoute(builder: (_) => const LaporanScreen())),
-                  ),
-                ],
+              padding: EdgeInsets.only(top: AppSpacing.md),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
+                child: GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: AppSpacing.md,
+                  crossAxisSpacing: AppSpacing.md,
+                  childAspectRatio: AppSizes.homeTileAspectRatio,
+                  children: [
+                    CategoryTile(
+                      icon: Icons.arrow_upward,
+                      accent: AppColors.expenseOnPeach,
+                      label: 'Pengeluaran',
+                      onTap: () => _openForm(TransactionType.expense),
+                    ),
+                    CategoryTile(
+                      icon: Icons.arrow_downward,
+                      accent: AppColors.incomeOnPeach,
+                      label: 'Pemasukan',
+                      onTap: () => _openForm(TransactionType.income),
+                    ),
+                    CategoryTile(
+                      icon: Icons.account_balance_wallet,
+                      accent: AppColors.textOnDarkPrimary,
+                      label: 'Dompet',
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => const DompetScreen())),
+                    ),
+                    CategoryTile(
+                      icon: Icons.bar_chart,
+                      accent: AppColors.textOnDarkPrimary,
+                      label: 'Laporan',
+                      onTap: () => Navigator.of(context)
+                          .push(MaterialPageRoute(builder: (_) => const LaporanScreen())),
+                    ),
+                  ],
+                ),
               ),
             ),
             Expanded(
@@ -113,7 +114,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SizedBox(height: AppSpacing.md),
+                      const SizedBox(height: AppSpacing.xl),
                       Padding(
                         padding: EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
                         child: TransactionSearchBar(
