@@ -1,0 +1,220 @@
+# PRD — Caqu (Catatan Saku)
+
+Version 1.0 · 2026-09-27 · Status: agreed, ready for build
+
+## 1. Summary
+
+Caqu is an offline Android expense tracker. A person records what they spend and earn,
+groups it into colour-coded categories, and reviews it per month. Everything is stored on the
+device in SQLite. There is no account, no server, and no network call at runtime.
+
+The app is opened with a 4-digit PIN. On first launch the user chooses that PIN; after that the
+app re-locks whenever it leaves the foreground.
+
+## 2. Problem
+
+Keeping a cash record in a notebook works until you want to know where the month went. The
+common existing options fail in one of two ways: a notebook gives no totals, and a bank app
+only shows what a particular bank already knows about. Caqu covers the gap for someone who
+wants three things at once: fast capture, a plain answer per category, and no bank connection.
+
+## 3. Goals and non-goals
+
+### Goals for v1
+1. Record an income or expense in under five seconds.
+2. See total income, total expense, and balance for any month at a glance.
+3. Find a specific past transaction by keyword, category, or date range.
+4. Organise records into categories that are visually distinct without reading a legend.
+5. Keep the data private to the device behind a PIN.
+6. Work with no network connection, indefinitely.
+
+### Non-goals for v1
+Bank sync, shared/multi-user budgets, receipt photos, recurring transaction rules, export to
+CSV or PDF, push reminders, charts, cloud backup, and any form of account system. See
+`AGENTS.md` §9 for the full cut list.
+
+## 4. Persona
+
+**Rina, 22, student in Bandung.** Records roughly 30 transactions a month, mostly food and
+transport, occasionally a part-time payment. Checks her spending on the last three days of the
+month. Uses a mid-range Android phone on an intermittent connection, so an app that stalls
+without signal is a dealbreaker. Will not make an account anywhere.
+
+## 5. User stories and acceptance criteria
+
+### US-1 First-run PIN creation
+As a new user, I set my PIN so nobody else who picks up my phone can read my finances.
+
+- Given the app has never been opened, when I launch it, then I see a "Buat PIN" screen and cannot reach any data.
+- Given I enter a 4-digit PIN and its confirmation and they match, when I confirm, then the PIN is stored and I land on Home.
+- Given the two entries differ, when I confirm, then I see "PIN tidak cocok" and stay on the screen.
+- Given fewer or more than 4 digits entered, when I confirm, then the confirm button is disabled.
+- Given the PIN already exists, when I launch the app, then I go straight to the unlock screen and never to the create screen.
+
+### US-2 Unlock and auto-lock
+As a user, I unlock quickly and the app re-locks by itself when I put the phone down.
+
+- Given the app is locked, when I enter the correct PIN, then I land on Home.
+- Given I enter a wrong PIN, then the dots shake, I see "PIN salah", and the field clears.
+- Given the app was in the foreground, when it goes to background, then it is locked the next time it returns to the foreground.
+- Given the app is locked, then no transaction data is rendered anywhere.
+
+### US-3 Create a transaction
+As a user, I add an expense or income with the fewest possible taps.
+
+- From Home, tapping the "Pengeluaran" tile opens the form with type preset to expense; "Pemasukan" presets to income.
+- From Riwayat, a FAB opens the form with no preset.
+- The amount field accepts digits only and the keyboard is numeric.
+- Given amount is empty or zero, when I save, then I see "Nominal harus lebih dari 0" and nothing is written.
+- Given the title is empty, when I save, then I see "Judul wajib diisi".
+- Given the date is in the future, when I save, then I see "Tanggal tidak bisa di masa depan".
+- Given the form is valid, when I save, then the transaction is written, the form closes, and the list shows it immediately.
+- Given I set a date other than today, then the list groups it under that date's heading.
+
+### US-4 Edit a transaction
+As a user, I correct a mistake without deleting and re-entering the record.
+
+- Tapping a row in Riwayat opens a read-only detail screen.
+- Tapping "Edit" on the detail screen opens the form pre-filled with every field.
+- Saving persists the changes and the detail screen reflects them on return.
+- Given I change only the category, then amount, title, and date are unchanged.
+
+### US-5 Delete a transaction
+As a user, I remove a record I regret adding, and I can change my mind instantly.
+
+- Swiping a row in Riwayat left or right reveals a delete affordance.
+- After confirming the swipe, the row disappears and a snackbar offers "Undo".
+- Given I tap Undo within the snackbar's lifetime, then the transaction returns at its original position and with all fields intact.
+- Given the snackbar times out, then the deletion is permanent.
+- Given I delete from the detail screen, then a confirmation dialog appears first; confirming deletes and returns to Riwayat.
+- Deleting never affects any other transaction.
+
+### US-6 Monthly summary
+As a user, I see where this month stands without doing arithmetic.
+
+- Riwayat opens with the period set to "Bulan Ini".
+- The summary card shows total expense, total income, and the net change for that period.
+- Given the period has no transactions, the card shows Rp 0 for all three figures and a "Belum ada transaksi" line.
+- Changing the period updates the summary card and the list in the same frame.
+
+### US-7 Search, filter, sort
+As a user, I find one specific transaction among many.
+
+- The search field matches against title and note, case-insensitively.
+- Given I type "kopi", then only transactions whose title or note contains "kopi" are listed, and the match count is shown.
+- The filter sheet can narrow by category, by type, and by period simultaneously.
+- Given filters are active, then a removable chip row shows each one with a clear control.
+- The sort sheet offers newest first, oldest first, largest amount, and smallest amount.
+- Search, filters, and sort compose: a search term plus a category filter returns the intersection.
+- Given a search returns nothing, then an empty state names the active filters rather than saying "no data".
+
+### US-8 Manage categories
+As a user, I create categories that match how I actually spend, and I can retire ones I no longer use.
+
+- The category list shows each category with its icon, colour, and the number of transactions using it.
+- Given I save a category with an empty name, then I see "Nama kategori wajib diisi".
+- Given I save with a name already in use, then I see "Kategori sudah ada".
+- The form offers exactly eight colour swatches and forty curated icons; no free colour picker.
+- Given I delete a category that has transactions, then a dialog states how many are affected; confirming deletes the category and those transactions show as "Tanpa Kategori".
+- Given I delete a category with no transactions, then a confirmation dialog is enough.
+
+### US-9 Wallet and balance
+As a user, I see a single running balance.
+
+- Dompet lists wallet rows and shows the balance as income minus expense for the whole record.
+- The screen is a list even though v1 seeds exactly one wallet, so adding more is additive.
+- Editing a wallet's balance directly is not offered; balance is derived, not stored as truth.
+
+### US-10 Report by category
+As a user, I see which category dominated my spending.
+
+- The report screen shows the current period's total expense and a proportional bar per category, ordered largest first.
+- Each row shows the category name, the amount, and its share of total expense as a percentage.
+- Given the period has no expense, the screen shows an empty state.
+- No chart library is used; bars are layout, not plotting.
+
+### US-11 Settings
+As a user, I manage my identity in the app and reset it when needed.
+
+- The profile screen greets me by the name I set and shows my chosen avatar colour.
+- Given I clear the name and save, then the greeting falls back to "Halo" without a name.
+- "Ganti PIN" requires the current PIN before accepting a new one.
+- "Hapus Semua Data" asks for confirmation, states exactly what is deleted, and does not restore the seeded sample data afterwards.
+- The app version is displayed from the package metadata, not hard-coded.
+
+## 6. Data model
+
+Three tables: `kategori`, `dompet`, `transaksi`. A transaction belongs to at most one category
+and at most one wallet; a category and a wallet each have many transactions.
+
+**The DDL, the ERD, the per-column rationale, the index rationale, the query catalogue, and the
+migration strategy are in [`DATABASE.md`](DATABASE.md).** That file is the source of truth for
+the schema; this section states only what a product reader needs.
+
+What matters here:
+
+- A transaction is either an expense or an income. Nothing else — `transfer` was cut.
+- A transaction may have no category, and deleting a category does not delete its transactions.
+  Those become "Tanpa Kategori".
+- Amounts are whole rupiah. Timestamps are epoch milliseconds in UTC. Neither is stored
+  pre-formatted.
+- `tanggal` (when it happened, user-editable) and `created_at` (when the row was written, not
+  editable) are separate fields doing separate jobs.
+- Balance is derived from the transactions, never stored as a number that could disagree with
+  the list it summarises.
+
+Settings that are not relational live in `shared_preferences`: `pin_hash`, `pin_salt`,
+`user_name`, `avatar_color`.
+
+## 7. Seed data
+
+Applied once when the database is created at version 1:
+
+- 8 categories: Makanan, Belanja, Transport, Hiburan, Tagihan, Kesehatan, Pendidikan, Lainnya
+- 1 wallet: "Dompet Utama"
+- 12 sample transactions spread across the current month so the summary card and the report
+  screen have something to show on first launch
+
+Consequence: the empty states are not reachable on a clean install and must be covered by tests
+that inject empty state rather than by manual inspection.
+
+## 8. Visual design summary
+
+Full specification in `DESIGN.md`. In brief: a *Split Canvas* pattern. Home is a solid warm
+peach canvas; Riwayat, Dompet, Report, and Profile put a peach header above a single large
+dark rounded sheet that holds all content. Forms and the PIN screens are neither. No screen
+mixes the two modes.
+
+Three colour values deviate from the obvious choice because the obvious choice failed WCAG AA:
+`navInactiveOnPeach`, `expenseOnPeach`, and `incomeOnPeach`. Do not normalise them back to the
+more saturated variants.
+
+## 9. Non-functional requirements
+
+| Requirement | Target |
+|---|---|
+| Cold start to unlock screen | under 1.5 s on a mid-range device |
+| Save a transaction | under 100 ms to list refresh, excluding the form itself |
+| List with 1000 transactions | scrolls at 60 fps; grouping is computed per build, not per row |
+| Text contrast | WCAG AA: 4.5:1 body, 3:1 large text and UI icons |
+| Touch targets | 48 dp minimum for anything tappable |
+| Offline | no network permission required at runtime |
+| Failure behaviour | a failed write shows a snackbar and leaves the form populated; it never silently drops data |
+
+## 10. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Category soft-detach surprises the user about lost history | The confirmation dialog states the exact transaction count affected before they commit. |
+| Seeded sample data mistaken for real records | The Report and Riwayat screens show a "Data contoh" banner while sample rows are present. |
+| PIN typed wrong with no recovery | Out of scope for v1; documented in `LAPORAN.md` as a known limitation. Adding a recovery question is the v2 fix. |
+| Two sibling Flutter projects broke from the SDK upgrade | Recorded in `AGENTS.md` §10; not this repo's concern. |
+
+## 11. Definition of done for v1
+
+- [ ] All eleven user stories satisfy their acceptance criteria
+- [ ] `flutter analyze` reports zero issues
+- [ ] `flutter test` is green
+- [ ] `flutter build apk --debug` produces an installable APK
+- [ ] Every screen's loading, empty, error, and populated state has been seen on a device
+- [ ] `LAPORAN.md` is complete

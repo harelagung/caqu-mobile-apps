@@ -1,0 +1,262 @@
+# PROGRESS — Caqu
+
+One line per task. Tick the box, append a one-line note with the verification output, and stop.
+Do not start the next task without being asked.
+
+**Gate for every task:** `dart format` then `flutter analyze` clean. Tasks touching tests also
+need `flutter test` green.
+
+---
+
+## Foundation
+
+- [x] **T00** — Upgrade the Flutter toolchain
+  `flutter 3.47.5 · Dart 3.13.4 · JDK 23.0.2 · android-36 + build-tools 36.0.0 · doctor: No issues found!`
+- [x] **T01** — Scaffold project, dependencies, Sora font
+  `com.caqu.app · label Caqu · Sora 400/600/700 · APK built: com.caqu.app / min 24 / target 36`
+- [x] **T02** — Design tokens and theme
+  `app_colors / app_text_styles / app_spacing / app_theme / category_style · 40 icons · analyze clean`
+- [x] **T03** — Currency and date formatting, with tests
+  `29 tests green · id_ID has no symbol separator, prefix is concatenated`
+- [x] **T04** — Database schema, migrations, seed data
+  `16 tests green · AUTOINCREMENT + 3 indexes + foreign_keys ON verified · ON DELETE SET NULL proven`
+- [x] **T05** — Category model and repository
+  `Category + CategoryRepository interface (pure Dart) + sqflite impl · nama is COLLATE NOCASE UNIQUE`
+- [x] **T06** — Wallet model and repository
+  `saldo documented as a stored opening figure, not the displayed balance`
+- [x] **T07** — Transaction model + filter + repository
+  `TransactionType has a non-persistable `unknown` fallback · filter holds only from/to, period label is derived`
+- [x] **T08** — aggregations (monthly summary + breakdown)
+  `Q_SUMMARY / Q_BREAKDOWN / Q_BALANCE in SQL with COALESCE · uncategorised rows kept`
+
+> **Toolchain note:** three machine-specific settings in `AGENTS.md` §1 make the Android build
+> work — a JDK pin, an NDK pin, and `kotlin.incremental=false`. `path_provider` was removed from
+> `pubspec.yaml` because it dragged in a CMake native build through `jni`, which is what made
+> the NDK requirement exist at all. Do not re-add it.
+
+
+## Auth
+
+- [x] **T09** — PIN storage and lifecycle lock
+  `83 tests green · salted SHA-256, hash+salt only in store · lockedProvider starts true · analyze clean`
+- [x] **T10** — Lock and Create PIN screens
+  `analyze clean (1 warning: IconData codePoint false positive) · tests green`
+
+## Shared components
+
+- [x] **T11** — Batch 1: DarkSheet, AppBottomNavBar, HomeIndicatorBar
+  `analyze clean · sheet_screen.dart duplicate import fixed`
+- [x] **T12** — Batch 2: states, ConfirmDialog, PeriodChip, FilterSheet, SortSheet
+  `analyze clean · widgets/ imports nothing from features/ · FilterSheet returns FilterModel via onApply · ConfirmDialog takes destructiveColor param · EmptyState accepts filter-aware message`
+- [x] **T13** — Batch 3: tiles, search bar, summary card, list item, profile header
+  `analyze clean · recent_transaction_tile.dart null check removed · MonthlySummaryCard used in laporan/riwayat`
+
+## Shell
+
+- [x] **T14** — App root, auth gate, tab shell
+  `analyze clean · widget_test.dart imports fixed · ProviderScope added`
+
+## Screens
+
+- [x] **T15** — Home
+  `analyze clean · hasSampleDataProvider when() fixed · recent item tap → TransactionDetailScreen`
+- [x] **T16** — Riwayat: summary card and list
+  `analyze clean · period chip + summary card + date-grouped list · FAB → form · row → detail`
+- [x] **T17** — Search, filter, sort wiring
+  `analyze clean · one shared transactionFilterProvider · home search → filter + tab switch ·
+  FilterSheet/SortSheet moved out of widgets/ into features/transaction/presentation to drop the
+  duplicate FilterModel/FilterType/FilterPeriod/SortOption enums`
+- [x] **T18** — Transaction form
+  `analyze clean · TransactionDraft domain value type with parseNominal + validate ·
+  test/transaction_draft_test.dart (17 tests) · dompetId preserved on edit`
+- [x] **T19** — Transaction detail
+  `analyze clean · delete via ConfirmDialog → list notifier · edit navigates to form
+   · styleFor/iconForCode replaced the runtime IconData`
+- [x] **T20** — Delete, undo, confirmation
+  `analyze clean · transactionListProvider is an AsyncNotifier with softDelete/restore ·
+  swipe path has no dialog, detail path has no undo · UndoSnackbar.show hides any prior snackbar
+   · test/transaction_undo_test.dart (6 tests, incl. original id and position)`
+- [x] **T21** — Dompet and Laporan
+  `analyze clean · dompet_screen.dart replaces wallet_screen.dart · balanceProvider sums
+   Q_BALANCE, negative balance renders as − · breakdown bars are FractionallySizedBox with a
+   1.5% visibility floor · categoryBreakdownProvider reads the shared filter · monthlySummaryProvider
+   moved into report_providers to break the provider import cycle`
+- [x] **T22** — Profile and category management
+  `analyze clean · 113 tests green (108 + 5) · profile_screen rewritten: one left rail at
+   screenPadding, AppSpacing.xl between the quick action band and the first row · quick action
+   cards measured at y=92..180 on device, 28 dp above the seam and 60 dp below · ProfileHeader
+   avatar takes a 2 dp navInactiveOnPeach ring because the default chip measures 1.09:1 on peach ·
+   app version from String.fromEnvironment with a pubspec drift test · categoryCountsProvider
+   via Future.wait · form validates empty, spaces-only and duplicate names with excludingId, and
+   the error slot is a fixed 20 dp so showing a message no longer pushes the save button out of
+   the scroll view (measured 768.0 dp with and without the error) · categoryBreakdownProvider
+   watches categoryListProvider`
+- [x] **T23** — Change PIN, reset data, about
+  `analyze clean · 118 tests green (113 + 5) · change_pin_screen is CreatePinScreen with the old
+   PIN in front: three stages, and a wrong old PIN is rejected before anything is written · on
+   device 9999 was refused, 1234 then advanced the stage, a mismatched confirm returned to the new
+   PIN, and 5678 wrote the change: 1234 stopped working and 5678 unlocked · the change pops to
+   Profile and leaves the user unlocked · reset is an AlertDialog, not a screen, because it needs a
+   field to verify with; confirmDialog could not carry it · the reset body names what goes and the
+   profile too, since the reset clears the name and the avatar as well · wrong PIN shows "PIN
+   salah" and keeps the dialog open · AppDatabase.clearAllData runs three deletes in one
+   transaction and keeps the 8 seeded categories, matched by name against seedCategories rather
+   than by id · on device 12 transaksi and 1 dompet went to 0, kategori stayed at exactly the 8
+   seeded names, and the PIN kept working afterwards · 11 providers invalidated, the list
+   providers cascading to what watches them · no re-seed on a second call · Tentang Caqu is a
+   bottom sheet beside Bantuan and reuses its row, promoted from a private widget to
+   widgets/icon_text_row.dart`
+- [x] **T24** — Polish: empty, loading, error states
+  `analyze clean · 143 tests green (118 + 25) · StateCanvas enum in app_colors.dart maps five
+   roles per canvas, so the three state widgets take a canvas argument and default to dark, which
+   is why the seven dark screens needed no edit · accent flips with the canvas: a filled action
+   button on peach is near-black with peach text, because peach on peach is nothing at all ·
+   all nine colour pairs measured with the contrast checker, the four new peach ones at 5.53:1,
+   5.60:1 and 8.86:1 · EmptyState gained the icon DESIGN.md 4 already promised and the widget
+   never had · emptyListCopy lives in domain/ so the sentence is unit tested without a widget
+   tree, and it drops the period as soon as any other constraint is active because the period
+   is already on the chip above · the type clause leads so a search-plus-category filter reads
+   exactly as "Tidak ada transaksi untuk 'kopi' di Makanan" instead of stranding the type
+   between the two · a filter pointing at a since-deleted category says "kategori yang sudah
+   dihapus" rather than trailing off after "di " · Home moved off its bespoke _RecentMessage onto
+   the shared widgets with canvas: peach, so its error finally has a retry, and the text that
+   told the user to pull down a RefreshIndicator that Home does not have is gone · the form's
+   category field reads .when, so it no longer flashes a false "Tanpa Kategori" before the real
+   name lands, and a field that cannot be tapped swaps its chevron for a spinner rather than
+   promising an affordance it cannot deliver · a failed summary card is one quiet line, not a
+   second full ErrorState under the list's own · _invalidateDerived could not reach
+   monthlySummaryProvider because that provider deliberately lives in the report file so the two
+   provider files never import each other, so the delete path invalidates it from riwayat_screen
+   where both are already in scope · the Riwayat filter sheet and Dompet's balance both gained
+   the retry they were missing · transactionListProvider had no retry: and would have retried a
+   failing read forever; categoryBreakdownProvider already had one · databaseReadyProvider keeps
+   its retry, the database failing to open is not a normal outcome and there is nothing to offer
+   but a restart · on device, verified through uiautomator: Home "Belum ada transaksi", Riwayat
+   "Belum ada transaksi di bulan ini", then the same list with filter Makanan giving "Tidak ada
+   transaksi di Makanan", then search kopi plus that filter giving exactly "Tidak ada transaksi
+   untuk 'kopi' di Makanan", then after deleting that category "Tidak ada transaksi untuk 'kopi'
+   di kategori yang sudah dihapus" · Dompet "Belum ada dompet" with no action, because there is
+   no UI to create one and promising a button would be a lie · Laporan "Tidak ada pengeluaran
+   yang bisa dirinci bulan ini" · all 8 categories deleted one by one, giving "Belum ada
+   kategori" · the form then read "Belum ada kategori" and the picker explained where to make
+   one · the error states are not reachable on a healthy device and are covered by widget tests
+   instead: per-canvas token assertions, the retry callback, and the semantics label · corrected
+   the FilterSheet path in DESIGN.md 4, which pointed at lib/widgets/ for a file that has always
+   lived under features/transaction/presentation/`
+
+## Verification
+
+- [x] **T25** — Unit tests
+  `analyze clean · 171 tests green (143 + 28) · three FFI files moved to test/data/ and their
+   duplicated setup folded into test/support/in_memory_db.dart, which is now the only place
+   sqfliteFfiInit appears · Q_SUMMARY, Q_BALANCE and Q_BREAKDOWN moved out of the transaction
+   repository test into test/data/report_repository_test.dart, since all three read the transaksi
+   table and none of them touch the transaction repository · ON DELETE SET NULL asserted four
+   ways in test/data/category_repository_test.dart: the transaction survives, its kategori_id and
+   the joined kategoriNama both go null, the row count is unchanged, and the detached rows still
+   come back from list() · rollback proven with a BEFORE DELETE trigger on dompet raising ABORT,
+   which fires on the third of clearAllData's three DELETEs so the sample rows and the user's
+   category are already gone when it aborts and must come back — they do, and a second call
+   after dropping the trigger leaves a clean database · monthly_summary_test.dart pins net 0 for
+   an empty period and isEmpty false when a zero net is really two offsetting rows ·
+   Transaction.fromDb is tested with a hand-built row because the column is
+   NOT NULL CHECK (tipe IN ('expense','income')), so no database can hand it a bad value and
+   TransactionType.unknown is defensive code the schema already rules out · three report period
+   boundaries added: from is inside the range, one millisecond before to is outside, and a
+   one millisecond range still counts its row · note for later: four widget tests from earlier
+   tasks still import material.dart, so T25's "no test imports Flutter widgets" holds for the
+   unit and data tests it owns, not for the repo as a whole`
+- [x] **T26** — Widget test: create-transaction flow
+  `test/support/test_app.dart` boots the real `CaquApp` over a no-isolate FFI database and drives
+  the actual screens: create a PIN, unlock, tap the Home Pengeluaran tile, fill the form, save,
+  switch to Riwayat, and assert the row is on screen *and* in the database · the flow is one test
+  on purpose. A `ProviderContainer` test would only prove the notifier agrees with itself; the
+  handoffs between the widgets are the parts that break · the app boots behind
+  `databaseReadyProvider`, so the harness overrides `appDatabaseProvider` and lets the repository
+  and ready providers cascade from it. Overriding the two repositories alone leaves the app on
+  its splash, and a test that asserts only "Caqu" appears would happily pass there · preferences
+  come from `InMemorySharedPreferencesAsync` on the platform instance, because
+  `setMockInitialValues` covers the legacy API only · `databaseFactoryFfiNoIsolate` inside
+  `tester.runAsync` is required. The isolate-backed factory deadlocks the fake clock `pump`
+  drives, and the first run of this test hung for ten minutes before that was understood · the
+   viewport is 1080x2160 at 2.75 dp = 393x785 dp, not the 600 dp default, because the point is
+   the width this actually ships on. The emulator this ships against is 1080x2160 at 400 dpi
+   (2.5 dp) = 432x864 dp, so the test viewport is 39 dp *narrower* than the device on purpose:
+   a layout that fits the test width fits the device, but not the reverse · it found two layout
+   bugs that were real on that device, not test artifacts:
+  - `MonthlySummaryCard` — "Perubahan bersih" (196 dp) plus its figure (149 dp) is 345 dp of
+    content in a 321 dp card. The label now ellipsizes in an `Expanded` and the figure never
+    yields, because a clipped rupiah amount is unreadable and a label is not.
+  - the form's expense/income control — two non-flex segments needing 381 dp in 353 dp, so 32 dp
+    of overflow once the selected label rendered bold. Now equal halves via `Expanded`, padding
+    `AppSpacing.md`, label `bodySmall`. 14 sp does not fit twice across 353 dp at any padding
+    that does not look cramped.
+- [x] **T27** — Report, README, launcher icon, APK
+  `docs/LAPORAN.md` written from what was built rather than from the plan, with the three
+  limitations stated plainly: no PIN recovery, the 12 seeded transactions must be deleted, and
+  the two other Flutter projects on this machine that stopped building after the T00 upgrade
+  · `README.md` carries the exact tool versions, the three gating commands, the layout, and
+  the emulator fallback · the launcher icon is generated, not the Flutter default: adaptive
+  uses a solid `#F3A968` background with the "C" on top, legacy uses the `#F7BE87` to
+  `#EF9A56` gradient · the adaptive foreground glyph is drawn at 725 px rather than the
+  600 px the legacy icon uses, because `flutter_launcher_icons` insets the adaptive foreground
+  by 16%, so a glyph sized to look right at 1024 px lands at 52 dp inside a 66 dp safe zone
+  and reads as a smudge · the APK was installed and every screen was opened on
+  `Pixel_3a_XL_API_35`, because a build that compiles is not a build that runs. Eleven flows
+  were checked against the database rather than by eye: create wrote `id=13, "Kafe sore",
+  47500, expense`; delete took the table 12 to 11; undo took it 9 to 10 and put the row back
+  in place; "Hapus Semua Data" took it 11 to 0 while leaving the 8 built-in categories; and
+  the old PIN was rejected after a PIN change while the new one unlocked · one behaviour worth
+  recording because it looks like a bug and is not: creating a PIN leaves the app locked, so
+  the PIN has to be entered once more before Home appears · `Hapus Semua Data` deliberately
+  does not clear the PIN. Wiping transactions must not lock a user out of their own PIN, which
+  would end in exactly the unrecoverable state limitation 1 describes · 21 screenshots in
+  `docs/screenshots/`, one per screen. The PIN and sort screens are ~99% `#161616` and that is
+  the design, not a failed capture: `PinScreenShell` uses `darkSheet` and holds a header, four
+  dots, one line of text, and a keypad · the walkthrough needed a `--dart-define` to force
+  Flutter's semantics tree on, since without an accessibility service Flutter builds no node
+  tree for `uiautomator` to read. That flag and a temporary Impeller opt-out are both reverted;
+  `main.dart` is back to its plain 10-line form with no debug import, and the final APK is a plain
+  `flutter build apk --debug` that boots to the same first screen with zero errors and an empty
+  crash buffer · measuring the screenshots against the tokens found two defects that
+  `flutter analyze` and all 172 tests had passed, both because neither looks at a rendered pixel.
+  The app-wide `inputDecorationTheme` in `app_theme.dart:67` fills every field with
+  `darkSheetElevated`, and `TransactionSearchBar` inherited it — the search bar was a dark bar
+  inside a 2–3 px white rim, the exact inverse of the "do not darken the bar" decision in
+  `DESIGN.md` §2.1. Fixed with `filled: false` on that bar's own `InputDecoration`. And Dompet and
+  Laporan are `Navigator.push`ed from `home_screen.dart:100`, so they sit above `AppShell` and
+   never inherited its nav bar at all: the band at y=1930–2062 was 100 % `#000000` on both, and
+  0.9–2.0 % icon ink on the three real tabs. They now use `SubRouteScaffold`, which holds
+  `activeIndex: 0` because neither is a tab, and pops back to the shell on a tab tap so the shell
+  keeps owning the tab state. `AppBottomNavBar` is still one widget; the `app_shell.dart` comment
+  claiming it was declared exactly once was corrected · three regression tests were added, 172 to
+  175. `search_bar_fill_test.dart` samples the rendered pill and fails if `darkSheetElevated`
+  appears in it or if white is not the most common colour; `sub_route_nav_test.dart` covers both
+  screens. Each was verified to fail with its fix reverted, which is the only way to know a
+  regression test can fail. Note that `flutter test` cannot visit Profil: the fallback font
+  renders each glyph a full em wide, "Kategori" wraps to a second line, and
+  `quick_action_card.dart:37` then overflows by 8 px. Sora fits it on one line on the device, so
+  this is a test artefact and the product was left alone
+
+---
+
+## Environment
+
+| | |
+|---|---|
+| Flutter | 3.47.5 stable · `C:\android\flutter` |
+| Dart | 3.13.4 |
+| JDK | 23.0.2 · `C:/Program Files/Java/jdk-23.0.2` (via `flutter config --jdk-dir`) |
+| Android SDK | platform 36 · build-tools 36.0.0 |
+| Emulator | `Pixel_3a_XL_API_35` — not running; `flutter emulators --launch Pixel_3a_XL_API_35` |
+
+## Before the demo
+
+- [ ] Start the emulator — `flutter emulators --launch Pixel_3a_XL_API_35`
+- [ ] Delete the 12 seeded sample transactions, or leave them and expect the "Data contoh" chip
+- [x] Confirm Sora is rendering and not silently falling back to Roboto — confirmed in T27, see
+      `DESIGN.md` §7.4: bundled in the APK, in `FontManifest.json`, and the glyphs are Sora
+- [ ] Re-record the screenshots that the two T27 fixes invalidated: Home now shows a white search
+      bar, and Dompet and Laporan now carry a bottom nav. `04-home.png`, `15-dompet.png` and
+      `16-laporan.png` still show the old rendering
+- [ ] `flutter build apk --release` if a release APK is required

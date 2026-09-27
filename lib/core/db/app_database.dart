@@ -1,0 +1,128 @@
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart';
+
+import 'seed_data.dart';
+
+/// Schema version. Bump when `DATABASE.md` gains a version, and add the matching `case` to
+/// `_migrate` at the same time.
+const schemaVersion = 1;
+
+const _kategoriTable = 'kategori';
+const _dompetTable = 'dompet';
+const _transaksiTable = 'transaksi';
+
+const createKategoriTable =
+    '''
+CREATE TABLE $_kategoriTable (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  nama        TEXT    NOT NULL COLLATE NOCASE UNIQUE,
+  icon_code   INTEGER NOT NULL,
+  color_value INTEGER NOT NULL,
+  created_at  INTEGER NOT NULL
+)''';
+
+const createDompetTable =
+    '''
+CREATE TABLE $_dompetTable (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  nama       TEXT    NOT NULL,
+  saldo      INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+)''';
+
+const createTransaksiTable =
+    '''
+CREATE TABLE $_transaksiTable (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  judul       TEXT    NOT NULL,
+  nominal     INTEGER NOT NULL CHECK (nominal > 0),
+  tipe        TEXT    NOT NULL CHECK (tipe IN ('expense', 'income')),
+  kategori_id INTEGER NULL REFERENCES $_kategoriTable(id) ON DELETE SET NULL,
+  dompet_id   INTEGER NULL REFERENCES $_dompetTable(id)   ON DELETE SET NULL,
+  tanggal     INTEGER NOT NULL,
+  catatan     TEXT    NULL,
+  created_at  INTEGER NOT NULL
+)''';
+
+const createIndexes = [
+  'CREATE INDEX idx_transaksi_tanggal  ON $_transaksiTable(tanggal DESC)',
+  'CREATE INDEX idx_transaksi_kategori ON $_transaksiTable(kategori_id)',
+  'CREATE INDEX idx_transaksi_tipe     ON $_transaksiTable(tipe)',
+];
+
+/// One handle for the process lifetime. `sqflite` serialises access internally, so a second
+/// handle would be a second connection with its own transaction scope.
+class AppDatabase {
+  AppDatabase({this.databaseFactoryOverride, this.pathOverride});
+
+  final DatabaseFactory? databaseFactoryOverride;
+
+  /// Overrides the resolved database path. Tests pass `inMemoryDatabasePath` so each case gets a
+  /// fresh database, or a temp file path when a case needs to close and reopen the same one.
+  final String? pathOverride;
+
+  Database? _db;
+  Future<Database>? _opening;
+
+  Future<Database> get database async {
+    final existing = _db;
+    if (existing != null) return existing;
+    return _opening ??= _open();
+  }
+
+  Future<Database> _open() async {
+    final factory = databaseFactoryOverride ?? databaseFactory;
+    final path = pathOverride ?? p.join(await factory.getDatabasesPath(), 'caqu.db');
+    final opened = await factory.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: schemaVersion,
+        onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+        onCreate: (db, version) async {
+          await db.execute(createKategoriTable);
+          await db.execute(createDompetTable);
+          await db.execute(createTransaksiTable);
+          for (final statement in createIndexes) {
+            await db.execute(statement);
+          }
+          await db.transaction((txn) => seedDatabase(txn));
+        },
+        onUpgrade: _migrate,
+      ),
+    );
+    _db = opened;
+    _opening = null;
+    return opened;
+  }
+
+  /// Backs "Hapus Semua Data". Leaves the 8 seeded categories in place, so the button removes a
+  /// history rather than undoing the install. Nothing is re-seeded afterwards: see DATABASE.md 6.
+  ///
+  /// The seeded categories are matched by name against [seedCategories] rather than by id, so the
+  /// guard cannot drift from the list that seeded the rows.
+  Future<void> clearAllData() async {
+    final db = await database;
+    final placeholders = List.filled(seedCategories.length, '?').join(', ');
+    await db.transaction((txn) async {
+      await txn.delete(_transaksiTable);
+      await txn.delete(
+        _kategoriTable,
+        where: 'nama NOT IN ($placeholders)',
+        whereArgs: [for (final category in seedCategories) category.nama],
+      );
+      await txn.delete(_dompetTable);
+    });
+  }
+
+  Future<void> _migrate(Database db, int oldVersion, int newVersion) async {
+    // DATABASE.md 7. Add version 2 as a new `case` here rather than an `if (oldVersion < n)`
+    // chain, so the order the versions were introduced stays readable.
+  }
+
+  /// Closes the handle. For tests, which open and discard many databases in one process.
+  Future<void> close() async {
+    await _db?.close();
+    _db = null;
+    _opening = null;
+  }
+}

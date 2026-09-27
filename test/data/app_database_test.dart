@@ -1,0 +1,336 @@
+import 'dart:io';
+
+import 'package:caqu/core/db/app_database.dart';
+import 'package:caqu/core/db/seed_data.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import '../support/in_memory_db.dart';
+
+void main() {
+  late AppDatabase appDatabase;
+  late Database db;
+
+  setUp(() async {
+    appDatabase = await openTestDatabase();
+    db = await appDatabase.database;
+  });
+
+  tearDown(() => appDatabase.close());
+
+  group('schema', () {
+    test('creates all three tables', () async {
+      final rows = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table' "
+        "AND name IN ('kategori','dompet','transaksi')",
+      );
+      expect(rows.map((r) => r['name']).toSet(), {'kategori', 'dompet', 'transaksi'});
+    });
+
+    test('transaksi columns match DATABASE.md 2', () async {
+      final info = await db.rawQuery('PRAGMA table_info(transaksi)');
+      expect(
+        {for (final row in info) row['name'] as String: row['type'] as String},
+        {
+          'id': 'INTEGER',
+          'judul': 'TEXT',
+          'nominal': 'INTEGER',
+          'tipe': 'TEXT',
+          'kategori_id': 'INTEGER',
+          'dompet_id': 'INTEGER',
+          'tanggal': 'INTEGER',
+          'catatan': 'TEXT',
+          'created_at': 'INTEGER',
+        },
+      );
+    });
+
+    test('id is AUTOINCREMENT, which is what makes undo work', () async {
+      final ddl = await db.rawQuery(
+        "SELECT sql FROM sqlite_master WHERE name='transaksi'",
+      );
+      expect((ddl.first['sql'] as String).toUpperCase(), contains('AUTOINCREMENT'));
+    });
+
+    test('creates the three indexes, with the date one descending', () async {
+      final rows = await db.rawQuery('PRAGMA index_list(transaksi)');
+      expect(
+        rows.map((r) => r['name'] as String).toSet(),
+        containsAll([
+          'idx_transaksi_tanggal',
+          'idx_transaksi_kategori',
+          'idx_transaksi_tipe',
+        ]),
+      );
+      final ddl = await db.rawQuery(
+        "SELECT sql FROM sqlite_master WHERE name='idx_transaksi_tanggal'",
+      );
+      expect((ddl.first['sql'] as String).toUpperCase(), contains('DESC'));
+    });
+
+    test('enables foreign keys, without which SET NULL never fires', () async {
+      final rows = await db.rawQuery('PRAGMA foreign_keys');
+      expect(rows.first.values.first, 1);
+    });
+
+    test('UNIQUE on kategori.nama is backed by an index', () async {
+      final rows = await db.rawQuery('PRAGMA index_list(kategori)');
+      expect(rows.where((r) => r['unique'] == 1), isNotEmpty);
+    });
+  });
+
+  group('constraints', () {
+    test('rejects a nominal of zero', () {
+      expect(
+        () => db.insert('transaksi', {
+          'judul': 'x',
+          'nominal': 0,
+          'tipe': 'expense',
+          'tanggal': 1,
+          'created_at': 1,
+        }),
+        throwsA(isA<DatabaseException>()),
+      );
+    });
+
+    test('rejects a tipe outside expense and income', () {
+      expect(
+        () => db.insert('transaksi', {
+          'judul': 'x',
+          'nominal': 100,
+          'tipe': 'transfer',
+          'tanggal': 1,
+          'created_at': 1,
+        }),
+        throwsA(isA<DatabaseException>()),
+      );
+    });
+
+    test('rejects a duplicate category name', () {
+      expect(
+        () => db.insert('kategori', {
+          'nama': 'Makanan',
+          'icon_code': 0,
+          'color_value': 0,
+          'created_at': 1,
+        }),
+        throwsA(isA<DatabaseException>()),
+      );
+    });
+  });
+
+  group('soft detach', () {
+    test('deleting a category detaches rather than deletes', () async {
+      final kategoriId =
+          (await db.query(
+                'kategori',
+                where: 'nama = ?',
+                whereArgs: ['Makanan'],
+              )).first['id']
+              as int;
+      final before = await _count(
+        db,
+        'transaksi',
+        where: 'kategori_id = ?',
+        whereArgs: [kategoriId],
+      );
+      expect(before, greaterThan(0));
+
+      await db.delete('kategori', where: 'id = ?', whereArgs: [kategoriId]);
+
+      expect(
+        await _count(db, 'transaksi', where: 'kategori_id = ?', whereArgs: [kategoriId]),
+        0,
+      );
+      expect(
+        await _count(db, 'transaksi', where: 'kategori_id IS NULL'),
+        before,
+        reason: 'the transactions must survive, detached rather than deleted',
+      );
+    });
+
+    test('total transaction count is unchanged after a category delete', () async {
+      final before = await _count(db, 'transaksi');
+      final kategoriId =
+          (await db.query(
+                'kategori',
+                where: 'nama = ?',
+                whereArgs: ['Tagihan'],
+              )).first['id']
+              as int;
+      await db.delete('kategori', where: 'id = ?', whereArgs: [kategoriId]);
+      expect(await _count(db, 'transaksi'), before);
+    });
+  });
+
+  group('seed', () {
+    test('creates 8 categories, 1 wallet, 12 transactions', () async {
+      expect(await _count(db, 'kategori'), 8);
+      expect(await _count(db, 'dompet'), 1);
+      expect(await _count(db, 'transaksi'), 12);
+    });
+
+    test('no sample points at a missing category', () async {
+      expect(
+        await _count(
+          db,
+          'transaksi',
+          where:
+              'kategori_id IS NOT NULL '
+              'AND kategori_id NOT IN (SELECT id FROM kategori)',
+        ),
+        0,
+      );
+    });
+
+    test('samples sit in one month, so a period filter has content', () async {
+      final rows = await db.rawQuery(
+        "SELECT DISTINCT strftime('%Y-%m', tanggal/1000, 'unixepoch', 'localtime') AS m "
+        'FROM transaksi',
+      );
+      expect(rows, hasLength(1));
+    });
+
+    test('all sample amounts are positive, as the CHECK requires', () async {
+      expect(await _count(db, 'transaksi', where: 'nominal <= 0'), 0);
+    });
+  });
+
+  group('clearAllData', () {
+    test('empties transactions and the wallet, keeps 8 categories', () async {
+      await appDatabase.clearAllData();
+
+      expect(await _count(db, 'transaksi'), 0);
+      expect(await _count(db, 'dompet'), 0);
+      expect(await _count(db, 'kategori'), 8);
+    });
+
+    test('the survivors are the seeded categories, matched by name', () async {
+      await appDatabase.clearAllData();
+
+      final rows = await db.query('kategori', columns: ['nama']);
+      expect(rows.map((row) => row['nama'] as String).toSet(), {
+        for (final category in seedCategories) category.nama,
+      });
+    });
+
+    test('a category the user created goes, the seeded ones stay', () async {
+      await db.insert('kategori', {
+        'nama': 'Kopi',
+        'icon_code': 0,
+        'color_value': 0,
+        'created_at': 1,
+      });
+
+      await appDatabase.clearAllData();
+
+      final rows = await db.query('kategori', columns: ['nama']);
+      expect(rows.map((row) => row['nama']), isNot(contains('Kopi')));
+      expect(rows, hasLength(8));
+    });
+
+    test('a seeded category the user renamed is no longer recognised as seed', () async {
+      await db.update(
+        'kategori',
+        {'nama': 'Makan Siang'},
+        where: 'nama = ?',
+        whereArgs: ['Makanan'],
+      );
+
+      await appDatabase.clearAllData();
+
+      final rows = await db.query('kategori', columns: ['nama']);
+      expect(rows.map((row) => row['nama']), isNot(contains('Makan Siang')));
+    });
+
+    test('a second call changes nothing and never re-seeds', () async {
+      await appDatabase.clearAllData();
+      await appDatabase.clearAllData();
+
+      expect(await _count(db, 'transaksi'), 0);
+      expect(await _count(db, 'dompet'), 0);
+      expect(await _count(db, 'kategori'), 8);
+    });
+
+    test('a failure part way through leaves nothing half-deleted', () async {
+      await db.insert('kategori', {
+        'nama': 'Makan Siang',
+        'icon_code': 1,
+        'color_value': 0xFF112233,
+        'created_at': DateTime.now().millisecondsSinceEpoch,
+      });
+      await db.execute('''
+        CREATE TRIGGER blokir_dompet BEFORE DELETE ON dompet
+        BEGIN
+          SELECT RAISE(ABORT, 'dompet is in use');
+        END
+      ''');
+
+      // The trigger fires on the last of the three DELETEs, so the transaksi and kategori rows are
+      // already gone by the time it aborts. Without the transaction wrapper they would stay gone.
+      await expectLater(appDatabase.clearAllData(), throwsA(isA<DatabaseException>()));
+
+      expect(await _count(db, 'transaksi'), 12, reason: 'the sample rows must be back');
+      expect(await _count(db, 'dompet'), 1, reason: 'the wallet was never removed');
+      expect(await _count(db, 'kategori'), 9, reason: 'the user category must be back');
+    });
+
+    test('the failure is not a partial state a second call can finish', () async {
+      await db.execute('''
+        CREATE TRIGGER blokir_dompet BEFORE DELETE ON dompet
+        BEGIN
+          SELECT RAISE(ABORT, 'dompet is in use');
+        END
+      ''');
+
+      await expectLater(appDatabase.clearAllData(), throwsA(isA<DatabaseException>()));
+      await db.execute('DROP TRIGGER blokir_dompet');
+      await appDatabase.clearAllData();
+
+      expect(await _count(db, 'transaksi'), 0);
+      expect(await _count(db, 'dompet'), 0);
+      expect(await _count(db, 'kategori'), 8);
+    });
+  });
+
+  group('reopening', () {
+    test('does not re-seed an existing database', () async {
+      final dir = await Directory.systemTemp.createTemp('caqu_db_test');
+      final path = '${dir.path}/reopen.db';
+      addTearDown(() async {
+        await dir.delete(recursive: true);
+      });
+
+      final first = AppDatabase(
+        databaseFactoryOverride: databaseFactoryFfi,
+        pathOverride: path,
+      );
+      expect(await _count(await first.database, 'transaksi'), 12);
+      await first.close();
+
+      final second = AppDatabase(
+        databaseFactoryOverride: databaseFactoryFfi,
+        pathOverride: path,
+      );
+      expect(
+        await _count(await second.database, 'transaksi'),
+        12,
+        reason: 'the seed runs in onCreate only',
+      );
+      await second.close();
+    });
+  });
+}
+
+Future<int> _count(
+  DatabaseExecutor db,
+  String table, {
+  String? where,
+  List<Object?>? whereArgs,
+}) async {
+  final rows = await db.rawQuery(
+    'SELECT COUNT(*) AS c FROM $table${where == null ? '' : ' WHERE $where'}',
+    whereArgs ?? [],
+  );
+  return rows.first['c'] as int;
+}

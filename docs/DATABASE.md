@@ -1,0 +1,500 @@
+# DATABASE.md — Caqu
+
+> **Source of truth for the schema.** The DDL here is what `lib/core/db/app_database.dart`
+> implements. `PRD.md` §6 states *what* the data means; this file states *how it is stored and
+> why*. If the two ever disagree, this file wins and `PRD.md` is the bug.
+>
+> `sqflite` / SQLite. No ORM, no code generation, no schema builder. The DDL below is
+> hand-written and versioned as text.
+
+---
+
+## 1. ERD
+
+```
+┌───────────────────────┐              ┌───────────────────────┐
+│       kategori        │              │        dompet         │
+├───────────────────────┤              ├───────────────────────┤
+│ id           PK  AI   │              │ id           PK  AI   │
+│ nama         UNIQUE   │              │ nama                  │
+│ icon_code             │              │ saldo                 │
+│ color_value           │              │ created_at            │
+│ created_at            │              └───────────────────────┘
+└───────────┬───────────┘                            ▲
+            │                                        │
+            │ 0..N                                   │ 0..N
+            │ ON DELETE SET NULL                     │ ON DELETE SET NULL
+            │                                        │
+            │ 1                                      │ 1
+            │                                        │
+   ┌────────┴────────────────────────────────────────┴────────┐
+   │                        transaksi                          │
+   ├───────────────────────────────────────────────────────────┤
+   │ id             PK  AI                                    │
+   │ judul          TEXT          NOT NULL                     │
+   │ nominal        INTEGER       NOT NULL  CHECK (> 0)       │
+   │ tipe           TEXT          NOT NULL  CHECK (expense |  │
+   │                                        income)            │
+   │ kategori_id    INTEGER NULL  FK ──▶ kategori.id          │
+   │ dompet_id      INTEGER NULL  FK ──▶ dompet.id            │
+   │ tanggal        INTEGER       NOT NULL                     │
+   │ catatan        TEXT    NULL                               │
+   │ created_at     INTEGER       NOT NULL                     │
+   └───────────────────────────────────────────────────────────┘
+
+   legend:  PK = primary key · AI = AUTOINCREMENT · FK = foreign key
+           "0..N" on the child side = optional, many
+           "1"   on the parent side = required, exactly one
+```
+
+There is no join table because there is no many-to-many relationship in v1. A transaction has
+at most one category and at most one wallet; a category and a wallet each have many
+transactions. Adding a many-to-many later means a new table, not a re-reading of this one.
+
+---
+
+## 2. DDL
+
+```sql
+CREATE TABLE kategori (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  nama        TEXT    NOT NULL UNIQUE,
+  icon_code   INTEGER NOT NULL,
+  color_value INTEGER NOT NULL,
+  created_at  INTEGER NOT NULL
+);
+
+CREATE TABLE dompet (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  nama       TEXT    NOT NULL,
+  saldo      INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE transaksi (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  judul       TEXT    NOT NULL,
+  nominal     INTEGER NOT NULL CHECK (nominal > 0),
+  tipe        TEXT    NOT NULL CHECK (tipe IN ('expense', 'income')),
+  kategori_id INTEGER NULL REFERENCES kategori(id) ON DELETE SET NULL,
+  dompet_id   INTEGER NULL REFERENCES dompet(id)   ON DELETE SET NULL,
+  tanggal     INTEGER NOT NULL,
+  catatan     TEXT    NULL,
+  created_at  INTEGER NOT NULL
+);
+
+CREATE INDEX idx_transaksi_tanggal  ON transaksi(tanggal DESC);
+CREATE INDEX idx_transaksi_kategori ON transaksi(kategori_id);
+CREATE INDEX idx_transaksi_tipe     ON transaksi(tipe);
+```
+
+Written in the order above: parents first, child second, indexes last. `AUTOINCREMENT` rather
+than the implicit `INTEGER PRIMARY KEY` so a deleted id is never reused — which matters here
+specifically because undo restores a deleted transaction and needs the original id back. With a
+plain `INTEGER PRIMARY KEY`, a delete-then-restore cycle can hand the same id to a different
+row.
+
+---
+
+## 3. Column rationale
+
+The columns whose reason is not visible in the DDL.
+
+### `nominal INTEGER CHECK (nominal > 0)`
+
+Rupiah has no subunit in how people actually record spending — nobody logs "Rp 45.000,50".
+So `INTEGER` loses nothing and buys exact arithmetic, no float drift, and the ability to `SUM`
+in SQL. A formatted string would make every aggregate a string operation and make
+`ORDER BY nominal` sort lexicographically: "Rp 9.000" would sort above "Rp 45.000".
+
+The `CHECK (> 0)` is a **schema-level trust boundary**. The form already rejects zero, but
+`USD-3` in the PRD puts validation at every boundary, and the database is a boundary. A
+repository bug that writes a zero is caught by the database rather than surfacing three screens
+later as a summary that disagrees with the list.
+
+`nominal` is always positive. Direction is carried by `tipe`, never by a negative number. One
+way to say "this is money going out", not two.
+
+### `tipe TEXT CHECK (tipe IN ('expense', 'income'))`
+
+Two values. `transfer` was cut — see `DESIGN.md` §6. Stored as `TEXT` rather than an integer
+because the string is self-describing when you are reading a `sqlite3` session, and a
+`CHECK` list is the clearest possible statement of the domain rule. The Dart side is
+`enum TransactionType`; the mapping happens in `Transaction.fromDb` / `toDb` and nowhere else.
+
+`fromDb` maps an unrecognised value to a defined result rather than throwing. A row written by a
+future version should not crash the current one — see `ARCHITECTURE.md` §5.
+
+### `kategori_id INTEGER NULL ... ON DELETE SET NULL`
+
+Nullable for two independent reasons, and both are load-bearing:
+
+1. A transaction is allowed to have no category. The form offers a "no category" option, and
+   forcing a choice would be a rule the product does not want.
+2. Deleting a category must not delete transactions. The FK action is what guarantees this, and
+   that guarantee belongs to the database rather than to a line of Dart in a repository.
+
+`NULL` is a legal state with a defined rendering: grey icon, label "Tanpa Kategori"
+(`DESIGN.md` §4, `TransactionListItem`). It is not "unknown" and not "broken".
+
+The repository deletes the row and does nothing else. It does not null the column first — that
+would be a second source of truth for a guarantee the schema already owns, and it would leave a
+window where both are true and neither is.
+
+### `dompet_id INTEGER NULL ... ON DELETE SET NULL`
+
+Nullable *now*, so that multi-wallet later is a data change. Every existing row already has a
+valid value or `NULL`, so adding a second wallet and assigning it needs no migration.
+
+`ON DELETE SET NULL` is defensive rather than load-bearing — v1 has no route to delete a wallet
+(`DESIGN.md` §6). It is here so that when that route is built, nobody inherits a cascade that
+would silently take transactions with it.
+
+### `tanggal` versus `created_at`
+
+Two timestamps doing two different jobs, and conflating them is a real bug:
+
+| | Meaning | Mutable | Drives |
+|---|---|---|---|
+| `tanggal` | When the transaction happened | Yes, by the user | Grouping, the period filter, the monthly summary, the report |
+| `created_at` | When the row was written | Never | Audit, stable ordering within one day, restoring an undo in the right position |
+
+Concretely: a user adds a coffee run on the 3rd for yesterday. `tanggal` is the 2nd, so it
+appears under "Kemarin". `created_at` stays "now", so an undo puts it back at the position it
+was just removed from, not somewhere else in the list.
+
+Ordering uses `tanggal DESC, created_at DESC` so that two transactions with the same `tanggal`
+have a stable, reproducible order instead of whatever SQLite returns.
+
+**Both are `INTEGER` epoch milliseconds, and that is the whole point — never a date string.**
+`tanggal` is a date-only field, so it stores local calendar midnight expressed as epoch
+millis. It is still one absolute instant, and it is still a number, but pinning it to local
+midnight rather than UTC midnight is what makes day grouping correct: a transaction written at
+23:30 on the 2nd local time groups under the 2nd on any device, anywhere, in any timezone. The
+app is single-user and single-device, so there is no reader that would disagree about which
+instant this is.
+
+The consequence is that `tanggal` must be compared against bounds computed the same way. The
+period helpers in `lib/core/utils/date_format.dart` build their bounds from local `DateTime`
+values, so the halves meet. Reading a `tanggal` back is always
+`DateTime.fromMillisecondsSinceEpoch(...)`, never `DateTime.fromMillisecondsSinceEpoch(..., isUtc: true)` —
+the latter silently shifts every transaction to the previous day in any timezone east of UTC.
+
+Day arithmetic uses `DateTime(y, m, d - n)`, not `subtract(Duration(days: n))`. The latter steps
+by a fixed 24 hours, which lands on the wrong calendar day across a daylight-saving boundary.
+Indonesia has no DST, so this is belt-and-braces rather than a live bug here.
+
+### `catatan TEXT NULL`
+
+The only genuinely optional text field. `judul` is `NOT NULL` because every transaction needs a
+label — a list row with no title is unreadable and untappable.
+
+### `created_at`, and no `updated_at`
+
+`created_at` is present because undo and audit need it. `updated_at` is **deliberately absent**:
+v1 has no sync, no conflict resolution, and nothing that needs to know when a row last changed.
+An unused column is a claim about the system's design that nothing backs up, and someone will
+eventually read it and trust it. Add it when a second reader needs it.
+
+### `saldo` on `dompet`, and why it is not the balance
+
+`saldo` is a stored integer on the wallet row. It is **not** the source of truth for the balance
+the user sees. The displayed balance is income minus expense summed from `transaksi` at read
+time.
+
+`saldo` exists as a seed value for the v1 single wallet and as somewhere to record an opening
+balance. If it ever became the authority, the app would have two places computing a balance and
+they would drift the first time a transaction was added outside the wallet screen. One
+computation, one place: `ARCHITECTURE.md` §2, `balanceProvider`.
+
+---
+
+## 4. Index rationale
+
+Three indexes, each traceable to a query. An index that cannot be traced to a query is a write
+cost with no return.
+
+| Index | Serves | Why this column |
+|---|---|---|
+| `idx_transaksi_tanggal (tanggal DESC)` | The base list query (§5.1) and the period filter | Every list load filters on a date range and orders by date. |
+| `idx_transaksi_kategori (kategori_id)` | The category filter (US-7) and the `LEFT JOIN` to `kategori` for name, icon, and colour | The join and the filter are the same traversal, so one index serves both. |
+| `idx_transaksi_tipe (tipe)` | The type filter (US-7) and the `CASE WHEN tipe` split in the summary and breakdown | Lowest cardinality of the three, but it is the one that cannot be derived from the date index. |
+
+`DESC` on the date index is not decoration. The default sort is newest first, so an ascending
+index would let SQLite walk the range and then sort it. `DESC` lets the walk produce the final
+order directly. The other three sort options fall back to a sort step, which is correct —
+see the next two rows.
+
+**No index on `nominal`.** Sorting by amount is a real feature. It does not get an index because
+a compound `(tanggal, nominal)` only pays for itself when the sort is common *and* the table is
+large, and this app's realistic ceiling is thousands of rows in a single device database. A
+full scan of a few thousand rows is sub-millisecond. Adding the index now would be paying a
+write cost on every insert for a dataset that does not exist. Recorded here so the omission is a
+decision and not an oversight.
+
+**No index on `kategori.nama`.** The `UNIQUE` constraint already creates one. The uniqueness
+check and the lookup are the same index.
+
+**No index on `dompet.nama`.** It is not unique — two wallets may share a name — and it is
+never looked up by name. Nothing in the app filters wallets by name.
+
+---
+
+## 5. Query catalogue
+
+The queries the app actually runs. Named so the repositories can refer to them.
+
+### 5.1 Base list — filter, sort, paginate
+
+`Q_LIST`. Drives the Riwayat screen. Every `:param` is bound, never interpolated.
+
+```sql
+SELECT t.id, t.judul, t.nominal, t.tipe, t.kategori_id, t.dompet_id,
+       t.tanggal, t.catatan, t.created_at,
+       k.nama AS kategori_nama, k.icon_code, k.color_value
+FROM transaksi t
+LEFT JOIN kategori k ON k.id = t.kategori_id
+WHERE (:search      IS NULL OR instr(lower(t.judul),   lower(:search)) > 0
+                 OR instr(lower(coalesce(t.catatan,'')), lower(:search)) > 0)
+  AND (:kategori_id IS NULL OR t.kategori_id = :kategori_id)
+  AND (:tipe        IS NULL OR t.tipe        = :tipe)
+  AND (:from        IS NULL OR t.tanggal >=  :from)
+  AND (:to          IS NULL OR t.tanggal <   :to)
+ORDER BY t.tanggal DESC, t.created_at DESC
+LIMIT :limit OFFSET :offset;
+```
+
+Three things are deliberate here.
+
+**`LEFT JOIN`, not `INNER`.** A transaction with a null `kategori_id` must still appear. An
+inner join would silently drop every uncategorised transaction, which is data loss in a query
+that nobody would notice.
+
+**`instr(lower(x), lower(q))` rather than `LIKE '%q%'`.** `LIKE` treats `%` and `_` in the
+user's search text as wildcards, so searching for "50%" returns everything. `instr` treats the
+input as a literal substring. Lowercasing both sides gives case-insensitivity without depending
+on SQLite's collation configuration, which is not something the app should be at the mercy of.
+
+**`:from` / `:to` as a half-open range.** `>= from AND < to`. This is what makes "Bulan Ini"
+correct at the boundary: a range ending at `< 1 October 00:00` includes all of 30 September and
+none of 1 October, with no special case for the last day of a month.
+
+### 5.2 Recent three
+
+`Q_RECENT`. Drives Home. Same `LEFT JOIN` reasoning as Q_LIST.
+
+```sql
+SELECT t.id, t.judul, t.nominal, t.tipe, t.kategori_id, t.tanggal, t.created_at,
+       k.nama AS kategori_nama, k.icon_code, k.color_value
+FROM transaksi t
+LEFT JOIN kategori k ON k.id = t.kategori_id
+ORDER BY t.tanggal DESC, t.created_at DESC
+LIMIT 3;
+```
+
+### 5.3 Monthly summary
+
+`Q_SUMMARY`. Drives `MonthlySummaryCard`.
+
+```sql
+SELECT
+  COALESCE(SUM(CASE WHEN tipe = 'expense' THEN nominal ELSE 0 END), 0) AS total_expense,
+  COALESCE(SUM(CASE WHEN tipe = 'income'  THEN nominal ELSE 0 END), 0) AS total_income
+FROM transaksi
+WHERE tanggal >= :from AND tanggal < :to;
+```
+
+One conditional sum rather than two queries. The `COALESCE` is not optional: `SUM` over zero
+rows returns `NULL`, not `0`, so an empty period would surface as a null where a zero is meant.
+
+Net change is income minus expense, computed in Dart by `MonthlySummary` rather than selected
+here. It is arithmetic over two values that already exist, not a third thing the database has to
+go find.
+
+### 5.4 Category breakdown
+
+`Q_BREAKDOWN`. Drives the Laporan screen.
+
+```sql
+SELECT
+  k.id                        AS kategori_id,
+  coalesce(k.nama, 'Tanpa Kategori') AS nama,
+  coalesce(k.icon_code, 0)    AS icon_code,
+  coalesce(k.color_value, 0)  AS color_value,
+  COALESCE(SUM(t.nominal), 0) AS total
+FROM transaksi t
+LEFT JOIN kategori k ON k.id = t.kategori_id
+WHERE t.tipe = 'expense'
+  AND t.tanggal >= :from
+  AND t.tanggal <   :to
+GROUP BY k.id
+ORDER BY total DESC;
+```
+
+Grouping on `k.id` rather than `k.nama` so two same-named categories cannot be merged by
+accident — the `UNIQUE` constraint makes that impossible today, but grouping on an id is the
+rule that keeps it impossible if that ever changes.
+
+The `coalesce` calls supply the rendering values for the null-category group, so a transaction
+with no category still gets a row, an icon, and a colour instead of vanishing from the report.
+That money is still someone's money.
+
+Shares are computed in Dart as `total / grandTotal`. A period with no expense returns zero rows,
+which is the empty state — there is no division by zero to guard against because there is
+nothing to divide.
+
+### 5.5 Balance
+
+`Q_BALANCE`. The single place a balance is computed.
+
+```sql
+SELECT COALESCE(SUM(CASE WHEN tipe = 'income' THEN nominal ELSE -nominal END), 0) AS balance
+FROM transaksi;
+```
+
+No date range. A balance is a balance — it is not a per-period figure. `MonthlySummary.net` in
+§5.3 is the period-scoped version, and they are two different things that happen to be
+arithmetic.
+
+A negative result is a real state, not an error. The user is in debt and the app says so.
+
+### 5.6 Transaction count for a category
+
+`Q_COUNT_CATEGORY`. Powers the delete confirmation, per US-8.
+
+```sql
+SELECT COUNT(*) FROM transaksi WHERE kategori_id = :kategori_id;
+```
+
+One round trip, immediately before the dialog. It cannot be served from a cached count on the
+list row, because the user may have been looking at a stale list for a while and the dialog
+must not understate the number of records it is about to detach.
+
+### 5.7 Soft delete and restore
+
+`Q_DELETE` is a plain `DELETE FROM transaksi WHERE id = :id`. The transactions of a category
+are not touched — `ON DELETE SET NULL` does that.
+
+Restore re-inserts **with the original id**, plus every field:
+
+```sql
+INSERT INTO transaksi
+  (id, judul, nominal, tipe, kategori_id, dompet_id, tanggal, catatan, created_at)
+VALUES
+  (:id, :judul, :nominal, :tipe, :kategori_id, :dompet_id, :tanggal, :catatan, :created_at);
+```
+
+This is why the schema uses `AUTOINCREMENT`. The snapshot carries the id, and re-inserting it
+is what puts the row back where it was rather than at the end of the list. It is also why the
+snapshot must be taken *before* the delete — after the delete, the id is gone and the category
+reference is gone with it.
+
+### 5.8 Wipe everything
+
+`Q_WIPE`. Backs "Hapus Semua Data". Three deletes, one transaction, in FK-safe order:
+
+```sql
+DELETE FROM transaksi;
+DELETE FROM kategori WHERE nama NOT IN (:seed_0, :seed_1, ... :seed_7);
+DELETE FROM dompet;
+```
+
+`:seed_n` are the eight `seedCategories` names. The transactions go first so the `kategori` and
+`dompet` deletes meet an already-empty child table, and `ON DELETE SET NULL` never fires — there is
+nothing left to detach. The seeded categories stay, matched by name rather than by id, so the
+delete cannot drift from the list that seeded them. Nothing re-seeds afterwards.
+
+---
+
+## 6. Design decisions not visible in the DDL
+
+**Balance is derived, never stored.** Covered in §3. Two sources of truth is how a number stops
+matching the rows it is supposed to summarise.
+
+**Soft detach is the schema's job, not the repository's.** Covered in §3. The repository issues
+one `DELETE` and trusts the FK action.
+
+**Aggregations run in SQL, not in Dart.** Every sum and group-by above is `SUM` / `GROUP BY`.
+Pulling a few thousand rows into Dart to add them up is the difference between a list that
+scrolls at 60 fps and one that does not, and the arithmetic is identical either way.
+
+**Everything that writes goes through `db.transaction(...)`.** No single-statement write in this
+app is important enough to skip it, and the moment version 2 arrives, skipping it is how a
+migration ends up half-applied.
+
+**One database handle, opened once.** `app_database.dart` holds a single `Database` for the
+process lifetime. `sqflite` serialises access internally and a second handle is a second
+connection with its own transaction scope.
+
+**Seed data is applied once, inside `onCreate`.** 8 categories, 1 wallet, 12 sample
+transactions dated relative to install time and spread across the current month. It runs in
+`onCreate` rather than in `onUpgrade` so it happens exactly once. The consequence — that the
+empty states are unreachable on a clean install — is dealt with explicitly in `PRD.md` §7 and
+`docs/tasks/T24.md`.
+
+**Reset does not re-seed.** "Hapus Semua Data" empties `transaksi` and `dompet` and deletes every
+category except the 8 seeded ones, and nothing repopulates them afterwards. A reset that brought the
+sample transactions back would make the button a lie. The seeded categories are matched by name
+against `seedCategories`, not by id: an id range is only correct while the seed happens to land on
+1..8, and a deleted seeded row leaves a hole. `AppDatabase.clearAllData` is the only caller and
+runs all three deletes in one `db.transaction(...)`.
+
+---
+
+## 7. Migration strategy
+
+Schema version is 1. `onUpgrade` is a switch on the old version even though there is only one
+version, because adding version 2 should be a two-line change rather than an archaeology
+exercise.
+
+```dart
+onUpgrade: (db, oldVersion, newVersion) async {
+  switch (oldVersion) {
+    case 1:
+      // add version 2 statements here
+      break;
+  }
+}
+```
+
+### The three kinds of change
+
+**Additive — safe, no consent needed.** A new table, a new nullable column, a new index.
+
+```sql
+ALTER TABLE transaksi ADD COLUMN catatan TEXT NULL;
+ALTER TABLE transaksi ADD COLUMN ref TEXT NULL;
+CREATE INDEX idx_transaksi_catatan ON transaksi(catatan);
+```
+
+SQLite's `ALTER TABLE` supports `ADD COLUMN` and `RENAME` only. It cannot drop a column or
+change a type, which shapes everything below.
+
+**Semantics change — never done in place.** If a column's meaning has to change, add a new
+column, backfill it, switch the reads, and drop the old one in a *later* version. SQLite cannot
+alter a type, and a `RENAME` that carries rows with a different meaning produces a table that
+looks fine and reads wrong.
+
+**Destructive — requires explicit user consent.** Dropping a column that holds data the user
+entered. This is why "Hapus Semua Data" exists as a user-facing action in `docs/tasks/T23.md`
+rather than as a silent migration step: the app must never discard a user's records to make a
+schema change convenient.
+
+### Known constraints to be aware of
+
+`kategori.nama` is `UNIQUE`, so renaming a category to a name already in use is rejected by the
+database. The form checks for this first (US-8) so the user gets "Kategori sudah ada" as a field
+error rather than a constraint violation as a crash. Any future multi-tenant or case-insensitive
+naming will need this index dropped, which is a migration with real consequences and should not
+be done casually.
+
+`AUTOINCREMENT` is what makes the undo restore work (§5.7). Removing it in a future migration
+would break undo unless the snapshot also captured a monotonic timestamp to sort by instead.
+
+### A note on `nominal` and the future
+
+If the app ever needs a currency other than rupiah, `nominal INTEGER` becomes wrong in a way
+that no migration fixes cleanly, because "1.000" is ambiguous between one thousand and one
+point zero. The right move at that point is an integer amount plus an explicit `mata_uang`
+column, introduced as an additive change. Worth knowing now, before the first row that makes it
+painful.

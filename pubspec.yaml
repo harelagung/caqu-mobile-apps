@@ -1,0 +1,48 @@
+name: caqu
+description: "Caqu — Catatan Saku. Offline personal expense tracker."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  crypto: ^3.0.7
+  flutter_riverpod: ^3.4.3
+  flutter_slidable: ^4.0.3
+  intl: ^0.20.3
+  path: ^1.9.1
+  shared_preferences: ^2.5.5
+  sqflite: ^2.4.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+  mocktail: ^1.0.5
+  shared_preferences_platform_interface: ^2.4.2
+  sqflite_common_ffi: ^2.4.3
+
+flutter:
+  uses-material-design: true
+
+  fonts:
+    - family: Sora
+      fonts:
+        - asset: assets/fonts/Sora-400.ttf
+          weight: 400
+        - asset: assets/fonts/Sora-600.ttf
+          weight: 600
+        - asset: assets/fonts/Sora-700.ttf
+          weight: 700
+
+flutter_launcher_icons:
+  android: true
+  image_path: assets/icon/caqu_icon.png
+  adaptive_icon_background: "#F3A968"
+  adaptive_icon_foreground: assets/icon/caqu_icon_foreground.png
+  min_sdk_android: 24
+  remove_alpha_ios: true

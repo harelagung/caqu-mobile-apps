@@ -1,0 +1,215 @@
+import 'package:caqu/core/utils/currency_format.dart';
+import 'package:caqu/core/utils/date_format.dart';
+import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_spacing.dart';
+import 'package:caqu/design/app_text_styles.dart';
+import 'package:caqu/design/category_style.dart';
+import 'package:caqu/features/transaction/domain/transaction.dart';
+import 'package:caqu/features/transaction/presentation/transaction_providers.dart';
+import 'package:caqu/widgets/confirm_dialog.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'transaction_form_screen.dart';
+
+final transactionDetailProvider = FutureProvider.family<Transaction?, int>(
+  (ref, id) => ref.watch(transactionRepositoryProvider).getById(id),
+  retry: (count, error) => null,
+);
+
+/// Mode C, read-only. Edit and Delete are the only actions.
+class TransactionDetailScreen extends ConsumerWidget {
+  const TransactionDetailScreen({required this.transactionId, super.key});
+
+  final int transactionId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final detail = ref.watch(transactionDetailProvider(transactionId));
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Detail'),
+        actions: [
+          detail.when(
+            loading: () => const SizedBox.shrink(),
+            error: (_, _) => const SizedBox.shrink(),
+            data: (tx) => tx == null
+                ? const SizedBox.shrink()
+                : IconButton(
+                    tooltip: 'Hapus',
+                    icon: const Icon(Icons.delete_outline),
+                    color: AppColors.expenseNegative,
+                    onPressed: () => _confirmDelete(context, ref, tx),
+                  ),
+          ),
+        ],
+      ),
+      body: detail.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, stack) => const _DetailError(),
+        data: (transaction) =>
+            transaction == null ? const _DetailMissing() : _Body(transaction),
+      ),
+    );
+  }
+
+  /// The confirmation is the safety net here, so there is no undo afterwards. The delete still
+  /// goes through the list notifier rather than the repository, so the list behind this screen
+  /// loses the row without a second query.
+  Future<void> _confirmDelete(BuildContext context, WidgetRef ref, Transaction t) async {
+    final confirmed = await showConfirmDialog(
+      context: context,
+      title: 'Hapus transaksi?',
+      body: '"${t.judul}" akan dihapus permanen.',
+      confirmLabel: 'Hapus',
+      destructiveColor: AppColors.expenseNegative,
+    );
+    if (confirmed != true || !context.mounted) return;
+    final deleted = await ref.read(transactionListProvider.notifier).softDelete(t);
+    if (!context.mounted) return;
+    if (!deleted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Transaksi gagal dihapus')));
+      return;
+    }
+    Navigator.of(context).pop();
+  }
+}
+
+class _Body extends StatelessWidget {
+  const _Body(this.transaction);
+
+  final Transaction transaction;
+
+  @override
+  Widget build(BuildContext context) {
+    final isIncome = transaction.tipe.isIncome;
+    final accent = isIncome ? AppColors.incomePositive : AppColors.expenseNegative;
+    final style = styleFor(
+      transaction.kategoriColorValue ?? AppColors.categoryLainnya.toARGB32(),
+      transaction.kategoriIconCode ?? styleLainnya.icon.codePoint,
+    );
+
+    return ListView(
+      padding: const EdgeInsets.all(AppSizes.screenPadding),
+      children: [
+        Center(
+          child: Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: style.tiledBackground,
+              borderRadius: BorderRadius.circular(AppRadius.tile),
+            ),
+            child: Icon(style.icon, color: style.color, size: 30),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          transaction.judul,
+          textAlign: TextAlign.center,
+          style: AppTextStyles.titleLarge.copyWith(color: AppColors.textOnDarkPrimary),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          formatRupiahSigned(transaction.nominal, isIncome: isIncome),
+          textAlign: TextAlign.center,
+          style: AppTextStyles.displayHeading.copyWith(color: accent),
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        _Row(label: 'Kategori', value: transaction.kategoriNama ?? 'Tanpa Kategori'),
+        _Row(
+          label: 'Tanggal',
+          value: formatTanggalPanjang(
+            DateTime.fromMillisecondsSinceEpoch(transaction.tanggal),
+          ),
+        ),
+        _Row(label: 'Tipe', value: isIncome ? 'Pemasukan' : 'Pengeluaran'),
+        if (transaction.catatan case final note? when note.trim().isNotEmpty)
+          _Row(label: 'Catatan', value: note),
+        const SizedBox(height: AppSpacing.xl),
+        FilledButton(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => TransactionFormScreen(
+                presetType: transaction.tipe,
+                transaction: transaction,
+              ),
+            ),
+          ),
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.peachBackground,
+            foregroundColor: AppColors.textOnPeachPrimary,
+            minimumSize: const Size.fromHeight(52),
+            textStyle: AppTextStyles.titleMedium,
+          ),
+          child: const Text('Edit'),
+        ),
+      ],
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 96,
+            child: Text(
+              label,
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.textOnDarkSecondary,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.textOnDarkPrimary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailMissing extends StatelessWidget {
+  const _DetailMissing();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Text(
+        'Transaksi tidak ditemukan',
+        style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textOnDarkSecondary),
+      ),
+    );
+  }
+}
+
+class _DetailError extends StatelessWidget {
+  const _DetailError();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Text(
+        'Gagal memuat transaksi',
+        style: AppTextStyles.bodyMedium.copyWith(color: AppColors.expenseNegative),
+      ),
+    );
+  }
+}
