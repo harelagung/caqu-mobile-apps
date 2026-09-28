@@ -56,16 +56,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           error: (error, stack) => false,
         );
 
-    return Container(
-      decoration: BoxDecoration(
-        gradient: AppColors.peachCanvasGradient,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(AppRadius.sheetTop)),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            Padding(
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              gradient: AppColors.peachCanvasGradient,
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(AppRadius.sheetTop),
+              ),
+            ),
+            child: Padding(
               padding: EdgeInsets.only(top: AppSpacing.md),
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
@@ -107,79 +109,79 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
             ),
-            Expanded(
-              child: Container(
-                color: AppColors.darkSheet,
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SizedBox(height: AppSpacing.xl),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
-                        child: TransactionSearchBar(
-                          controller: _searchController,
-                          onSubmitted: _submitSearch,
-                          trailing: const SizedBox.shrink(),
+          ),
+          Expanded(
+            child: Container(
+              color: AppColors.darkSheet,
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: AppSpacing.xl),
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
+                      child: TransactionSearchBar(
+                        controller: _searchController,
+                        onSubmitted: _submitSearch,
+                        trailing: const SizedBox.shrink(),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
+                      child: Text(
+                        'Transaksi Terbaru',
+                        style: AppTextStyles.titleMedium.copyWith(
+                          color: AppColors.textOnDarkPrimary,
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.lg),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
-                        child: Text(
-                          'Transaksi Terbaru',
-                          style: AppTextStyles.titleMedium.copyWith(
-                            color: AppColors.textOnDarkPrimary,
-                          ),
-                        ),
-                      ),
-                      if (hasSamples) ...[
-                        const SizedBox(height: AppSpacing.sm),
-                        const _SampleDataChip(),
-                      ],
+                    ),
+                    if (hasSamples) ...[
                       const SizedBox(height: AppSpacing.sm),
-                      recent.when(
-                        loading: () => const _RecentPlaceholder(),
-                        error: (error, stack) => ErrorState(
-                          message: 'Transaksi terbaru gagal dimuat dari penyimpanan.',
-                          canvas: StateCanvas.dark,
-                          onRetry: () => ref.invalidate(recentTransactionsProvider),
-                        ),
-                        data: (rows) => rows.isEmpty
-                            ? EmptyState(
-                                icon: Icons.receipt_long_outlined,
-                                title: 'Belum ada transaksi',
-                                body: 'Catatan pengeluaran dan pemasukanmu akan muncul di sini.',
-                                actionLabel: 'Catat pengeluaran',
-                                canvas: StateCanvas.dark,
-                                onAction: () => _openForm(TransactionType.expense),
-                              )
-                            : Column(
-                                children: [
-                                  for (final row in rows)
-                                    RecentTransactionTile(
-                                      title: row.judul,
-                                      subtitle:
-                                          '${row.kategoriNama ?? 'Tanpa Kategori'} • ${formatRupiah(row.nominal)}',
-                                      onTap: () => Navigator.of(context).push(
-                                        MaterialPageRoute(
-                                          builder: (_) => TransactionDetailScreen(
-                                            transactionId: row.id,
-                                          ),
+                      const _SampleDataChip(),
+                    ],
+                    const SizedBox(height: AppSpacing.sm),
+                    recent.when(
+                      loading: () => const _RecentPlaceholder(),
+                      error: (error, stack) => ErrorState(
+                        message: 'Transaksi terbaru gagal dimuat dari penyimpanan.',
+                        canvas: StateCanvas.dark,
+                        onRetry: () => ref.invalidate(recentTransactionsProvider),
+                      ),
+                      data: (rows) => rows.isEmpty
+                          ? EmptyState(
+                              icon: Icons.receipt_long_outlined,
+                              title: 'Belum ada transaksi',
+                              body: 'Catatan pengeluaran dan pemasukanmu akan muncul di sini.',
+                              actionLabel: 'Catat pengeluaran',
+                              canvas: StateCanvas.dark,
+                              onAction: () => _openForm(TransactionType.expense),
+                            )
+                          : Column(
+                              children: [
+                                for (final row in rows)
+                                  RecentTransactionTile(
+                                    title: row.judul,
+                                    subtitle:
+                                        '${row.kategoriNama ?? 'Tanpa Kategori'} • ${formatRupiah(row.nominal)}',
+                                    onTap: () => Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => TransactionDetailScreen(
+                                          transactionId: row.id,
                                         ),
                                       ),
                                     ),
-                                ],
-                              ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                    ],
-                  ),
+                                  ),
+                              ],
+                            ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
