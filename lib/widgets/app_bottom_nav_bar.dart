@@ -22,9 +22,9 @@ class AppBottomNavBar extends StatelessWidget {
   final bool showHomeIndicator;
 
   static const _tabs = [
-    (label: 'Beranda', icon: Icons.home_outlined),
-    (label: 'Riwayat', icon: Icons.receipt_long_outlined),
-    (label: 'Profil', icon: Icons.person_outline),
+    (label: 'Beranda', icon: Icons.home),
+    (label: 'Riwayat', icon: Icons.receipt_long),
+    (label: 'Profil', icon: Icons.person),
   ];
 
   @override
