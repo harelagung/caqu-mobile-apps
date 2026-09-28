@@ -9,7 +9,6 @@ abstract final class AppSpacing {
 
 abstract final class AppRadius {
   static const tile = 20.0;
-  static const searchBar = 30.0;
   static const sheetTop = 32.0;
   static const card = 16.0;
   static const pill = 999.0;

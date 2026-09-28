@@ -19,13 +19,9 @@ class TransactionFilterNotifier extends Notifier<TransactionFilter> {
   @override
   TransactionFilter build() => TransactionFilter.forPeriod(TransactionPeriod.bulanIni);
 
-  void setSearch(String term) =>
-      state = state.copyWith(search: term, clearSearch: term.trim().isEmpty);
-
   void setPeriod(TransactionPeriod period) {
     final range = TransactionFilter.forPeriod(period);
     state = TransactionFilter(
-      search: state.search,
       kategoriId: state.kategoriId,
       tipe: state.tipe,
       from: range.from,
@@ -42,10 +38,9 @@ class TransactionFilterNotifier extends Notifier<TransactionFilter> {
 
   void setSort(TransactionSort sort) => state = state.copyWith(sort: sort);
 
-  /// Drops the search term and the category, keeping the period and the sort. The period is not
-  /// a constraint the user clears — a list always has one — so the reset chip does not touch it.
-  void clearConstraints() =>
-      state = state.cleared(search: true, category: true, type: true);
+  /// Drops the category and the type, keeping the period and the sort. The period is not a
+  /// constraint the user clears — a list always has one — so the reset chip does not touch it.
+  void clearConstraints() => state = state.cleared(category: true, type: true);
 
   /// Replaces the whole filter. The sheets return one and the applied value is the new truth;
   /// merging here would let a sheet's "Semua" fail to clear a narrower previous value.
@@ -82,7 +77,6 @@ class TransactionListNotifier extends AsyncNotifier<List<Transaction>> {
     if (current != null) {
       state = AsyncData(current.where((row) => row.id != snapshot.id).toList());
     }
-    _invalidateDerived();
     return true;
   }
 
@@ -93,7 +87,6 @@ class TransactionListNotifier extends AsyncNotifier<List<Transaction>> {
       () => ref.read(transactionRepositoryProvider).restore(snapshot),
     );
     if (failure.hasError || !ref.mounted) return false;
-    _invalidateDerived();
     state = AsyncData(
       await ref
           .read(transactionRepositoryProvider)
@@ -101,20 +94,4 @@ class TransactionListNotifier extends AsyncNotifier<List<Transaction>> {
     );
     return true;
   }
-
-  void _invalidateDerived() {
-    ref.invalidate(recentTransactionsProvider);
-    ref.invalidate(hasSampleDataProvider);
-  }
 }
-
-/// Q_RECENT — the three newest rows, newest first. Home only.
-final recentTransactionsProvider = FutureProvider<List<Transaction>>(
-  (ref) => ref.watch(transactionRepositoryProvider).recent(),
-  retry: (count, error) => null,
-);
-
-final hasSampleDataProvider = FutureProvider<bool>(
-  (ref) => ref.watch(transactionRepositoryProvider).hasSeededSamples(),
-  retry: (count, error) => null,
-);

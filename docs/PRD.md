@@ -97,16 +97,17 @@ As a user, I see where this month stands without doing arithmetic.
 - Given the period has no transactions, the card shows Rp 0 for all three figures and a "Belum ada transaksi" line.
 - Changing the period updates the summary card and the list in the same frame.
 
-### US-7 Search, filter, sort
-As a user, I find one specific transaction among many.
+### US-7 Filter, sort
+As a user, I find a transaction among many by narrowing rather than by typing.
 
-- The search field matches against title and note, case-insensitively.
-- Given I type "kopi", then only transactions whose title or note contains "kopi" are listed, and the match count is shown.
 - The filter sheet can narrow by category, by type, and by period simultaneously.
 - Given filters are active, then a removable chip row shows each one with a clear control.
 - The sort sheet offers newest first, oldest first, largest amount, and smallest amount.
-- Search, filters, and sort compose: a search term plus a category filter returns the intersection.
-- Given a search returns nothing, then an empty state names the active filters rather than saying "no data".
+- Filters and sort compose: a category plus a type returns the intersection.
+- Given a filter returns nothing, then an empty state names the active filters rather than saying "no data".
+- **Cut from v1: the search field.** It had exactly one entry point — the bar on Home — and
+  removing that bar removed the feature. PRD §10 records the cut. The story above is only partly
+  served without it: there is no way to reach a row by its text.
 
 ### US-8 Manage categories
 As a user, I create categories that match how I actually spend, and I can retire ones I no longer use.
@@ -206,7 +207,7 @@ more saturated variants.
 | Risk | Mitigation |
 |---|---|
 | Category soft-detach surprises the user about lost history | The confirmation dialog states the exact transaction count affected before they commit. |
-| Seeded sample data mistaken for real records | The Report and Riwayat screens show a "Data contoh" banner while sample rows are present. |
+| Seeded sample data mistaken for real records | **Unmitigated.** The "Data contoh" chip lived on the Home recent list, which is gone; nothing in the app now distinguishes a seeded row from the user's own. The intended fix is to restore the check — a `hasSeededSamples` read and a chip on Home's peach header — when someone wants the warning back. |
 | PIN typed wrong with no recovery | Out of scope for v1; documented in `LAPORAN.md` as a known limitation. Adding a recovery question is the v2 fix. |
 | Two sibling Flutter projects broke from the SDK upgrade | Recorded in `AGENTS.md` §10; not this repo's concern. |
 

@@ -3,115 +3,51 @@ import 'package:caqu/design/app_colors.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/features/report/presentation/laporan_screen.dart';
+import 'package:caqu/features/report/presentation/report_providers.dart';
 import 'package:caqu/features/transaction/domain/transaction.dart';
+import 'package:caqu/features/transaction/domain/transaction_filter.dart';
 import 'package:caqu/features/transaction/presentation/transaction_providers.dart';
 import 'package:caqu/features/wallet/presentation/dompet_screen.dart';
-import 'package:caqu/widgets/app_shell.dart';
 import 'package:caqu/widgets/category_tile.dart';
-import 'package:caqu/widgets/empty_state.dart';
 import 'package:caqu/widgets/error_state.dart';
-import 'package:caqu/widgets/recent_transaction_tile.dart';
-import 'package:caqu/widgets/transaction_search_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'transaction_form_screen.dart';
-import 'transaction_detail_screen.dart';
 
-/// The top inset is padding rather than a [SafeArea] so the peach gradient reaches the status
-/// bar, and [SystemUiOverlayStyle.dark] keeps the status bar icons readable on it. Do not swap
-/// either one back.
-class HomeScreen extends ConsumerStatefulWidget {
+/// The two canvases are one `Expanded` each, so the peach and the dark sheet are always the same
+/// height whichever screen size or text scale arrives. The top inset is padding rather than a
+/// [SafeArea] so the peach gradient reaches the status bar, and [SystemUiOverlayStyle.dark] keeps
+/// the status bar icons readable on it. Do not swap either one back.
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
-  @override
-  ConsumerState<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends ConsumerState<HomeScreen> {
-  final _searchController = TextEditingController();
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  /// Search narrows the shared filter and jumps to the list, because a result the user has to go
-  /// find is not a result. `recent` is deliberately not refreshed: it is the three newest overall,
-  /// not a search result, so a search term must not narrow it.
-  void _submitSearch(String term) {
-    ref.read(transactionFilterProvider.notifier).setSearch(term);
-    ref.read(selectedTabProvider.notifier).select(1);
-  }
-
-  void _openForm(TransactionType type) => Navigator.of(context)
+  void _openForm(BuildContext context, TransactionType type) => Navigator.of(context)
       .push(MaterialPageRoute(builder: (_) => TransactionFormScreen(presetType: type)));
 
   @override
-  Widget build(BuildContext context) {
-    final recent = ref.watch(recentTransactionsProvider);
-    final hasSamples = ref
-        .watch(hasSampleDataProvider)
-        .when(
-          data: (value) => value,
-          loading: () => false,
-          error: (error, stack) => false,
-        );
-
+  Widget build(BuildContext context, WidgetRef ref) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Column(
         children: [
-          Container(
-            decoration: BoxDecoration(
-              gradient: AppColors.peachCanvasGradient,
-              borderRadius: BorderRadius.vertical(
-                bottom: Radius.circular(AppRadius.sheetTop),
-              ),
-            ),
-            child: Padding(
-              padding: EdgeInsets.only(
-                top: MediaQuery.paddingOf(context).top + AppSpacing.md,
+          Expanded(
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: AppColors.peachCanvasGradient,
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(AppRadius.sheetTop),
+                ),
               ),
               child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
-                child: GridView.count(
-                  crossAxisCount: 2,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: AppSpacing.md,
-                  crossAxisSpacing: AppSpacing.md,
-                  childAspectRatio: AppSizes.homeTileAspectRatio,
-                  children: [
-                    CategoryTile(
-                      icon: Icons.arrow_upward,
-                      accent: AppColors.expenseOnPeach,
-                      label: 'Pengeluaran',
-                      onTap: () => _openForm(TransactionType.expense),
-                    ),
-                    CategoryTile(
-                      icon: Icons.arrow_downward,
-                      accent: AppColors.incomeOnPeach,
-                      label: 'Pemasukan',
-                      onTap: () => _openForm(TransactionType.income),
-                    ),
-                    CategoryTile(
-                      icon: Icons.account_balance_wallet,
-                      accent: AppColors.textOnDarkPrimary,
-                      label: 'Dompet',
-                      onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => const DompetScreen())),
-                    ),
-                    CategoryTile(
-                      icon: Icons.bar_chart,
-                      accent: AppColors.textOnDarkPrimary,
-                      label: 'Laporan',
-                      onTap: () => Navigator.of(context)
-                          .push(MaterialPageRoute(builder: (_) => const LaporanScreen())),
-                    ),
-                  ],
+                padding: EdgeInsets.only(
+                  top: MediaQuery.paddingOf(context).top + AppSpacing.md,
+                  bottom: AppSpacing.md,
+                ),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
+                  child: _PeachSummary(filter: ref.watch(transactionFilterProvider)),
                 ),
               ),
             ),
@@ -119,70 +55,57 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           Expanded(
             child: Container(
               color: AppColors.darkSheet,
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SizedBox(height: AppSpacing.xl),
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
-                      child: TransactionSearchBar(
-                        controller: _searchController,
-                        onSubmitted: _submitSearch,
-                        trailing: const SizedBox.shrink(),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
-                      child: Text(
-                        'Transaksi Terbaru',
-                        style: AppTextStyles.titleMedium.copyWith(
-                          color: AppColors.textOnDarkPrimary,
+              // The grid is 302 dp tall by aspect ratio and this half is whatever the screen
+              // leaves over, so on a short screen it does not fit. minHeight is the viewport, which
+              // centres the grid when there is room and scrolls when there is not.
+              child: LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                    child: Center(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
+                        child: GridView.count(
+                          crossAxisCount: 2,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          mainAxisSpacing: AppSpacing.md,
+                          crossAxisSpacing: AppSpacing.md,
+                          childAspectRatio: AppSizes.homeTileAspectRatio,
+                          children: [
+                            CategoryTile(
+                              icon: Icons.arrow_upward,
+                              accent: AppColors.expenseNegative,
+                              label: 'Pengeluaran',
+                              onTap: () => _openForm(context, TransactionType.expense),
+                            ),
+                            CategoryTile(
+                              icon: Icons.arrow_downward,
+                              accent: AppColors.incomePositive,
+                              label: 'Pemasukan',
+                              onTap: () => _openForm(context, TransactionType.income),
+                            ),
+                            CategoryTile(
+                              icon: Icons.account_balance_wallet,
+                              accent: AppColors.textOnDarkPrimary,
+                              label: 'Dompet',
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(builder: (_) => const DompetScreen()),
+                              ),
+                            ),
+                            CategoryTile(
+                              icon: Icons.bar_chart,
+                              accent: AppColors.textOnDarkPrimary,
+                              label: 'Laporan',
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(builder: (_) => const LaporanScreen()),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                    if (hasSamples) ...[
-                      const SizedBox(height: AppSpacing.sm),
-                      const _SampleDataChip(),
-                    ],
-                    const SizedBox(height: AppSpacing.sm),
-                    recent.when(
-                      loading: () => const _RecentPlaceholder(),
-                      error: (error, stack) => ErrorState(
-                        message: 'Transaksi terbaru gagal dimuat dari penyimpanan.',
-                        canvas: StateCanvas.dark,
-                        onRetry: () => ref.invalidate(recentTransactionsProvider),
-                      ),
-                      data: (rows) => rows.isEmpty
-                          ? EmptyState(
-                              icon: Icons.receipt_long_outlined,
-                              title: 'Belum ada transaksi',
-                              body: 'Catatan pengeluaran dan pemasukanmu akan muncul di sini.',
-                              actionLabel: 'Catat pengeluaran',
-                              canvas: StateCanvas.dark,
-                              onAction: () => _openForm(TransactionType.expense),
-                            )
-                          : Column(
-                              children: [
-                                for (final row in rows)
-                                  RecentTransactionTile(
-                                    title: row.judul,
-                                    subtitle:
-                                        '${row.kategoriNama ?? 'Tanpa Kategori'} • ${formatRupiah(row.nominal)}',
-                                    onTap: () => Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (_) => TransactionDetailScreen(
-                                          transactionId: row.id,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -193,52 +116,282 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-class _SampleDataChip extends StatelessWidget {
-  const _SampleDataChip();
+/// The report summary on the peach header, in three vertical slots: the period control flush to
+/// the top, the net in the middle, the two totals at the bottom above the seam.
+///
+/// It reads the shared filter rather than a period of its own, so the figure here is the same one
+/// Riwayat and Laporan are describing. Because the period is a control on this screen, moving it
+/// moves all three at once instead of leaving Home a dead end only changeable from another tab.
+///
+/// Two `Spacer`s put the middle slot at true centre only when the top and bottom blocks are equal
+/// height. They are not (48 against 70), so on a 432 x 864 dp device the net's label lands 22 dp
+/// above centre. A `Stack` with `Alignment.center` would fix that and cost three lines; 22 dp is
+/// not worth a second layout.
+class _PeachSummary extends ConsumerWidget {
+  const _PeachSummary({required this.filter});
+
+  final TransactionFilter filter;
 
   @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.xs,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final summary = ref.watch(monthlySummaryProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _PeriodSegments(filter: filter),
+        // The three named periods are already named on the segments, so a second line repeating
+        // them is noise. A custom range from the date picker has no segment to light up, and a
+        // control with nothing selected and no explanation reads as broken.
+        if (periodLabelFor(filter) == null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            periodLabelText(filter),
+            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textOnPeachPrimary),
+          ),
+        ],
+        const Spacer(),
+        // Not zeros. A zero that silently means "the read failed" is the one number a person
+        // checking their spending cannot afford to be wrong about.
+        summary.when(
+          loading: () => const _SummaryPlaceholder(),
+          error: (error, stack) => ErrorState(
+            canvas: StateCanvas.peach,
+            message: 'Ringkasan periode ini gagal dimuat dari penyimpanan.',
+            onRetry: () => ref.invalidate(monthlySummaryProvider),
+          ),
+          data: (value) => _NetFigure(amount: value.net.abs(), isIncome: value.net >= 0),
         ),
-        decoration: BoxDecoration(
-          color: AppColors.textOnDarkPrimary.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(AppRadius.pill),
+        const Spacer(),
+        summary.maybeWhen(
+          data: (value) =>
+              _TotalsPair(expense: value.totalExpense, income: value.totalIncome),
+          orElse: () => const SizedBox.shrink(),
         ),
-        child: Text(
-          'Data contoh',
-          style: AppTextStyles.caption.copyWith(color: AppColors.textOnDarkPrimary),
+      ],
+    );
+  }
+}
+
+/// Three-way period control, segmented rather than a dropdown. It is a different widget from
+/// [PeriodChip] because a chip is a trigger for one menu and this is the choice itself.
+///
+/// The selected segment is the only near-black thing on the peach half, which is what makes the
+/// current period readable at a glance without a label above it.
+class _PeriodSegments extends ConsumerWidget {
+  const _PeriodSegments({required this.filter});
+
+  final TransactionFilter filter;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final selected = periodLabelFor(filter);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border.all(color: AppColors.hairline),
+        borderRadius: BorderRadius.circular(AppRadius.card),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        child: SizedBox(
+          height: AppSizes.minTouchTarget,
+          child: Row(
+            children: [
+              for (final period in TransactionPeriod.values)
+                Expanded(
+                  child: _Segment(
+                    label: labelForPeriod(period),
+                    isSelected: selected == period,
+                    onTap: () =>
+                        ref.read(transactionFilterProvider.notifier).setPeriod(period),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _RecentPlaceholder extends StatelessWidget {
-  const _RecentPlaceholder();
+class _Segment extends StatelessWidget {
+  const _Segment({required this.label, required this.isSelected, required this.onTap});
+
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        for (var i = 0; i < 3; i++)
-          const SizedBox(
-            height: AppSizes.listRowMinHeight,
-            child: Center(
-              child: SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: AppColors.textOnDarkSecondary,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: isSelected ? AppColors.textOnPeachPrimary : Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: Center(
+            // Not overflow safety. flutter_test draws every glyph a full em wide, which puts
+            // "Bulan Lalu" at 140 dp inside a 118 dp segment; Sora on the device fits at full size
+            // and this never scales there.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: AppTextStyles.titleMedium.copyWith(
+                    color: isSelected
+                        ? AppColors.peachBackground
+                        : AppColors.textOnPeachPrimary,
+                  ),
                 ),
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The middle slot: what is left over after this period. The only 44 dp figure in the app, and the
+/// one number the peach half exists to answer.
+class _NetFigure extends StatelessWidget {
+  const _NetFigure({required this.amount, required this.isIncome});
+
+  final int amount;
+  final bool isIncome;
+
+  @override
+  Widget build(BuildContext context) {
+    return _Figure(
+      label: 'Sisa Uang',
+      amount: formatRupiahSigned(amount, isIncome: isIncome),
+      color: isIncome ? AppColors.incomeOnPeach : AppColors.expenseOnPeach,
+      style: AppTextStyles.amountHero,
+    );
+  }
+}
+
+/// The bottom slot: the two directions the net came from, under the divider. Colour is not what
+/// tells them apart — they sit at 1.03:1 against each other by design, so the labels carry it,
+/// the same rule `currency_format.dart` states for a row's sign.
+class _TotalsPair extends StatelessWidget {
+  const _TotalsPair({required this.expense, required this.income});
+
+  final int expense;
+  final int income;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Divider(height: 1),
+        const SizedBox(height: AppSpacing.md),
+        Row(
+          children: [
+            Expanded(
+              child: _Figure(
+                label: 'Pengeluaran',
+                amount: formatRupiah(expense),
+                color: AppColors.expenseOnPeach,
+                style: AppTextStyles.amountSubtitle,
+              ),
+            ),
+            Expanded(
+              child: _Figure(
+                label: 'Pemasukan',
+                amount: formatRupiah(income),
+                color: AppColors.incomeOnPeach,
+                style: AppTextStyles.amountSubtitle,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// One labelled figure. The amount arrives as a string so the hero can carry a sign and the pair
+/// cannot; the previous version made that a flag and left a bare-figure branch nobody used.
+class _Figure extends StatelessWidget {
+  const _Figure({
+    required this.label,
+    required this.amount,
+    required this.color,
+    required this.style,
+  });
+
+  final String label;
+  final String amount;
+  final Color color;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textOnPeachPrimary),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(amount, style: style.copyWith(color: color)),
+        ),
+      ],
+    );
+  }
+}
+
+/// Mirrors the two real slots: the net in the middle, the pair below the divider. Sized to the
+/// blocks they replace so the peach half does not jump when the figures arrive.
+class _SummaryPlaceholder extends StatelessWidget {
+  const _SummaryPlaceholder();
+
+  static const _bar = Color(0x1F000000);
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: SizedBox(height: 24, child: ColoredBox(color: _bar)),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: SizedBox(height: 24, child: ColoredBox(color: _bar)),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        const Divider(height: 1),
+        const SizedBox(height: AppSpacing.md),
+        Row(
+          children: [
+            Expanded(
+              child: SizedBox(height: 24, child: ColoredBox(color: _bar)),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: SizedBox(height: 24, child: ColoredBox(color: _bar)),
+            ),
+          ],
+        ),
       ],
     );
   }

@@ -46,12 +46,6 @@ void main() {
   });
 
   group('emptyListCopy dengan constraint', () {
-    test('search saja mengutip kata kuncinya', () {
-      final copy = emptyListCopy(const TransactionFilter(search: 'kopi'), now: now);
-      expect(copy.title, 'Tidak ada transaksi yang cocok');
-      expect(copy.body, "Tidak ada transaksi untuk 'kopi'.");
-    });
-
     test('kategori saja', () {
       final copy = emptyListCopy(
         const TransactionFilter(kategoriId: 3),
@@ -59,15 +53,6 @@ void main() {
         now: now,
       );
       expect(copy.body, 'Tidak ada transaksi di Makanan.');
-    });
-
-    test('search dan kategori persis seperti contoh di T24', () {
-      final copy = emptyListCopy(
-        const TransactionFilter(search: 'kopi', kategoriId: 3),
-        kategoriNama: 'Makanan',
-        now: now,
-      );
-      expect(copy.body, "Tidak ada transaksi untuk 'kopi' di Makanan.");
     });
 
     test('tipe saja', () {
@@ -86,20 +71,13 @@ void main() {
       expect(copy.body, 'Tidak ada transaksi bertipe pemasukan.');
     });
 
-    test('tipe mendahului search dan kategori supaya tidak mengapit', () {
+    test('tipe mendahului kategori supaya tidak mengapit', () {
       final copy = emptyListCopy(
-        const TransactionFilter(
-          search: 'kopi',
-          kategoriId: 3,
-          tipe: TransactionType.expense,
-        ),
+        const TransactionFilter(kategoriId: 3, tipe: TransactionType.expense),
         kategoriNama: 'Makanan',
         now: now,
       );
-      expect(
-        copy.body,
-        "Tidak ada transaksi bertipe pengeluaran untuk 'kopi' di Makanan.",
-      );
+      expect(copy.body, 'Tidak ada transaksi bertipe pengeluaran di Makanan.');
     });
 
     test('kategori terhapus disebut apa adanya, bukan nama kosong', () {
@@ -111,22 +89,10 @@ void main() {
       final filter = TransactionFilter.forPeriod(
         TransactionPeriod.bulanIni,
         now: now,
-      ).copyWith(search: 'kopi');
+      ).copyWith(kategoriId: 3);
       final copy = emptyListCopy(filter, now: now);
       expect(copy.title, 'Tidak ada transaksi yang cocok');
       expect(copy.body, isNot(contains('bulan ini')));
-    });
-
-    test('search berisi spasi dihitung sebagai constraint', () {
-      // `hasActiveConstraints` already trims, so the composer must agree or the title says
-      // "no match" while the chips row shows nothing to clear.
-      final copy = emptyListCopy(const TransactionFilter(search: '   '), now: now);
-      expect(copy.title, 'Belum ada transaksi');
-    });
-
-    test('search di-trim, tidak ikut spasi ke kalimat', () {
-      final copy = emptyListCopy(const TransactionFilter(search: '  kopi  '), now: now);
-      expect(copy.body, "Tidak ada transaksi untuk 'kopi'.");
     });
   });
 }

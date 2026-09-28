@@ -1,5 +1,4 @@
 import 'package:caqu/core/db/app_database.dart';
-import 'package:caqu/core/db/seed_data.dart';
 import 'package:caqu/features/transaction/domain/transaction.dart';
 import 'package:caqu/features/transaction/domain/transaction_filter.dart';
 import 'package:caqu/features/transaction/domain/transaction_repository.dart';
@@ -29,18 +28,6 @@ class TransactionRepositorySqflite implements TransactionRepository {
     final where = <String>[];
     final args = <Object?>[];
 
-    final search = filter.search?.trim();
-    if (search != null && search.isNotEmpty) {
-      // instr() rather than LIKE '%q%': LIKE treats % and _ inside the user's own text as
-      // wildcards, so searching for "50%" would return everything.
-      where.add(
-        '(instr(lower(t.judul), lower(?)) > 0 '
-        'OR instr(lower(coalesce(t.catatan, \'\')), lower(?)) > 0)',
-      );
-      args
-        ..add(search)
-        ..add(search);
-    }
     if (filter.kategoriId != null) {
       where.add('t.kategori_id = ?');
       args.add(filter.kategoriId);
@@ -64,21 +51,6 @@ class TransactionRepositorySqflite implements TransactionRepository {
       ${where.isEmpty ? '' : 'WHERE ${where.join(' AND ')}'}
       ORDER BY ${_orderBy(filter.sort)}
       ''', args);
-    return rows.map(Transaction.fromDb).toList();
-  }
-
-  @override
-  Future<List<Transaction>> recent({int limit = 3}) async {
-    final db = await _appDatabase.database;
-    final rows = await db.rawQuery(
-      '''
-      SELECT $_selectColumns
-      $_fromJoined
-      ORDER BY t.tanggal DESC, t.created_at DESC
-      LIMIT ?
-      ''',
-      [limit],
-    );
     return rows.map(Transaction.fromDb).toList();
   }
 
@@ -124,17 +96,6 @@ class TransactionRepositorySqflite implements TransactionRepository {
   Future<void> restore(Transaction transaction) async {
     final db = await _appDatabase.database;
     await db.transaction((txn) async => txn.insert(_transaksi, transaction.toDb()));
-  }
-
-  @override
-  Future<bool> hasSeededSamples() async {
-    final db = await _appDatabase.database;
-    final placeholders = List.filled(seedTransactions.length, '?').join(', ');
-    final rows = await db.rawQuery(
-      'SELECT 1 FROM $_transaksi WHERE judul IN ($placeholders) LIMIT 1',
-      [for (final sample in seedTransactions) sample.judul],
-    );
-    return rows.isNotEmpty;
   }
 
   static String _orderBy(TransactionSort sort) => switch (sort) {

@@ -63,12 +63,15 @@ lib/
       presentation/           report_providers.dart, laporan_screen.dart
 
   widgets/                    shared, feature-agnostic
-    dark_sheet.dart  category_tile.dart  transaction_search_bar.dart
-    recent_transaction_tile.dart  monthly_summary_card.dart
+    app_shell.dart            the three tabs and the bar that goes with them
+    sub_route_scaffold.dart   the bar for a screen pushed above the shell
+    sheet_screen.dart         Mode B base layout: peach header, dark sheet
+    dark_sheet.dart  category_tile.dart  monthly_summary_card.dart
     transaction_list_item.dart  profile_header.dart  quick_action_card.dart
-    settings_menu_tile.dart  app_bottom_nav_bar.dart  home_indicator_bar.dart
-    period_chip.dart  filter_sheet.dart  sort_sheet.dart  confirm_dialog.dart
+    settings_menu_tile.dart  period_chip.dart  confirm_dialog.dart
     empty_state.dart  error_state.dart  loading_state.dart
+    icon_text_row.dart  undo_snackbar.dart
+    pin_screen_shell.dart  pin_dots.dart  pin_keypad.dart
 ```
 
 ## 2. Provider map
@@ -89,7 +92,6 @@ rules that apply.
 | `transactionFilterProvider` | `NotifierProvider<TransactionFilter, TransactionFilter>` | in memory |
 | `transactionListProvider` | `AsyncNotifierProvider<TransactionList, List<Transaction>>` | repository, watches the filter |
 | `transactionDetailProvider` | family | repository, single row |
-| `recentTransactionsProvider` | `AsyncNotifierProvider<..., List<Transaction>>` | repository, limit 3 |
 | `walletRepositoryProvider` | `Provider<WalletRepository>` | `WalletRepositorySqflite` |
 | `walletListProvider` | `AsyncNotifierProvider<..., List<Wallet>>` | repository |
 | `balanceProvider` | `Provider<int>` | derived from the transaction list |

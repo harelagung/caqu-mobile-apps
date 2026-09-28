@@ -1,5 +1,4 @@
 import 'package:caqu/core/utils/currency_format.dart';
-import 'package:caqu/core/utils/date_format.dart';
 import 'package:caqu/design/app_colors.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
@@ -35,7 +34,7 @@ class LaporanScreen extends ConsumerWidget {
           ),
           children: [
             Text(
-              _periodLabel(filter),
+              periodLabelText(filter),
               style: AppTextStyles.bodyMedium.copyWith(
                 color: AppColors.textOnDarkSecondary,
               ),
@@ -57,13 +56,6 @@ class LaporanScreen extends ConsumerWidget {
       ),
     );
   }
-}
-
-String _periodLabel(TransactionFilter filter) {
-  final period = periodLabelFor(filter);
-  if (period != null) return labelForPeriod(period);
-  if (filter.from == null) return 'Semua';
-  return formatTanggalPanjang(filter.from!);
 }
 
 /// "on this period" is the only thing the user cannot read off the label already above, so the

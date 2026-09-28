@@ -39,65 +39,6 @@ void main() {
   );
 
   group('Q_LIST filtering', () {
-    test('search matches the title, case-insensitively', () async {
-      await add(judul: 'Kopi susu', nominal: 1000, tipe: TransactionType.expense);
-      await add(judul: 'Nasi goreng', nominal: 2000, tipe: TransactionType.expense);
-
-      final rows = await transactions.list(const TransactionFilter(search: 'kopi'));
-
-      expect(rows.map((r) => r.judul).toList(), ['Kopi susu']);
-    });
-
-    test('search also matches the note', () async {
-      await add(
-        judul: 'Belanja',
-        nominal: 1000,
-        tipe: TransactionType.expense,
-        catatan: 'beli KOPI bubuk',
-      );
-
-      final rows = await transactions.list(const TransactionFilter(search: 'KOPI'));
-
-      expect(rows, hasLength(1));
-    });
-
-    test('a percent sign in the search text is a literal, not a wildcard', () async {
-      await add(judul: 'Diskon 50%', nominal: 1000, tipe: TransactionType.expense);
-      await add(judul: 'Diskon 20%', nominal: 2000, tipe: TransactionType.expense);
-
-      final rows = await transactions.list(const TransactionFilter(search: '50%'));
-
-      expect(rows.map((r) => r.judul).toList(), ['Diskon 50%']);
-    });
-
-    test('search and category intersect rather than union', () async {
-      final makanan = await kategoriIdOf('Makanan');
-      await add(
-        judul: 'Kopi susu',
-        nominal: 1000,
-        tipe: TransactionType.expense,
-        kategoriId: makanan,
-      );
-      await add(
-        judul: 'KopiDerm',
-        nominal: 2000,
-        tipe: TransactionType.expense,
-        kategoriId: await kategoriIdOf('Belanja'),
-      );
-      await add(
-        judul: 'Nasi',
-        nominal: 3000,
-        tipe: TransactionType.expense,
-        kategoriId: makanan,
-      );
-
-      final rows = await transactions.list(
-        TransactionFilter(search: 'kopi', kategoriId: makanan),
-      );
-
-      expect(rows.map((r) => r.judul).toList(), ['Kopi susu']);
-    });
-
     test('uncategorised transactions are never dropped from the list', () async {
       await add(judul: 'Tanpa kategori', nominal: 1000, tipe: TransactionType.expense);
 
@@ -118,21 +59,13 @@ void main() {
       expect(rows.map((r) => r.judul).toList(), ['masuk']);
     });
 
-    test('an empty search term does not filter anything out', () async {
-      await add(judul: 'a', nominal: 1000, tipe: TransactionType.expense);
-
-      final rows = await transactions.list(const TransactionFilter(search: '   '));
-
-      expect(rows, hasLength(1));
-    });
-
     test('hasActiveConstraints ignores the period baseline', () {
       final baseline = TransactionFilter.forPeriod(
         TransactionPeriod.bulanIni,
         now: DateTime(2026, 9, 27),
       );
       expect(baseline.hasActiveConstraints, isFalse);
-      expect(baseline.copyWith(search: 'kopi').hasActiveConstraints, isTrue);
+      expect(baseline.copyWith(kategoriId: 1).hasActiveConstraints, isTrue);
     });
   });
 
@@ -206,33 +139,6 @@ void main() {
         'tengah besar',
         'lama besar',
       ]);
-    });
-  });
-
-  group('Q_RECENT', () {
-    test('returns the newest rows, capped at the limit', () async {
-      await add(
-        judul: 'lama',
-        nominal: 1000,
-        tipe: TransactionType.expense,
-        tanggal: DateTime(2026, 9, 1),
-      );
-      await add(
-        judul: 'tengah',
-        nominal: 2000,
-        tipe: TransactionType.expense,
-        tanggal: DateTime(2026, 9, 10),
-      );
-      await add(
-        judul: 'baru',
-        nominal: 3000,
-        tipe: TransactionType.expense,
-        tanggal: DateTime(2026, 9, 20),
-      );
-
-      final rows = await transactions.recent(limit: 2);
-
-      expect(rows.map((r) => r.judul).toList(), ['baru', 'tengah']);
     });
   });
 

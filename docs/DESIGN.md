@@ -23,8 +23,7 @@
 | Question | Decision |
 |---|---|
 | Home grid (4 tiles) | Pengeluaran · Pemasukan · Dompet · Laporan |
-| Scope tier | CRUD only. Budget, export, notifications, legal, and search history are cut — see §6. |
-| White search bar on Home | Searches transactions, not location. |
+| Scope tier | CRUD only. Budget, export, notifications, legal, and search are cut — see §6. |
 | Multi-wallet | v1 is one seeded wallet. `DompetScreen` is a `ListView` so more rows are additive, not a restructure. |
 | Row tap on a transaction | Opens a read-only detail screen with Edit and Delete. Not inline edit, not a no-op. |
 | Default Riwayat period | Bulan Ini. |
@@ -42,7 +41,7 @@ uses before it is built.**
 
 | Mode | Screens | Structure |
 |---|---|---|
-| **A — Solid Peach Canvas** | Home | The whole background is peach. Content floats directly on it. No dark sheet. |
+| **A — Peach Header + Dark Sheet** | Home | Two `Expanded` halves at 50:50. The peach one carries the report summary and floats on it with no card; the dark one carries the 2×2 action grid. This is Mode B's structure with a summary header instead of a title bar — Home stopped being a full peach canvas when the summary moved up and the tiles moved down. |
 | **B — Header + Dark Sheet** | Riwayat, Dompet, Laporan, Profile | Top 18–22% is peach (status bar, page title, optional profile row). Below it one large dark container with 32 px rounded top corners holds all content. |
 | **C — Full screen** | Lock, Create PIN, transaction form, category form, detail | Neither canvas. Full-bleed, one background, chosen to suit the task. |
 
@@ -60,7 +59,6 @@ Pinch the two modes together and the app stops looking designed. Commit to one p
 const peachBackground      = Color(0xFFF3A968);
 const peachGradientTop     = Color(0xFFF7BE87);
 const peachGradientBottom  = Color(0xFFEF9A56);
-const searchBarSurface     = Color(0xFFFFFFFF);
 const textOnPeachPrimary   = Color(0xFF1A1A1A);
 const textOnPeachSecondary = Color(0xFF3D3D3D);
 const navInactiveOnPeach   = Color(0xFF6B4A2E);  // avatar ring only — see 2.1
@@ -92,9 +90,15 @@ const expenseNegative  = Color(0xFFFF5C5C);   //  5.98:1
 const neutralAmount    = Color(0xFFFFFFFF);
 
 // on peach
-const incomeOnPeach    = Color(0xFF0A4325);   //  5.80:1  [FIX] replaces incomePositive
-const expenseOnPeach   = Color(0xFF632C1D);   //  5.60:1  [FIX] replaces expenseNegative
+const incomeOnPeach    = Color(0xFF07301C);   //  7.38:1  [FIX] replaces incomePositive
+const expenseOnPeach   = Color(0xFF4A1F12);   //  7.14:1  [FIX] replaces expenseNegative
 ```
+
+The peach pair is set as dark as it can go and still read as green and red. The first values
+(`#0A4325` and `#632C1D`) measured 5.12:1 and 4.94:1 against `peachGradientBottom`; darkening them
+reaches 6.51:1 and 6.30:1, which is the most contrast available before the hues collapse into black
+and stop saying which direction a figure is. Note they are 1.03:1 *against each other*, by design:
+they are never meant to be told apart by colour, only by the label beside them.
 
 `errorOnDark` reuses `expenseNegative`. Validation messages appear on both canvases, so the
 form screens (Mode C) need a value that works on the light form background — use
@@ -111,8 +115,11 @@ Measured, not assumed. WCAG AA needs 4.5:1 for body text and 3:1 for large text 
 | `navInactiveOnPeach` on `peachGradientBottom` | 3.57 | AA icon, the binding end |
 | `navInactiveOnPeach` on `peachGradientTop` | 4.79 | AA icon |
 | `navInactiveOnPeach` on `peachBackground` | 3.87 | AA icon |
-| `incomeOnPeach` on `peachBackground` | 5.80 | AA body |
-| `expenseOnPeach` on `peachBackground` | 5.60 | AA body |
+| `incomeOnPeach` on `peachBackground` | 7.38 | AAA body |
+| `incomeOnPeach` on `peachGradientBottom` | 6.51 | AAA body, the binding end |
+| `expenseOnPeach` on `peachBackground` | 7.14 | AAA body |
+| `expenseOnPeach` on `peachGradientBottom` | 6.30 | AAA body, the binding end |
+| `incomeOnPeach` on `darkSheet` (a peach token on the wrong canvas) | **1.25** | **FAILS** — and darkening it made this worse, 1.59 before. A peach token has to reach for `incomePositive` on the dark sheet; check the canvas, not the role. |
 | `textOnDarkPrimary` on `darkSheet` | 18.10 | AAA |
 | `textOnDarkSecondary` on `darkSheet` | 6.59 | AA body |
 | `navInactiveOnDark` on `darkSheet` | 3.55 | AA icon |
@@ -124,13 +131,17 @@ Measured, not assumed. WCAG AA needs 4.5:1 for body text and 3:1 for large text 
 | `navInactiveOnPeach` on `peachBackground` only (`#7A5637`) | **2.93 on `peachGradientBottom`** | **FAILS** — the peach header is a gradient, not the flat colour, and its lightest end is the binding one. Replaced with `#6B4A2E`. Verify every peach token against the gradient, not `#F3A968`. |
 | `navActiveOnPeach` on `darkSheet` (Home) | **1.04** | **FAILS** — the bottom nav is painted by the shell below the IndexedStack, so its backdrop is `darkSheet` on all five screens including Home, where peach is only the header. The bar takes the dark pair unconditionally; see §5.3. |
 | `expenseNegative` on `peachBackground` | **1.54** | **FAILS** — replaced |
-| `searchBarSurface` on `peachBackground` | **1.97** | fails 3:1 — accepted, see below |
+| `expenseOnPeach` on `darkSheetElevated` (Home tile) | **1.50** | **FAILS** — replaced |
+| `incomeOnPeach` on `darkSheetElevated` (Home tile) | **1.45** | **FAILS** — replaced |
+| `hairline` on `darkSheetElevated` (Home tile border) | **1.45** | fails 3:1 — accepted, see below |
 
-**Accepted exception: the white search bar.** 1.97:1 against peach, below the 3:1 that WCAG 1.4.11
-asks for on a non-text boundary. It is kept white because it is the single most recognisable
-element in the reference and a filled control with text inside it is a weaker case than a bare
-input border. Add `Border.all(color: Color(0x1A000000))` — 10% black — to give the bar a visible
-edge. Do not darken the bar; that changes what the reference shows.
+**Accepted exception: the Home tiles.** `darkSheetElevated` on `darkSheet` is 1.10:1 and the
+`hairline` border only lifts that to 1.45:1, both below the 3:1 of WCAG 1.4.11. The tiles cannot do
+better without turning into light grey chips — `#242424` reaches 1.17:1, `#333333` 1.43:1, and
+3:1 needs `#636363`, which is not a surface this design has. A control with an icon and a text
+label inside it is a weaker case than a bare boundary, because the label and the 28 dp icon are
+what identify the tile, and the border is what stops it melting into the sheet. Their accents are
+the dark pair, which clears 4.5:1 on the fill.
 
 **`hairline` at 1.59:1** is intentional and is not a contrast failure — WCAG non-text contrast
 exempts pure dividers that are not the only thing conveying grouping. Every divider in this app
@@ -147,12 +158,29 @@ Bundle the `.ttf` files and set `fontFamily` in `pubspec.yaml` instead.
 | `displayHeading` | 26 | 700 | "Riwayat", greeting, detail screen amount |
 | `titleLarge` | 18 | 600 | Home tile labels, page titles |
 | `titleMedium` | 16 | 600 | Menu row labels, category name in form |
-| `bodyLarge` | 15 | 500 | Transaction title, search result title |
+| `bodyLarge` | 15 | 500 | Transaction title |
 | `bodyMedium` | 14 | 400 | Category and date subtext, field labels |
 | `bodySmall` | 12 | 400 | Timestamps, helper text, status |
-| `amountLarge` | 20 | 700 | Summary card totals, detail screen amount |
+| `amountHero` | 44 | 700 | The one focal point of the Home peach half: "Sisa Uang" |
+| `amountSubtitle` | 24 | 700 | The Home pair of totals, `amountLarge` beside it would not fit |
+| `amountLarge` | 20 | 700 | Summary card totals, detail screen amount, the form's amount field, the PIN keypad, Dompet's balance, Laporan's total |
 | `amountMedium` | 15 | 700 | Amount in a list row, `amountMedium` is 700 not 500 so it holds up against `bodyLarge` next to it |
 | `caption` | 11 | 400 | App version, disclaimers, "Tanpa Kategori" |
+
+`amountHero` exists because 20 dp is a figure beside other figures, and "Sisa Uang" is the one
+number the Home screen is about. It is the only style in this table set above 26 dp, and it is used
+exactly once in the app. `incomeOnPeach` (6.51:1) and `expenseOnPeach` (6.30:1) clear the 3:1 that
+44 dp large text needs against `peachGradientBottom`, the darkest end it can sit on.
+
+`amountSubtitle` is its own size rather than a wider `amountLarge`, because the Home pair has
+176.5 dp per column: 20 dp fills 132 dp, 24 dp fills 158 dp, and 28 dp would need 185 dp and be
+shrunk by its own `FittedBox`. `amountLarge` stays at 20 for its five other callers, the narrowest
+of which is the Riwayat summary card at 160.5 dp per column. Do not merge the two.
+
+**Hierarchy on the peach half is by size, not by contrast.** The labels sit at `textOnPeachPrimary`
+7.81:1 and the amounts at 6.30 to 6.51:1, so the smaller text is the higher-contrast one. That is
+deliberate: everything on this canvas clears the large-text threshold of 3:1 with room to spare,
+and the 44 dp figure wins by being three times the size of its own label, not by being darker.
 
 Weight 700 for amounts is not decorative. Rupiah figures with many digits read as noise at 400.
 
@@ -167,7 +195,6 @@ const spacingXl  = 24.0;
 const spacingXxl = 32.0;
 
 const radiusTile        = 20.0;  // Home tiles
-const radiusSearchBar   = 30.0;  // search pill — full-round on a 56 dp bar
 const radiusSheetTop    = 32.0;  // dark sheet top corners
 const radiusCard        = 16.0;  // summary card, list rows, forms
 const radiusPill        = 999.0; // badges, chips, avatar
@@ -247,17 +274,15 @@ in a 40 dp tile.
 | Component | File | Notes |
 |---|---|---|
 | `DarkSheet` | `lib/widgets/dark_sheet.dart` | `ClipRRect` with `radiusSheetTop` on the top corners only, `darkSheet` background, fills below the peach header. Takes the header height as a parameter rather than measuring it. |
-| `CategoryTile` | `lib/widgets/category_tile.dart` | Home grid. `darkSheetElevated` background, icon tinted with the tile's semantic colour, label bottom-left at `titleLarge` in `textOnDarkPrimary`. Receives colour as a parameter — it must not import `features/`. |
-| `TransactionSearchBar` | `lib/widgets/transaction_search_bar.dart` | White pill, `radiusSearchBar`, 56 dp tall, leading search icon, placeholder "Cari transaksi...", trailing period chip. Owns a `TextEditingController` supplied by the caller. **Sets `filled: false` on its own `InputDecoration` and must keep doing so** — the app-wide theme fills every field with `darkSheetElevated`, and inheriting that paints over the white pill. See §7.3. |
-| `RecentTransactionTile` | `lib/widgets/recent_transaction_tile.dart` | On peach, no card background. Clock icon, title at `bodyLarge`, subtext "Kategori • Rp 45.000" at `bodyMedium`. This is the three most recent transactions — **not** search history. |
-| `MonthlySummaryCard` | `lib/widgets/monthly_summary_card.dart` | Inside the dark sheet. `darkSheetElevated` background, `radiusCard`. Period label, then total expense and total income side by side at `amountLarge`, then a net-change line. The brief called for decorative chart artwork behind the content; keep it at under 6% opacity or drop it. |
+| `CategoryTile` | `lib/widgets/category_tile.dart` | Home grid, on the dark sheet. `darkSheetElevated` fill with a 1 px `hairline` border — the fill alone is 1.10:1 and is not an edge; see §2.1. Icon tinted with the tile's semantic colour, label bottom-left at `titleLarge` in `textOnDarkPrimary`. Receives colour as a parameter and it must be the pair for the surface the tile is on: the peach accents are 1.45–1.50:1 on `darkSheetElevated` and invisible there. It must not import `features/`. |
+| `MonthlySummaryCard` | `lib/widgets/monthly_summary_card.dart` | Inside the dark sheet on Riwayat. `darkSheetElevated` background, `radiusCard`. Period label, then total expense and total income side by side at `amountLarge`, then a net-change line. The brief called for decorative chart artwork behind the content; keep it at under 6% opacity or drop it. Home does **not** use this one: its summary sits on the peach header, so it needs the peach tokens and no card behind it. See §5.3. |
 | `TransactionListItem` | `lib/widgets/transaction_list_item.dart` | Leading 40 dp rounded square using the §3.1 pattern. Title `bodyLarge`, subtext `bodySmall`, trailing amount `amountMedium` with `+`/`−` prefix in the semantic colour. Sized for a swipe target. |
 | `ProfileHeader` | `lib/widgets/profile_header.dart` | Greeting, name, circular avatar top-right in the peach header, pencil beside it. Avatar is a colour chip with the first letter, not a photo. The chip carries a 2 dp `navInactiveOnPeach` ring: a light tint on the peach header measures 1.09:1 with no ring, which is not an edge. |
 | `QuickActionCard` | `lib/widgets/quick_action_card.dart` | Overlaps the peach/dark seam via `Stack` plus `Transform.translate`. **Highest layout risk in the app — build and check this one on a device first.** |
 | `SettingsMenuTile` | `lib/widgets/settings_menu_tile.dart` | Icon, label, optional chevron, optional leading dot. 56 dp. |
 | `AppBottomNavBar` | `lib/widgets/app_bottom_nav_bar.dart` | Three icon slots plus the home indicator. Takes the active index and an `onTap`. Takes explicit active/inactive colours as parameters — the bar is used on both canvases. |
 | `SubRouteScaffold` | `lib/widgets/sub_route_scaffold.dart` | The bar and the home indicator for a screen pushed above `AppShell`. Holds `activeIndex: 0`, because a pushed screen is not a tab, and pops back to the shell on a tab tap so the shell keeps owning the tab state. |
-| `PeriodChip` | `lib/widgets/period_chip.dart` | Pill with a label and a caret. Drives the period filter. |
+| `PeriodChip` | `lib/widgets/period_chip.dart` | Pill with a label and a caret, dropped into a `peachBackground` fill by the caller. Riwayat only, as a dropdown trigger. Home uses its own three-way `_PeriodSegments` instead — same filter, but the choice itself is on screen; see §5.3. |
 | `FilterSheet` | `lib/features/transaction/presentation/filter_sheet.dart` | Category, type, and period. Returns a value; holds no state of its own beyond the open/close animation. |
 | `SortSheet` | `lib/widgets/sort_sheet.dart` | Four options, single select. |
 | `ConfirmDialog` | `lib/widgets/confirm_dialog.dart` | Title, body, cancel/destructive pair. The destructive action uses `expenseOnPeach` on light and `expenseNegative` on dark — pass the colour in, do not read the ambient theme. |
@@ -298,31 +323,75 @@ underneath, and a back affordance that returns to the enter state with digits cl
 
 ```
 [peachBackground with a subtle vertical peachGradientTop → peachGradientBottom]
-  SearchTransactionBar("Cari transaksi...", periodChip)
-  Grid 2x2:
+  ┌ top slot, flush under the status bar ────────────────┐
+  │ _PeriodSegments: Bulan Ini | Bulan Lalu | Semua      │ 48 dp, one segment filled
+  └──────────────────────────────────────────────────────┘
+                       ↕ Spacer
+  "Sisa Uang"                                            bodyMedium, textOnPeachPrimary
+  +/− Rp …                                              amountHero 44, incomeOnPeach / expenseOnPeach
+                       ↕ Spacer
+  ————————————————— hairline —————————————————
+  Pengeluaran                    Pemasukan              bodyMedium + amountSubtitle 24
+  (expenseOnPeach)               (incomeOnPeach)
+[darkSheet, 32 px rounded top]
+  Grid 2x2, centred:
     CategoryTile(Pengeluaran)  CategoryTile(Pemasukan)
     CategoryTile(Dompet)       CategoryTile(Laporan)
-  "Transaksi Terbaru" label, textOnPeachPrimary, titleMedium
-  RecentTransactionTile x3
-  --- Spacer() ---
-  AppBottomNavBar(Home active, dark colours — the bar's backdrop is darkSheet, not the header)
-  HomeIndicatorBar
+AppBottomNavBar(Home active, dark colours)
 ```
 
-All tile icons sit on `darkSheetElevated` tiles, so the dark accent carries through onto peach.
+**The peach half is three vertical slots, not one centred block.** The period control is flush to
+the top, the net holds the middle, and the pair of totals sits at the bottom against the seam. Two
+`Spacer`s do the distributing, which puts the middle slot at true centre only when the top and
+bottom blocks are the same height; they are not (48 against 70), so on a 432 x 864 dp device the
+net's label measures 22 dp above centre. `AppSpacing.md` below it keeps the pair off the seam.
+Measured on `Pixel_3a_XL_API_35`: segments at y 100–220 px, the net label at 411–461, the pair at
+838–970, peach ending at 995.
 
-The bar is the one thing on this screen that is not on peach. `AppShell` owns it and paints it
-below the IndexedStack, so its backdrop is `scaffoldBackgroundColor` — `darkSheet` on every tab,
-Home included. The peach is a header here, not the bar's canvas. The block above predates that
-split and still shows Search above Grid; the built order is Grid, Search, then the recent list.
+**The two halves are one `Expanded` each, so they are always equal height.** This is the whole
+structure of the screen: a summary above, the four actions below, split 50:50. The grid is 302 dp
+tall by aspect ratio, which on a short screen is more than half the screen, so the dark half is a
+scroll view with a `minHeight` of the viewport — centred when it fits, scrollable when it does not.
+The peach half carries 194 dp of fixed content inside the 308 dp the insets leave it, so its two
+`Spacer`s have roughly 57 dp each and it cannot overrun.
 
-If any seeded sample transaction is still present, show a "Data contoh" chip above the recent
-list. See PRD §10.
+**The period is a control here, not a label.** Before the segments the summary was a dead end: the
+only way to change the period was to leave for Riwayat, so the one number the peach half exists to
+show could not be asked a different question. `_PeriodSegments` writes the shared filter, so
+Riwayat and Laporan follow it — one period, one truth. It is segmented rather than a `PeriodChip`
+dropdown because with three named options a menu is a detour; `radiusCard` rather than a pill
+because it is a control with a chosen state, not a chip. The selected segment is the only near-black
+thing on the peach half, so the current period is readable without a label above it, and the three
+named periods need no label of their own. A custom range from the date picker has no segment to
+light up, so the text label comes back for that case alone; a control with nothing selected and no
+explanation reads as broken.
+
+The summary has no card behind it. Mode A's rule is that content floats directly on the canvas, and
+a filled panel on a gradient is the one thing that would flatten the header. It fails to
+`ErrorState(canvas: peach)` and not to zeros: a zero that quietly means "the read failed" is the
+one number someone checking their spending cannot afford to be wrong about. The segments stay live
+through loading and error, because choosing a period is a valid action in both.
+
+**No chart on this header, and that is measured rather than taste.** A donut of expense per
+category cannot be drawn on peach: the eight category colours are built for a dark tile (§3.1) and
+measure 1.01:1 to 1.88:1 on the gradient — the arcs would not render. They also cannot hold 8
+segments on any canvas, because 12 of the 28 pairs sit below 1.3:1 against each other
+(`Belanja`/`Pendidikan` 1.05, `Hiburan`/`Lainnya` 1.05) and adjacent arcs touch. `Laporan` answers
+this question with bars for exactly that reason; see §5.8. A two-segment income/expense ring fails
+too: `incomeOnPeach` and `expenseOnPeach` are 1.04:1 against each other.
+
+The tile accents are the dark pair, not the peach one. `expenseOnPeach` measures 1.50:1 and
+`incomeOnPeach` 1.45:1 on `darkSheetElevated`, so the peach tokens are invisible on a tile that now
+sits on the sheet. This is the same reason the tiles carry a `hairline` border — see §2.1.
+
+`AppShell` owns the nav bar and paints it below the IndexedStack, so its backdrop is
+`scaffoldBackgroundColor` — `darkSheet` on every screen, Home included. The peach is a header here,
+not the bar's canvas.
 
 ### 5.4 Riwayat (Mode B)
 
 ```
-[peach header: "Riwayat", search icon, filter icon, sort icon]
+[peach header: "Riwayat", filter icon, sort icon]
 [darkSheet]
   PeriodChip ("Bulan Ini ▾")
   MonthlySummaryCard
@@ -464,7 +533,7 @@ the shared widgets do not already say.
 
 | Screen | Loading | Empty | Error |
 |---|---|---|---|
-| Home recent | 3 row-height spinner slots | `EmptyState` peach, "Catat pengeluaran" | `ErrorState` peach, retry invalidates `recentTransactionsProvider` |
+| Home summary | 24 dp bars in both slots, segments stay live | — | `ErrorState` peach, retry invalidates `monthlySummaryProvider` |
 | Riwayat list | 5 row skeletons | `EmptyState` from `emptyListCopy` | `ErrorState`, retry invalidates `transactionListProvider` |
 | Riwayat summary | 160 dp block | — | one quiet line, retry invalidates `monthlySummaryProvider` |
 | Riwayat filter sheet | 3 pill skeletons | `Semua` chip alone | one line, retry invalidates `categoryListProvider` |
@@ -501,7 +570,7 @@ so rather than trailing off after "di ".
 | Export CSV / PDF | A dependency and a screen for little academic value. |
 | Notifications | No scheduler in a local-only CRUD app. |
 | Legal | Not a code artefact. Replaced by "Tentang Caqu". |
-| Search history | Needs its own table for a feature that duplicates the recent list. Replaced by the three most recent transactions. |
+| Search | The white search bar was on Home. Reordering Home into a 50:50 summary-and-grid split removed it, and it was the only entry point to a text search, so the feature went with it. Narrowing is by category, type, and period in the filter sheet instead. See `PRD.md` US-7. |
 | `transfer` type | Only `expense` and `income`. |
 | Multi-wallet UI | One seeded row. |
 | Chart library | Proportional bars only. |

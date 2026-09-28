@@ -165,13 +165,11 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
     Navigator.of(context).pop();
   }
 
-  /// Reset keeps the current period and the search term. A user who opened this from a list they
-  /// had already searched would read a cleared search as the filter having done nothing.
+  /// Reset keeps the current period and the sort. Only the three constraints this sheet sets are
+  /// dropped, so nothing the user cannot see being reset is reset behind their back.
   void _applyReset() {
     final base = TransactionFilter.forPeriod(_period);
-    widget.onApply(
-      base.copyWith(search: widget.applied.search, sort: widget.applied.sort),
-    );
+    widget.onApply(base.copyWith(sort: widget.applied.sort));
     Navigator.of(context).pop();
   }
 }

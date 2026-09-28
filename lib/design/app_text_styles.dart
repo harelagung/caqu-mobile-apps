@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-/// The nine text styles from DESIGN.md 2.2.
+/// The eleven text styles from DESIGN.md 2.2.
 ///
 /// None of them carry a colour. A screen has exactly one canvas, so the canvas supplies the
 /// text colour once at its root through `DefaultTextStyle`, and these supply size and weight.
@@ -60,6 +60,27 @@ abstract final class AppTextStyles {
     fontWeight: FontWeight.w700,
     height: 1.2,
     letterSpacing: -0.3,
+  );
+
+  /// The one focal point of the Home peach half. 20 dp is a figure beside other figures; the net
+  /// is the number the screen is about, so it is the only thing on it set this large.
+  static const amountHero = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 44,
+    fontWeight: FontWeight.w700,
+    height: 1.2,
+    letterSpacing: -0.7,
+  );
+
+  /// The Home pair of totals. Its own size rather than a bigger `amountLarge`, because
+  /// `amountLarge` has five other callers and only 176.5 dp of width per column here: 20 dp fills
+  /// 132 dp, 24 dp fills 158 dp, and 28 dp would not fit at all. See DESIGN.md 2.2.
+  static const amountSubtitle = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 24,
+    fontWeight: FontWeight.w700,
+    height: 1.2,
+    letterSpacing: -0.4,
   );
 
   static const amountMedium = TextStyle(

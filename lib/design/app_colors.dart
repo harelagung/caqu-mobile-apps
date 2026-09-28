@@ -5,8 +5,6 @@ abstract final class AppColors {
   static const peachBackground = Color(0xFFF3A968);
   static const peachGradientTop = Color(0xFFF7BE87);
   static const peachGradientBottom = Color(0xFFEF9A56);
-  static const searchBarSurface = Color(0xFFFFFFFF);
-  static const searchBarHairline = Color(0x1A000000);
 
   static const textOnPeachPrimary = Color(0xFF1A1A1A);
   static const textOnPeachSecondary = Color(0xFF3D3D3D);
@@ -27,8 +25,8 @@ abstract final class AppColors {
   // 1.98:1 and expenseNegative on peach is 1.54:1, both unreadable. See DESIGN.md 2.1.
   static const incomePositive = Color(0xFF3DD16A);
   static const expenseNegative = Color(0xFFFF5C5C);
-  static const incomeOnPeach = Color(0xFF0A4325);
-  static const expenseOnPeach = Color(0xFF632C1D);
+  static const incomeOnPeach = Color(0xFF07301C);
+  static const expenseOnPeach = Color(0xFF4A1F12);
   static const neutralAmount = Color(0xFFFFFFFF);
 
   // ── Category colours ──

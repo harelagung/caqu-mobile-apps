@@ -133,8 +133,6 @@ void _invalidateReads(WidgetRef ref) {
   ref.invalidate(categoryListProvider);
   ref.invalidate(categoryCountsProvider);
   ref.invalidate(transactionListProvider);
-  ref.invalidate(recentTransactionsProvider);
-  ref.invalidate(hasSampleDataProvider);
   ref.invalidate(monthlySummaryProvider);
   ref.invalidate(categoryBreakdownProvider);
   ref.invalidate(walletListProvider);

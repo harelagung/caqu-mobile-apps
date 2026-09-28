@@ -4,6 +4,9 @@ import 'package:caqu/design/app_text_styles.dart';
 import 'package:flutter/material.dart';
 
 /// Home grid tile. The dark tile is what carries the dark accent onto the peach canvas.
+///
+/// [accent] is passed in rather than read, and it has to be the pair for the surface the tile
+/// actually sits on: the peach pair measures 1.5:1 on `darkSheetElevated` and disappears.
 class CategoryTile extends StatelessWidget {
   const CategoryTile({
     required this.icon,
@@ -21,8 +24,11 @@ class CategoryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.tile),
+        side: const BorderSide(color: AppColors.hairline),
+      ),
       color: AppColors.darkSheetElevated,
-      borderRadius: BorderRadius.circular(AppRadius.tile),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,

@@ -14,7 +14,6 @@ enum TransactionPeriod { bulanIni, bulanLalu, semua }
 /// corresponds to is *derived* by [periodLabelFor] for display.
 class TransactionFilter {
   const TransactionFilter({
-    this.search,
     this.kategoriId,
     this.tipe,
     this.from,
@@ -22,7 +21,6 @@ class TransactionFilter {
     this.sort = TransactionSort.terbaru,
   });
 
-  final String? search;
   final int? kategoriId;
   final TransactionType? tipe;
 
@@ -49,27 +47,14 @@ class TransactionFilter {
     };
   }
 
-  TransactionFilter cleared({
-    required bool search,
-    required bool category,
-    required bool type,
-  }) => copyWith(
-    search: null,
-    clearSearch: search,
-    kategoriId: null,
-    clearCategory: category,
-    tipe: null,
-    clearType: type,
-  );
+  TransactionFilter cleared({required bool category, required bool type}) =>
+      copyWith(kategoriId: null, clearCategory: category, tipe: null, clearType: type);
 
   /// Whether anything beyond the period baseline is narrowing the list. Drives the removable
   /// chip row; the period chip is not one of them because a list always has a period.
-  bool get hasActiveConstraints =>
-      (search?.trim().isNotEmpty ?? false) || kategoriId != null || tipe != null;
+  bool get hasActiveConstraints => kategoriId != null || tipe != null;
 
   TransactionFilter copyWith({
-    String? search,
-    bool clearSearch = false,
     int? kategoriId,
     bool clearCategory = false,
     TransactionType? tipe,
@@ -80,7 +65,6 @@ class TransactionFilter {
     bool clearTo = false,
     TransactionSort? sort,
   }) => TransactionFilter(
-    search: clearSearch ? null : (search ?? this.search),
     kategoriId: clearCategory ? null : (kategoriId ?? this.kategoriId),
     tipe: clearType ? null : (tipe ?? this.tipe),
     from: clearFrom ? null : (from ?? this.from),
@@ -109,6 +93,15 @@ TransactionPeriod? periodLabelFor(TransactionFilter filter, {DateTime? now}) {
 
 bool _sameRange(TransactionFilter filter, DateTime from, DateTime to) =>
     filter.from == from && filter.to == to;
+
+/// The filter's period as one line of copy, for a screen that shows totals rather than a list. A
+/// custom range has no friendly name, so it names its start date rather than claiming "Semua".
+String periodLabelText(TransactionFilter filter, {DateTime? now}) {
+  final period = periodLabelFor(filter, now: now);
+  if (period != null) return labelForPeriod(period);
+  if (filter.from == null) return 'Semua';
+  return formatTanggalPanjang(filter.from!);
+}
 
 String labelForPeriod(TransactionPeriod period) => switch (period) {
   TransactionPeriod.bulanIni => 'Bulan Ini',
@@ -141,15 +134,11 @@ String labelForSort(TransactionSort sort) => switch (sort) {
     );
   }
 
-  // Type leads, search and category trail, so a search-plus-category filter reads exactly as
-  // "Tidak ada transaksi untuk 'kopi' di Makanan" rather than stranding the type between them.
+  // Type leads, category trails, so a type-plus-category filter reads as
+  // "Tidak ada transaksi bertipe pengeluaran di Makanan" rather than stranding the type.
   final clauses = <String>[];
   if (filter.tipe case final tipe?) {
     clauses.add('bertipe ${tipe.isIncome ? 'pemasukan' : 'pengeluaran'}');
-  }
-  final query = filter.search?.trim();
-  if (query != null && query.isNotEmpty) {
-    clauses.add("untuk '$query'");
   }
   if (filter.kategoriId != null) {
     // A deleted category detaches its transactions, so this filter can only ever match nothing.

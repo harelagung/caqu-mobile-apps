@@ -254,9 +254,7 @@ SELECT t.id, t.judul, t.nominal, t.tipe, t.kategori_id, t.dompet_id,
        k.nama AS kategori_nama, k.icon_code, k.color_value
 FROM transaksi t
 LEFT JOIN kategori k ON k.id = t.kategori_id
-WHERE (:search      IS NULL OR instr(lower(t.judul),   lower(:search)) > 0
-                 OR instr(lower(coalesce(t.catatan,'')), lower(:search)) > 0)
-  AND (:kategori_id IS NULL OR t.kategori_id = :kategori_id)
+WHERE (:kategori_id IS NULL OR t.kategori_id = :kategori_id)
   AND (:tipe        IS NULL OR t.tipe        = :tipe)
   AND (:from        IS NULL OR t.tanggal >=  :from)
   AND (:to          IS NULL OR t.tanggal <   :to)
@@ -264,35 +262,17 @@ ORDER BY t.tanggal DESC, t.created_at DESC
 LIMIT :limit OFFSET :offset;
 ```
 
-Three things are deliberate here.
+Two things are deliberate here.
 
 **`LEFT JOIN`, not `INNER`.** A transaction with a null `kategori_id` must still appear. An
 inner join would silently drop every uncategorised transaction, which is data loss in a query
 that nobody would notice.
 
-**`instr(lower(x), lower(q))` rather than `LIKE '%q%'`.** `LIKE` treats `%` and `_` in the
-user's search text as wildcards, so searching for "50%" returns everything. `instr` treats the
-input as a literal substring. Lowercasing both sides gives case-insensitivity without depending
-on SQLite's collation configuration, which is not something the app should be at the mercy of.
-
 **`:from` / `:to` as a half-open range.** `>= from AND < to`. This is what makes "Bulan Ini"
 correct at the boundary: a range ending at `< 1 October 00:00` includes all of 30 September and
 none of 1 October, with no special case for the last day of a month.
 
-### 5.2 Recent three
-
-`Q_RECENT`. Drives Home. Same `LEFT JOIN` reasoning as Q_LIST.
-
-```sql
-SELECT t.id, t.judul, t.nominal, t.tipe, t.kategori_id, t.tanggal, t.created_at,
-       k.nama AS kategori_nama, k.icon_code, k.color_value
-FROM transaksi t
-LEFT JOIN kategori k ON k.id = t.kategori_id
-ORDER BY t.tanggal DESC, t.created_at DESC
-LIMIT 3;
-```
-
-### 5.3 Monthly summary
+### 5.2 Monthly summary
 
 `Q_SUMMARY`. Drives `MonthlySummaryCard`.
 
@@ -311,7 +291,7 @@ Net change is income minus expense, computed in Dart by `MonthlySummary` rather 
 here. It is arithmetic over two values that already exist, not a third thing the database has to
 go find.
 
-### 5.4 Category breakdown
+### 5.3 Category breakdown
 
 `Q_BREAKDOWN`. Drives the Laporan screen.
 
@@ -343,7 +323,7 @@ Shares are computed in Dart as `total / grandTotal`. A period with no expense re
 which is the empty state — there is no division by zero to guard against because there is
 nothing to divide.
 
-### 5.5 Balance
+### 5.4 Balance
 
 `Q_BALANCE`. The single place a balance is computed.
 
@@ -353,12 +333,12 @@ FROM transaksi;
 ```
 
 No date range. A balance is a balance — it is not a per-period figure. `MonthlySummary.net` in
-§5.3 is the period-scoped version, and they are two different things that happen to be
+§5.2 is the period-scoped version, and they are two different things that happen to be
 arithmetic.
 
 A negative result is a real state, not an error. The user is in debt and the app says so.
 
-### 5.6 Transaction count for a category
+### 5.5 Transaction count for a category
 
 `Q_COUNT_CATEGORY`. Powers the delete confirmation, per US-8.
 
@@ -370,7 +350,7 @@ One round trip, immediately before the dialog. It cannot be served from a cached
 list row, because the user may have been looking at a stale list for a while and the dialog
 must not understate the number of records it is about to detach.
 
-### 5.7 Soft delete and restore
+### 5.6 Soft delete and restore
 
 `Q_DELETE` is a plain `DELETE FROM transaksi WHERE id = :id`. The transactions of a category
 are not touched — `ON DELETE SET NULL` does that.
@@ -389,7 +369,7 @@ is what puts the row back where it was rather than at the end of the list. It is
 snapshot must be taken *before* the delete — after the delete, the id is gone and the category
 reference is gone with it.
 
-### 5.8 Wipe everything
+### 5.7 Wipe everything
 
 `Q_WIPE`. Backs "Hapus Semua Data". Three deletes, one transaction, in FK-safe order:
 
@@ -488,7 +468,7 @@ error rather than a constraint violation as a crash. Any future multi-tenant or 
 naming will need this index dropped, which is a migration with real consequences and should not
 be done casually.
 
-`AUTOINCREMENT` is what makes the undo restore work (§5.7). Removing it in a future migration
+`AUTOINCREMENT` is what makes the undo restore work (§5.6). Removing it in a future migration
 would break undo unless the snapshot also captured a monotonic timestamp to sort by instead.
 
 ### A note on `nominal` and the future

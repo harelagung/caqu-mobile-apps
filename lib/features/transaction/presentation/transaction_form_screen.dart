@@ -332,7 +332,6 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           .showSnackBar(const SnackBar(content: Text('Gagal menyimpan transaksi')));
       return;
     }
-    ref.invalidate(recentTransactionsProvider);
     ref.invalidate(transactionListProvider);
     ref.invalidate(monthlySummaryProvider);
     ref.invalidate(categoryListProvider);
