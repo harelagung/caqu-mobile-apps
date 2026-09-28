@@ -41,7 +41,6 @@ void main() {
   ) async {
     final semantics = tester.ensureSemantics();
     await pumpCaquApp(tester);
-    await setUpPinAndUnlock(tester);
 
     // Home is peach above and dark below, and the bar is painted by the shell underneath the
     // IndexedStack — so its backdrop is darkSheet there too, not the peach header. Peaching the
@@ -92,7 +91,6 @@ void main() {
   testWidgets('Laporan carries a bottom nav with Home lit', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpCaquApp(tester);
-    await setUpPinAndUnlock(tester);
 
     await openFromHome(tester, 'Laporan');
 

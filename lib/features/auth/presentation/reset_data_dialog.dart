@@ -14,8 +14,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 const _pinLength = 4;
 const _errorLineHeight = 20.0;
 
-/// The one place a PIN guards a destructive action rather than the app, because it is what
-/// separates a mis-tap from a lost history. Resolves to true only when the wipe actually ran.
+/// The one place a PIN guards a destructive action rather than the app, so a mis-tap cannot take a
+/// history with it. Resolves to true only when the wipe actually ran. With the app lock off there
+/// is no PIN to guard it, the field goes away, and the dialog says why in as many words.
 Future<void> showResetDataDialog(BuildContext context) async {
   final done = await showDialog<bool>(
     context: context,
@@ -38,6 +39,16 @@ class _ResetDataDialogState extends ConsumerState<_ResetDataDialog> {
   String _error = '';
   bool _busy = false;
 
+  /// Read once when the dialog opens. The toggle lives on the same screen but behind this dialog,
+  /// so it cannot change underneath the answer being given.
+  bool _pinRequired = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _pinRequired = ref.read(pinConfiguredProvider).value == true;
+  }
+
   @override
   void dispose() {
     _pin.dispose();
@@ -46,7 +57,7 @@ class _ResetDataDialogState extends ConsumerState<_ResetDataDialog> {
 
   Future<void> _confirm() async {
     if (_busy) return;
-    if (_pin.text.length != _pinLength) {
+    if (_pinRequired && _pin.text.length != _pinLength) {
       setState(() => _error = 'Masukkan 4 digit PIN');
       return;
     }
@@ -55,7 +66,9 @@ class _ResetDataDialogState extends ConsumerState<_ResetDataDialog> {
       _error = '';
     });
     final result = await AsyncValue.guard(() async {
-      if (!await ref.read(pinRepositoryProvider).verifyPin(_pin.text)) return false;
+      if (_pinRequired && !await ref.read(pinRepositoryProvider).verifyPin(_pin.text)) {
+        return false;
+      }
       await ref.read(appDatabaseProvider).clearAllData();
       await ref.read(profileRepositoryProvider).clearProfile();
       _invalidateReads(ref);
@@ -86,22 +99,40 @@ class _ResetDataDialogState extends ConsumerState<_ResetDataDialog> {
             'warna avatar akan dihapus. Tindakan ini tidak dapat dibatalkan.',
             style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textOnDarkPrimary),
           ),
-          const SizedBox(height: AppSpacing.lg),
-          TextField(
-            controller: _pin,
-            autofocus: true,
-            enabled: !_busy,
-            obscureText: true,
-            keyboardType: TextInputType.number,
-            maxLength: _pinLength,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: const InputDecoration(labelText: 'PIN 4 digit', counterText: ''),
-            onChanged: (_) {
-              if (_error.isNotEmpty) setState(() => _error = '');
-            },
-            onSubmitted: (_) => _confirm(),
-          ),
-          const SizedBox(height: AppSpacing.xs),
+          // With no PIN there is nothing that could separate a mis-tap from a lost history, so
+          // asking for one would only be a field that rejects every entry. Say so rather than
+          // leaving the user wondering why the dialog refuses to open.
+          if (!_pinRequired) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'Kunci Aplikasi sedang mati, jadi tidak ada PIN untuk diminta. Siapa pun yang '
+              'memegang ponsel ini bisa menghapus data ini.',
+              style: AppTextStyles.bodySmall.copyWith(
+                color: AppColors.textOnDarkSecondary,
+              ),
+            ),
+          ],
+          if (_pinRequired) ...[
+            const SizedBox(height: AppSpacing.lg),
+            TextField(
+              controller: _pin,
+              autofocus: true,
+              enabled: !_busy,
+              obscureText: true,
+              keyboardType: TextInputType.number,
+              maxLength: _pinLength,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: const InputDecoration(
+                labelText: 'PIN 4 digit',
+                counterText: '',
+              ),
+              onChanged: (_) {
+                if (_error.isNotEmpty) setState(() => _error = '');
+              },
+              onSubmitted: (_) => _confirm(),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+          ],
           SizedBox(
             height: _errorLineHeight,
             child: Text(

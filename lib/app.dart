@@ -2,7 +2,6 @@ import 'package:caqu/core/db/database_providers.dart';
 import 'package:caqu/design/app_colors.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/features/auth/presentation/auth_providers.dart';
-import 'package:caqu/features/auth/presentation/create_pin_screen.dart';
 import 'package:caqu/features/auth/presentation/lock_screen.dart';
 import 'package:caqu/design/app_theme.dart';
 import 'package:caqu/widgets/app_shell.dart';
@@ -50,8 +49,8 @@ class _CaquAppState extends ConsumerState<CaquApp> with WidgetsBindingObserver {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.build(),
       home: switch ((databaseReady, pinConfigured)) {
-        (AsyncData(), AsyncData(value: false)) => const CreatePinScreen(),
         (AsyncData(), AsyncData(value: true)) => _ShellWithLock(locked: locked),
+        (AsyncData(), AsyncData()) => const AppShell(),
         _ => const _Splash(),
       },
     );

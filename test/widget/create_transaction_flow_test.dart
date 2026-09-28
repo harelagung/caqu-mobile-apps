@@ -29,15 +29,13 @@ void main() {
     final appDatabase = await pumpCaquApp(tester);
     final transactions = TransactionRepositorySqflite(appDatabase);
 
-    // Reaching this string proves the database override and the preferences mock both landed. A
-    // failed provider read is an AsyncError, not a throw, so a missing override leaves the app on
-    // its splash and the test would otherwise pass on the splash's "Caqu".
-    expect(find.text('Buat PIN 4 digit'), findsOneWidget);
-
-    await setUpPinAndUnlock(tester);
-
-    expect(find.text('Masukkan PIN'), findsNothing);
+    // Reaching the tiles proves the database override and the preferences mock both landed, and
+    // that the app got past the splash. A failed provider read is an AsyncError, not a throw, so a
+    // missing override leaves the app on its splash and the test would otherwise pass on the
+    // splash's "Caqu". The lock screen never appears either: the lock is off until Profile says
+    // otherwise, so this is also the assertion that the default is off.
     expect(find.byType(CategoryTile), findsNWidgets(4));
+    expect(find.text('Masukkan PIN'), findsNothing);
 
     // Tapping the tile is what carries the direction into the form.
     await tester.tap(find.widgetWithText(CategoryTile, 'Pengeluaran'));

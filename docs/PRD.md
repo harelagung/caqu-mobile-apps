@@ -8,8 +8,8 @@ Caqu is an offline Android expense tracker. A person records what they spend and
 groups it into colour-coded categories, and reviews it per month. Everything is stored on the
 device in SQLite. There is no account, no server, and no network call at runtime.
 
-The app is opened with a 4-digit PIN. On first launch the user chooses that PIN; after that the
-app re-locks whenever it leaves the foreground.
+The app lock is optional. On first launch the app opens straight in; the user can turn on a
+4-digit PIN from Profile, and once it is on the app re-locks whenever it leaves the foreground.
 
 ## 2. Problem
 
@@ -25,7 +25,8 @@ wants three things at once: fast capture, a plain answer per category, and no ba
 2. See total income, total expense, and balance for any month at a glance.
 3. Find a specific past transaction by keyword, category, or date range.
 4. Organise records into categories that are visually distinct without reading a legend.
-5. Keep the data private to the device behind a PIN.
+5. Offer an app lock the user can turn on, so the record can be kept private on a shared phone.
+   Not a default: the lock is opt-in, and a user who never turns it on has no lock at all.
 6. Work with no network connection, indefinitely.
 
 ### Non-goals for v1
@@ -42,22 +43,25 @@ without signal is a dealbreaker. Will not make an account anywhere.
 
 ## 5. User stories and acceptance criteria
 
-### US-1 First-run PIN creation
-As a new user, I set my PIN so nobody else who picks up my phone can read my finances.
+### US-1 Turning the app lock on
+As a user, I decide whether this app needs a PIN at all, and set one if it does.
 
-- Given the app has never been opened, when I launch it, then I see a "Buat PIN" screen and cannot reach any data.
-- Given I enter a 4-digit PIN and its confirmation and they match, when I confirm, then the PIN is stored and I land on Home.
+- Given the app has never been opened, when I launch it, then I go straight to Home. No PIN is asked for.
+- Given I turn "Kunci Aplikasi" on in Profile, then the "Buat PIN" screen opens and I set a 4-digit PIN and its confirmation.
 - Given the two entries differ, when I confirm, then I see "PIN tidak cocok" and stay on the screen.
 - Given fewer or more than 4 digits entered, when I confirm, then the confirm button is disabled.
-- Given the PIN already exists, when I launch the app, then I go straight to the unlock screen and never to the create screen.
+- Given the PIN is stored, then I am returned to Profile, the switch is on, and "Ganti PIN" appears beside it.
+- Given the lock is on, then "Ganti PIN" is offered; given it is off, the row does not exist rather than existing disabled.
+- Given I turn the lock off, then a confirmation names the consequence before anything is deleted from the store.
 
 ### US-2 Unlock and auto-lock
 As a user, I unlock quickly and the app re-locks by itself when I put the phone down.
 
+- Given no PIN is configured, when I launch the app, then I land on Home and no lock screen is ever shown.
 - Given the app is locked, when I enter the correct PIN, then I land on Home.
 - Given I enter a wrong PIN, then the dots shake, I see "PIN salah", and the field clears.
 - Given the app was in the foreground, when it goes to background, then it is locked the next time it returns to the foreground.
-- Given the app is locked, then no transaction data is rendered anywhere.
+- Given the app is locked, then no transaction data is visible on screen. The tree underneath still holds it, so this is a statement about what the user can see, not about what is mounted.
 
 ### US-3 Create a transaction
 As a user, I add an expense or income with the fewest possible taps.
@@ -139,8 +143,8 @@ As a user, I manage my identity in the app and reset it when needed.
 
 - The profile screen greets me by the name I set and shows my chosen avatar colour.
 - Given I clear the name and save, then the greeting falls back to "Halo" without a name.
-- "Ganti PIN" requires the current PIN before accepting a new one.
-- "Hapus Semua Data" asks for confirmation, states exactly what is deleted, and does not restore the seeded sample data afterwards.
+- "Ganti PIN" requires the current PIN before accepting a new one, and only exists while the lock is on.
+- "Hapus Semua Data" asks for confirmation, states exactly what is deleted, and does not restore the seeded sample data afterwards. It asks for the PIN only while the lock is on; with the lock off it says why there is no PIN rather than showing a field that would reject everything.
 - The app version is displayed from the package metadata, not hard-coded.
 
 ## 6. Data model
@@ -207,6 +211,9 @@ more saturated variants.
 | Risk | Mitigation |
 |---|---|
 | Category soft-detach surprises the user about lost history | The confirmation dialog states the exact transaction count affected before they commit. |
+| The lock is off by default, so anyone holding the phone can read the records | **Accepted trade-off, not mitigated.** The switch in Profile and the confirmation before turning it off both say so in words. A default-on lock was considered and rejected: it put a wall in front of a user who did not ask for one. |
+| With the lock off, "Hapus Semua Data" has no PIN guard | **Accepted trade-off, not mitigated.** A mis-tap is the only thing the PIN was separating there. Refusing the wipe until the lock came back was considered and rejected, because it would make a user's own data undeletable. |
+| A user who turns the lock off and then forgets the PIN never set one they forgot | Nothing to recover, by construction: turning it off deletes the hash and the salt. |
 | Seeded sample data mistaken for real records | **Unmitigated.** The "Data contoh" chip lived on the Home recent list, which is gone; nothing in the app now distinguishes a seeded row from the user's own. The intended fix is to restore the check — a `hasSeededSamples` read and a chip on Home's peach header — when someone wants the warning back. |
 | PIN typed wrong with no recovery | Out of scope for v1; documented in `LAPORAN.md` as a known limitation. Adding a recovery question is the v2 fix. |
 | Two sibling Flutter projects broke from the SDK upgrade | Recorded in `AGENTS.md` §10; not this repo's concern. |

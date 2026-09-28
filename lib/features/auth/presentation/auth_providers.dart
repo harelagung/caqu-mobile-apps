@@ -28,6 +28,19 @@ class PinConfigured extends AsyncNotifier<bool> {
 
   Future<void> refresh() async =>
       state = await AsyncValue.guard(ref.read(pinRepositoryProvider).isPinConfigured);
+
+  /// Turns the lock off. Deletes the hash and the salt rather than recording a "disabled" flag,
+  /// so nothing is left in the store to unlock and the next read of [isPinConfigured] agrees
+  /// without a second source of truth.
+  Future<void> disable() async {
+    final previous = state;
+    state = const AsyncData(false);
+    final failure = await AsyncValue.guard(ref.read(pinRepositoryProvider).clearPin);
+    if (failure.hasError) {
+      state = previous;
+      throw failure.error!;
+    }
+  }
 }
 
 /// Starts locked so a cold start cannot reach the app body before the PIN is checked.

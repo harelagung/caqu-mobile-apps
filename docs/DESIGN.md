@@ -24,6 +24,7 @@
 |---|---|
 | Home grid (4 tiles) | Pengeluaran · Pemasukan · Dompet · Laporan |
 | Scope tier | CRUD only. Budget, export, notifications, legal, and search are cut — see §6. |
+| App lock | Off until the user turns it on in Profile. There is no first-run PIN. |
 | Multi-wallet | v1 is one seeded wallet. `DompetScreen` is a `ListView` so more rows are additive, not a restructure. |
 | Row tap on a transaction | Opens a read-only detail screen with Edit and Delete. Not inline edit, not a no-op. |
 | Default Riwayat period | Bulan Ini. |
@@ -279,7 +280,7 @@ in a 40 dp tile.
 | `TransactionListItem` | `lib/widgets/transaction_list_item.dart` | Leading 40 dp rounded square using the §3.1 pattern. Title `bodyLarge`, subtext `bodySmall`, trailing amount `amountMedium` with `+`/`−` prefix in the semantic colour. Sized for a swipe target. |
 | `ProfileHeader` | `lib/widgets/profile_header.dart` | Greeting, name, circular avatar top-right in the peach header, pencil beside it. Avatar is a colour chip with the first letter, not a photo. The chip carries a 2 dp `navInactiveOnPeach` ring: a light tint on the peach header measures 1.09:1 with no ring, which is not an edge. |
 | `QuickActionCard` | `lib/widgets/quick_action_card.dart` | Overlaps the peach/dark seam via `Stack` plus `Transform.translate`. **Highest layout risk in the app — build and check this one on a device first.** |
-| `SettingsMenuTile` | `lib/widgets/settings_menu_tile.dart` | Icon, label, optional chevron, optional leading dot. 56 dp. |
+| `SettingsMenuTile` | `lib/widgets/settings_menu_tile.dart` | Icon, label, optional chevron, optional leading dot. 56 dp. Takes an optional `trailing` widget for a row that owns a control instead of navigating; it wins over the chevron, which on a switch row would promise a destination the row does not have. |
 | `AppBottomNavBar` | `lib/widgets/app_bottom_nav_bar.dart` | Three icon slots plus the home indicator. Takes the active index and an `onTap`. Takes explicit active/inactive colours as parameters — the bar is used on both canvases. |
 | `SubRouteScaffold` | `lib/widgets/sub_route_scaffold.dart` | The bar and the home indicator for a screen pushed above `AppShell`. Holds `activeIndex: 0`, because a pushed screen is not a tab, and pops back to the shell on a tab tap so the shell keeps owning the tab state. |
 | `PeriodChip` | `lib/widgets/period_chip.dart` | Pill with a label and a caret, dropped into a `peachBackground` fill by the caller. Riwayat only, as a dropdown trigger. Home uses its own three-way `_PeriodSegments` instead — same filter, but the choice itself is on screen; see §5.3. |
@@ -314,10 +315,21 @@ all, and a filled action button on peach is near-black with peach text, not the 
 Using a custom keypad rather than a `TextField` removes the soft keyboard, which on a lock
 screen is both slow and reveals the input method. Dots shake on a wrong entry.
 
+**This screen only exists once a PIN has been set.** `CaquApp` routes on
+`pinConfiguredProvider`: no PIN goes straight to `AppShell`, a PIN goes to `_ShellWithLock`, which
+keeps the shell built underneath this screen so unlocking costs a repaint rather than a rebuild.
+That is also why the tiles are still in the tree while locked, and why PRD US-2's "no transaction
+data" is a claim about the screen and not about the tree.
+
 ### 5.2 Create PIN (Mode C)
 
 Same shell as Lock, with two states: enter, then confirm. One indicator row, an error line
 underneath, and a back affordance that returns to the enter state with digits cleared.
+
+**Pushed, never a root route.** It used to be the `home:` branch for a first run with no PIN, which
+no longer exists. As a pushed route the tree under it does not swap when the PIN lands, so it pops
+itself once `pinConfiguredProvider` has been refreshed. The gate is two branches now, and the
+"configured" one is the only one that ever shows a lock.
 
 ### 5.3 Home (Mode A)
 
@@ -469,7 +481,8 @@ Bars are layout, not a chart. No plotting package. See `AGENTS.md` §9.
 [peach header: ProfileHeader, profileHeaderHeight]
 [darkSheet, QuickActionCards straddling the seam]
   QuickActionCard(Kategori) | QuickActionCard(Dompet) | QuickActionCard(Bantuan)
-  SettingsMenuTile("Ganti PIN")
+  SettingsMenuTile("Kunci Aplikasi", trailing: Switch)
+  SettingsMenuTile("Ganti PIN")            <- only while the lock is on
   SettingsMenuTile("Hapus Semua Data")
   SettingsMenuTile("Tentang Caqu")
   Spacer
@@ -505,10 +518,24 @@ icon preview live at the top so the choice is visible while picking.
 ### 5.11 Profile actions (T23)
 
 ```
-Ganti PIN        -> ChangePinScreen        (Mode C, PinScreenShell)
-Hapus Semua Data -> AlertDialog            (dark canvas, destructive)
+Kunci Aplikasi  -> Switch; off -> confirmDialog, on -> CreatePinScreen
+Ganti PIN       -> ChangePinScreen        (Mode C, PinScreenShell; only while on)
+Hapus Semua Data -> AlertDialog            (dark canvas, destructive; PIN field only while on)
 Tentang Caqu     -> bottom sheet           (darkSheetElevated)
 ```
+
+The switch is the whole feature. Off is the shipped default, so the row is what a user reaches for
+when they decide a shared phone needs one, and turning it off is the destructive direction: it
+deletes the hash and the salt through `PinRepository.clearPin`, so nothing is left in the store to
+unlock and no separate "disabled" flag can disagree with what is on disk. The confirmation names
+both consequences, because the second one is not obvious: without a lock there is no PIN to ask for
+before the destructive wipe either.
+
+"Ganti PIN" is absent rather than disabled when the lock is off. There is no PIN to change, and a
+row that exists to do nothing is a promise the screen cannot keep.
+
+The `Switch` is painted from the tokens rather than left on the M3 default, whose rounded-rectangle
+thumb reads as a slider and ignores the app's type.
 
 `ChangePinScreen` is `PinScreenShell` in three stages, current then new then confirm, so it is
 `CreatePinScreen` with the old PIN in front. No new token, and no new screen shell: the keypad, the

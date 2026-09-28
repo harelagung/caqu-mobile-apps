@@ -11,6 +11,7 @@ class SettingsMenuTile extends StatelessWidget {
     this.showChevron = true,
     this.dotColor,
     this.trailingLabel,
+    this.trailing,
     super.key,
   });
 
@@ -25,6 +26,10 @@ class SettingsMenuTile extends StatelessWidget {
   /// Takes the trailing slot instead of the chevron, for a row that exists but is not wired up
   /// yet. A chevron on a row that does nothing is a promise the screen cannot keep.
   final String? trailingLabel;
+
+  /// A control the row owns, for a row that is a switch rather than a navigation step. Wins over
+  /// the chevron, which would otherwise promise a destination this row does not have.
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +53,9 @@ class SettingsMenuTile extends StatelessWidget {
                   ),
                 ),
               ),
-              if (trailingLabel != null)
+              if (trailing != null)
+                trailing!
+              else if (trailingLabel != null)
                 Text(
                   trailingLabel!,
                   style: AppTextStyles.caption.copyWith(

@@ -19,10 +19,6 @@ import 'in_memory_db.dart';
 const _viewport = Size(1080, 2160);
 const _dpr = 2.75;
 
-/// T26 uses 1111. The hash is salted per install, so the value is not a production PIN and a
-/// wrong guess cannot be masked by a cached one.
-const _pin = '1111';
-
 /// Both of these have to be in place before a widget is pumped, and neither happens on its own
 /// under `flutter_test`.
 Future<void> setUpWidgetTest() async {
@@ -63,25 +59,6 @@ Future<AppDatabase> pumpCaquApp(WidgetTester tester) async {
   );
   await tester.pumpAndSettle();
   return appDatabase;
-}
-
-/// First run is two screens, not one: enter, confirm, then unlock. Only the create screen has
-/// buttons — the lock screen submits itself on the fourth digit and shows `SizedBox.shrink()`.
-Future<void> setUpPinAndUnlock(WidgetTester tester) async {
-  for (final stage in const ['Lanjut', 'Selesai']) {
-    await _tapDigits(tester, _pin);
-    await tester.tap(find.text(stage));
-    await tester.pumpAndSettle();
-  }
-  await _tapDigits(tester, _pin);
-  await tester.pumpAndSettle();
-}
-
-Future<void> _tapDigits(WidgetTester tester, String digits) async {
-  for (final digit in digits.split('')) {
-    await tester.tap(find.widgetWithText(InkWell, digit));
-    await tester.pump();
-  }
 }
 
 /// Bounded frames instead of `pumpAndSettle`. The save handler swaps its button label for a

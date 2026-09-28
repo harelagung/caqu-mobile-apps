@@ -15,7 +15,6 @@ void main() {
   ) async {
     final semantics = tester.ensureSemantics();
     await pumpCaquApp(tester);
-    await setUpPinAndUnlock(tester);
 
     expect(find.byType(CategoryTile), findsNWidgets(4));
 

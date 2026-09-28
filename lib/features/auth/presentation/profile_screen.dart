@@ -6,9 +6,11 @@ import 'package:caqu/features/auth/data/profile_repository_shared_prefs.dart';
 import 'package:caqu/features/auth/presentation/about_sheet.dart';
 import 'package:caqu/features/auth/presentation/auth_providers.dart';
 import 'package:caqu/features/auth/presentation/change_pin_screen.dart';
+import 'package:caqu/features/auth/presentation/create_pin_screen.dart';
 import 'package:caqu/features/auth/presentation/reset_data_dialog.dart';
 import 'package:caqu/features/category/presentation/category_list_screen.dart';
 import 'package:caqu/features/wallet/presentation/dompet_screen.dart';
+import 'package:caqu/widgets/confirm_dialog.dart';
 import 'package:caqu/widgets/icon_text_row.dart';
 import 'package:caqu/widgets/profile_header.dart';
 import 'package:caqu/widgets/quick_action_card.dart';
@@ -27,6 +29,7 @@ class ProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final pinConfigured = ref.watch(pinConfiguredProvider);
     final name = ref
         .watch(userNameProvider)
         .when(data: (value) => value, loading: () => '', error: (error, stack) => '');
@@ -37,6 +40,13 @@ class ProfileScreen extends ConsumerWidget {
           loading: () => defaultAvatarColor,
           error: (error, stack) => defaultAvatarColor,
         );
+
+    // Null until the read lands, so the row cannot be pressed against a state it does not know.
+    final VoidCallback? toggleLock = !pinConfigured.hasValue
+        ? null
+        : () => pinConfigured.value == true
+              ? _disableLock(context, ref)
+              : _enableLock(context, ref);
 
     return Stack(
       children: [
@@ -67,12 +77,31 @@ class ProfileScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     SettingsMenuTile(
-                      icon: Icons.pin_outlined,
-                      label: 'Ganti PIN',
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(builder: (_) => const ChangePinScreen()),
+                      icon: Icons.lock_outline,
+                      label: 'Kunci Aplikasi',
+                      // The whole row toggles, not just the switch. A 32 dp switch at the
+                      // trailing edge is a target nobody aims at on a 56 dp row that looks
+                      // exactly as pressable as the rest of the screen.
+                      onTap: toggleLock,
+                      trailing: _LockSwitch(
+                        enabled: pinConfigured.value == true,
+                        onChanged: (value) => value
+                            ? _enableLock(context, ref)
+                            : _disableLock(context, ref),
                       ),
                     ),
+                    // Nothing to change when there is no PIN, so the row does not exist rather
+                    // than existing disabled.
+                    if (pinConfigured.value == true)
+                      SettingsMenuTile(
+                        icon: Icons.pin_outlined,
+                        label: 'Ganti PIN',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const ChangePinScreen(),
+                          ),
+                        ),
+                      ),
                     SettingsMenuTile(
                       icon: Icons.delete_sweep_outlined,
                       label: 'Hapus Semua Data',
@@ -190,6 +219,64 @@ class ProfileScreen extends ConsumerWidget {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Gagal menyimpan nama')));
     }
+  }
+}
+
+/// The switch and the two transitions it drives. Turning the lock on pushes [CreatePinScreen];
+/// turning it off asks first, because the answer costs the user the one thing the lock was for.
+class _LockSwitch extends StatelessWidget {
+  const _LockSwitch({required this.enabled, required this.onChanged});
+
+  final bool enabled;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Switch(
+      value: enabled,
+      onChanged: onChanged,
+      // The stock M3 thumb is a rounded rectangle that reads as a slider on a dark sheet, and it
+      // ignores the app's type. Painting it from the tokens keeps the row looking like this app.
+      //
+      // The off track is `darkSheetElevated`, not `darkSheet`: the row already sits on
+      // `darkSheet`, so a track in that colour is a track the user cannot see.
+      activeThumbColor: AppColors.peachBackground,
+      activeTrackColor: AppColors.darkSheetElevated,
+      inactiveThumbColor: AppColors.textOnDarkSecondary,
+      inactiveTrackColor: AppColors.darkSheetElevated,
+      trackOutlineColor: const WidgetStatePropertyAll(AppColors.hairline),
+    );
+  }
+}
+
+Future<void> _enableLock(BuildContext context, WidgetRef ref) async {
+  await Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => const CreatePinScreen()));
+  if (!context.mounted) return;
+  // Arming the lock is not the same as being locked out of it. The user just proved they know
+  // the PIN by typing it twice, and `locked` is already true if the app was ever backgrounded;
+  // without this the Profile screen would be replaced by a lock screen a gesture after setting it.
+  ref.read(lockedProvider.notifier).unlock();
+}
+
+Future<void> _disableLock(BuildContext context, WidgetRef ref) async {
+  final confirmed = await showConfirmDialog(
+    context: context,
+    title: 'Matikan Kunci Aplikasi?',
+    body:
+        'Siapa pun yang memegang ponsel ini akan bisa membaca catatan dan saldomu tanpa PIN. '
+        '"Hapus Semua Data" juga tidak akan lagi meminta PIN sebelum menghapus.',
+    confirmLabel: 'Matikan',
+    destructiveColor: AppColors.expenseNegative,
+  );
+  if (confirmed != true || !context.mounted) return;
+  final failure = await AsyncValue.guard(
+    ref.read(pinConfiguredProvider.notifier).disable,
+  );
+  if (!context.mounted) return;
+  if (failure.hasError) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Gagal mematikan kunci')));
   }
 }
 

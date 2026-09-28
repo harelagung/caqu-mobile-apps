@@ -76,7 +76,14 @@ class _CreatePinScreenState extends ConsumerState<CreatePinScreen> {
       });
       return;
     }
+    // Pushed from the Profile switch, not the root gate, so the tree under this route does not
+    // swap when the PIN lands. Without this pop the user sits on a finished PIN screen.
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     await ref.read(pinConfiguredProvider.notifier).refresh();
+    if (!navigator.canPop()) return;
+    navigator.pop();
+    messenger.showSnackBar(const SnackBar(content: Text('Kunci Aplikasi aktif')));
   }
 
   @override
