@@ -19,14 +19,15 @@ class SelectedTab extends Notifier<int> {
 ///
 /// Dompet and Laporan are pushed on top of this rather than sitting in the IndexedStack, so they
 /// get [SubRouteScaffold] instead. The bar itself is one widget either way — three screens each
-/// carrying their own is how they drift out of alignment, and the colours differ per canvas.
+/// carrying their own is how they drift out of alignment. It sits on `darkSheet` on all five
+/// screens, including Home: the peach is a header there, not the bar's backdrop, so the bar takes
+/// the dark pair unconditionally.
 class AppShell extends ConsumerWidget {
   const AppShell({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final index = ref.watch(selectedTabProvider);
-    final onPeach = index == 0;
     return Scaffold(
       body: Column(
         children: [
@@ -39,10 +40,8 @@ class AppShell extends ConsumerWidget {
           AppBottomNavBar(
             activeIndex: index,
             onTap: ref.read(selectedTabProvider.notifier).select,
-            activeColor: onPeach ? AppColors.navActiveOnPeach : AppColors.navActiveOnDark,
-            inactiveColor: onPeach
-                ? AppColors.navInactiveOnPeach
-                : AppColors.navInactiveOnDark,
+            activeColor: AppColors.navActiveOnDark,
+            inactiveColor: AppColors.navInactiveOnDark,
           ),
         ],
       ),

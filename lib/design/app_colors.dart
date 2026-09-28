@@ -10,7 +10,6 @@ abstract final class AppColors {
 
   static const textOnPeachPrimary = Color(0xFF1A1A1A);
   static const textOnPeachSecondary = Color(0xFF3D3D3D);
-  static const navActiveOnPeach = Color(0xFF1A1A1A);
   static const navInactiveOnPeach = Color(0xFF6B4A2E);
 
   // ── Mode B: dark sheet ──

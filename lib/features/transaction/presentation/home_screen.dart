@@ -13,11 +13,15 @@ import 'package:caqu/widgets/error_state.dart';
 import 'package:caqu/widgets/recent_transaction_tile.dart';
 import 'package:caqu/widgets/transaction_search_bar.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'transaction_form_screen.dart';
 import 'transaction_detail_screen.dart';
 
+/// The top inset is padding rather than a [SafeArea] so the peach gradient reaches the status
+/// bar, and [SystemUiOverlayStyle.dark] keeps the status bar icons readable on it. Do not swap
+/// either one back.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -56,8 +60,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           error: (error, stack) => false,
         );
 
-    return SafeArea(
-      bottom: false,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
       child: Column(
         children: [
           Container(
@@ -68,7 +72,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
             child: Padding(
-              padding: EdgeInsets.only(top: AppSpacing.md),
+              padding: EdgeInsets.only(
+                top: MediaQuery.paddingOf(context).top + AppSpacing.md,
+              ),
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
                 child: GridView.count(

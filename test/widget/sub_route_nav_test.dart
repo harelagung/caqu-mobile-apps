@@ -3,6 +3,7 @@ import 'package:caqu/features/report/presentation/laporan_screen.dart';
 import 'package:caqu/features/transaction/presentation/riwayat_screen.dart';
 import 'package:caqu/features/wallet/presentation/dompet_screen.dart';
 import 'package:caqu/widgets/app_bottom_nav_bar.dart';
+import 'package:caqu/widgets/app_shell.dart';
 import 'package:caqu/widgets/category_tile.dart';
 import 'package:caqu/widgets/sub_route_scaffold.dart';
 import 'package:flutter/material.dart';
@@ -24,9 +25,16 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  AppBottomNavBar subRouteBar(WidgetTester tester) => tester
-      .widgetList<AppBottomNavBar>(find.byType(AppBottomNavBar))
-      .firstWhere((b) => b.activeColor == AppColors.navActiveOnDark);
+  AppBottomNavBar subRouteBar(WidgetTester tester) => tester.widget<AppBottomNavBar>(
+    find.descendant(
+      of: find.byType(SubRouteScaffold),
+      matching: find.byType(AppBottomNavBar),
+    ),
+  );
+
+  AppBottomNavBar shellBar(WidgetTester tester) => tester.widget<AppBottomNavBar>(
+    find.descendant(of: find.byType(AppShell), matching: find.byType(AppBottomNavBar)),
+  );
 
   testWidgets('Dompet carries a bottom nav with Home lit, not a fourth tab', (
     tester,
@@ -34,6 +42,14 @@ void main() {
     final semantics = tester.ensureSemantics();
     await pumpCaquApp(tester);
     await setUpPinAndUnlock(tester);
+
+    // Home is peach above and dark below, and the bar is painted by the shell underneath the
+    // IndexedStack — so its backdrop is darkSheet there too, not the peach header. Peaching the
+    // icons on Home put #1A1A1A on #161616, 1.04:1, invisible.
+    final onHome = shellBar(tester);
+    expect(onHome.activeIndex, 0);
+    expect(onHome.activeColor, AppColors.navActiveOnDark);
+    expect(onHome.inactiveColor, AppColors.navInactiveOnDark);
 
     await openFromHome(tester, 'Dompet');
 

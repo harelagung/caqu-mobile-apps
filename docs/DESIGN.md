@@ -63,8 +63,7 @@ const peachGradientBottom  = Color(0xFFEF9A56);
 const searchBarSurface     = Color(0xFFFFFFFF);
 const textOnPeachPrimary   = Color(0xFF1A1A1A);
 const textOnPeachSecondary = Color(0xFF3D3D3D);
-const navActiveOnPeach     = Color(0xFF1A1A1A);
-const navInactiveOnPeach   = Color(0xFF6B4A2E);
+const navInactiveOnPeach   = Color(0xFF6B4A2E);  // avatar ring only — see 2.1
 ```
 
 #### Mode B — dark sheet
@@ -109,7 +108,6 @@ Measured, not assumed. WCAG AA needs 4.5:1 for body text and 3:1 for large text 
 |---|---|---|
 | `textOnPeachPrimary` on `peachBackground` | 8.86 | AA body |
 | `textOnPeachSecondary` on `peachBackground` | 5.53 | AA body |
-| `navActiveOnPeach` on `peachBackground` | 8.86 | AA icon |
 | `navInactiveOnPeach` on `peachGradientBottom` | 3.57 | AA icon, the binding end |
 | `navInactiveOnPeach` on `peachGradientTop` | 4.79 | AA icon |
 | `navInactiveOnPeach` on `peachBackground` | 3.87 | AA icon |
@@ -123,7 +121,8 @@ Measured, not assumed. WCAG AA needs 4.5:1 for body text and 3:1 for large text 
 | `incomePositive` on `darkSheetElevated` | 8.26 | AAA |
 | `expenseNegative` on `darkSheetElevated` | 5.45 | AA body |
 | `navInactiveOnPeach` as briefed (`#8A6A4F`) | **2.51** | **FAILS** — replaced |
-| `navInactiveOnPeach` on `peachBackground` only (`#7A5637`) | **2.93 on `peachGradientBottom`** | **FAILS** — the nav bar sits on the gradient, not the flat colour, and its lightest end is the binding one. Replaced with `#6B4A2E`. Verify every token against the gradient, not `#F3A968`. |
+| `navInactiveOnPeach` on `peachBackground` only (`#7A5637`) | **2.93 on `peachGradientBottom`** | **FAILS** — the peach header is a gradient, not the flat colour, and its lightest end is the binding one. Replaced with `#6B4A2E`. Verify every peach token against the gradient, not `#F3A968`. |
+| `navActiveOnPeach` on `darkSheet` (Home) | **1.04** | **FAILS** — the bottom nav is painted by the shell below the IndexedStack, so its backdrop is `darkSheet` on all five screens including Home, where peach is only the header. The bar takes the dark pair unconditionally; see §5.3. |
 | `expenseNegative` on `peachBackground` | **1.54** | **FAILS** — replaced |
 | `searchBarSurface` on `peachBackground` | **1.97** | fails 3:1 — accepted, see below |
 
@@ -306,11 +305,16 @@ underneath, and a back affordance that returns to the enter state with digits cl
   "Transaksi Terbaru" label, textOnPeachPrimary, titleMedium
   RecentTransactionTile x3
   --- Spacer() ---
-  AppBottomNavBar(Home active, peach colours)
+  AppBottomNavBar(Home active, dark colours — the bar's backdrop is darkSheet, not the header)
   HomeIndicatorBar
 ```
 
 All tile icons sit on `darkSheetElevated` tiles, so the dark accent carries through onto peach.
+
+The bar is the one thing on this screen that is not on peach. `AppShell` owns it and paints it
+below the IndexedStack, so its backdrop is `scaffoldBackgroundColor` — `darkSheet` on every tab,
+Home included. The peach is a header here, not the bar's canvas. The block above predates that
+split and still shows Search above Grid; the built order is Grid, Search, then the recent list.
 
 If any seeded sample transaction is still present, show a "Data contoh" chip above the recent
 list. See PRD §10.
