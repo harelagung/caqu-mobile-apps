@@ -271,10 +271,6 @@ class _GroupedList extends ConsumerWidget {
         notifier.restore(snapshot);
       },
     );
-    // The summary card above the list reads the same deleted row. `_invalidateDerived` cannot
-    // reach it from there: `monthlySummaryProvider` deliberately lives in the report file so the
-    // two provider files never import each other. Both are in scope here.
-    ref.invalidate(monthlySummaryProvider);
   }
 }
 

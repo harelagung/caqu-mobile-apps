@@ -4,7 +4,6 @@ import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/features/auth/presentation/auth_providers.dart';
 import 'package:caqu/features/category/presentation/category_providers.dart';
-import 'package:caqu/features/report/presentation/report_providers.dart';
 import 'package:caqu/features/transaction/presentation/transaction_providers.dart';
 import 'package:caqu/features/wallet/presentation/wallet_providers.dart';
 import 'package:flutter/material.dart';
@@ -159,15 +158,12 @@ class _ResetDataDialogState extends ConsumerState<_ResetDataDialog> {
 }
 
 /// Every read that could still be holding a row the wipe removed. The list providers cascade to
-/// what watches them, so only the leaves are named.
+/// what watches them, so only the leaves are named: the summary, the breakdown, the balance and
+/// the category counts all watch the transaction list, and invalidating it is what moves them.
 void _invalidateReads(WidgetRef ref) {
   ref.invalidate(categoryListProvider);
-  ref.invalidate(categoryCountsProvider);
   ref.invalidate(transactionListProvider);
-  ref.invalidate(monthlySummaryProvider);
-  ref.invalidate(categoryBreakdownProvider);
   ref.invalidate(walletListProvider);
-  ref.invalidate(balanceProvider);
   ref.invalidate(userNameProvider);
   ref.invalidate(avatarColorProvider);
 }

@@ -240,6 +240,30 @@ need `flutter test` green.
 
 ---
 
+## Fixes
+
+- [x] **F01** — Deleting a transaction left its amount in the summary
+  `analyze clean · 169 tests green (168 + 1) · the derived totals were invalidated by hand at each
+  call site and the detail screen's delete was not one of them, so Rp 500.000 stayed in the "Semua"
+  card until the app restarted. Two more paths in the same class: undo never put the amount back,
+  and the report, the balance and the category counts were stale after any delete · the fix is one
+  ref.watch(transactionListProvider) in each of the four derived providers rather than a fourth
+  call site to remember, which covers every write path at once: swipe, detail, undo and form.
+  transactionListProvider is the write path every route already goes through, and the import
+  direction it needed already existed (report and wallet both import transaction; transaction
+  imports neither), so no cycle · three now-redundant ref.invalidate calls removed from
+  riwayat_screen, transaction_form_screen and reset_data_dialog, whose list down to six leaves ·
+  test/widget/delete_transaction_totals_test.dart drives the detail screen specifically, because
+  swipe-to-delete already invalidated the summary and a test on that path would have passed with
+  the bug present. Verified to fail with the summary's watch reverted, and to fail on the
+  post-delete assertion while the pre-delete one still passed, which is the bug reproducing rather
+  than the harness being wrong · the first run of it failed for a reason worth recording: the
+  card lives in Riwayat, and Riwayat is one slot of an IndexedStack, so it is off-stage while Home
+  is showing and find.text skips it. The test asserted the summary from the Home tab and found
+  nothing. The tab is now switched first`
+
+---
+
 ## Environment
 
 | | |

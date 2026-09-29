@@ -5,7 +5,6 @@ import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/design/category_style.dart';
 import 'package:caqu/features/category/domain/category.dart';
 import 'package:caqu/features/category/presentation/category_providers.dart';
-import 'package:caqu/features/report/presentation/report_providers.dart';
 import 'package:caqu/features/transaction/domain/transaction.dart';
 import 'package:caqu/features/transaction/domain/transaction_draft.dart';
 import 'package:caqu/features/transaction/presentation/transaction_providers.dart';
@@ -333,7 +332,6 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
       return;
     }
     ref.invalidate(transactionListProvider);
-    ref.invalidate(monthlySummaryProvider);
     ref.invalidate(categoryListProvider);
     Navigator.of(context).pop();
   }

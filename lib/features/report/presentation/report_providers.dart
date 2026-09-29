@@ -17,8 +17,14 @@ final reportRepositoryProvider = Provider<ReportRepository>(
 /// The category list is a dependency too. Renaming a category or deleting one changes what each
 /// row says without touching a single transaction, so a report that only watched the filter would
 /// keep showing the old names and the deleted ones until the app was restarted.
+///
+/// [transactionListProvider] is watched for the same reason and not for its rows: it is the one
+/// reader every write path already goes through, so watching it is what makes a delete — from the
+/// list or from the detail screen, undone or not — reach these totals without each call site
+/// remembering to invalidate them.
 final categoryBreakdownProvider = FutureProvider<List<CategoryBreakdown>>((ref) {
   ref.watch(categoryListProvider);
+  ref.watch(transactionListProvider);
   final filter = ref.watch(transactionFilterProvider);
   return ref
       .watch(reportRepositoryProvider)
@@ -30,7 +36,12 @@ final categoryBreakdownProvider = FutureProvider<List<CategoryBreakdown>>((ref) 
 
 /// Q_SUMMARY over the same shared period. Lives here rather than beside the list because the
 /// query is a report query; the alternative is the two provider files importing each other.
+///
+/// Watches [transactionListProvider] for the same reason as the breakdown: the list is the write
+/// path, and a total that does not depend on it keeps showing a deleted row's amount until the
+/// app restarts.
 final monthlySummaryProvider = FutureProvider<MonthlySummary>((ref) {
+  ref.watch(transactionListProvider);
   final filter = ref.watch(transactionFilterProvider);
   return ref
       .watch(reportRepositoryProvider)

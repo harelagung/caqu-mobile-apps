@@ -49,6 +49,11 @@ class TransactionFilterNotifier extends Notifier<TransactionFilter> {
 
 /// Q_LIST. An [AsyncNotifier] rather than a `FutureProvider` because a swipe-deletes a row without
 /// re-querying, and a `FutureProvider` has nowhere to put that.
+///
+/// This provider is also the app's signal that the `transaksi` table changed: the summary, the
+/// report breakdown, the balance and the category counts all `ref.watch` it, so a write that
+/// lands here moves every total. A write path that bypasses it — or a reader that skips the
+/// watch — leaves a number on screen that the database no longer supports.
 final transactionListProvider =
     AsyncNotifierProvider<TransactionListNotifier, List<Transaction>>(
       TransactionListNotifier.new,
