@@ -47,9 +47,14 @@
            "1"   on the parent side = required, exactly one
 ```
 
-There is no join table because there is no many-to-many relationship in v1. A transaction has
+There is no join table because there is no many-to-many relationship. A transaction has
 at most one category and at most one wallet; a category and a wallet each have many
 transactions. Adding a many-to-many later means a new table, not a re-reading of this one.
+
+Both foreign keys are drawn as optional because both are nullable in the schema, and for `dompet`
+that is the honest reading: a wallet delete and a pre-picker transaction both leave a null. The
+form requires one anyway (§3), and the difference between the two is where the correctness rules
+are written.
 
 ---
 
@@ -85,6 +90,7 @@ CREATE TABLE transaksi (
 
 CREATE INDEX idx_transaksi_tanggal  ON transaksi(tanggal DESC);
 CREATE INDEX idx_transaksi_kategori ON transaksi(kategori_id);
+CREATE INDEX idx_transaksi_dompet   ON transaksi(dompet_id);
 CREATE INDEX idx_transaksi_tipe     ON transaksi(tipe);
 ```
 
@@ -143,12 +149,23 @@ window where both are true and neither is.
 
 ### `dompet_id INTEGER NULL ... ON DELETE SET NULL`
 
-Nullable *now*, so that multi-wallet later is a data change. Every existing row already has a
-valid value or `NULL`, so adding a second wallet and assigning it needs no migration.
+Required by the form, and nullable in the schema. Those are not in conflict, because they are
+enforced in two different places and each one is the right place for its own rule:
 
-`ON DELETE SET NULL` is defensive rather than load-bearing — v1 has no route to delete a wallet
-(`DESIGN.md` §6). It is here so that when that route is built, nobody inherits a cascade that
-would silently take transactions with it.
+1. **The form requires it.** `TransactionFormScreen` shows a `Dompet` row for both types and
+   refuses to save without a selection. A category belongs to an expense; a wallet belongs to
+   every movement of money, because a rupiah that arrives has to land somewhere.
+2. **The column stays nullable** because two stored states are legal without a wallet: a wallet
+   delete, and any row written before the picker existed. `ON DELETE SET NULL` produces the first,
+   history produces the second.
+
+A `CHECK` would be the wrong tool for the first rule. It would reject a restore, an undo, and a
+repository bug as a crash rather than as a field error, and it could not stop the real failure —
+a row written with the wrong id, which is legal SQL and silent.
+
+`ON DELETE SET NULL` is load-bearing as of the delete route. Deleting a wallet detaches its
+transactions instead of taking them with it, and the money moves to the "Tanpa dompet" bucket
+(§5.5) rather than disappearing from the balance.
 
 ### `tanggal` versus `created_at`
 
@@ -200,25 +217,38 @@ eventually read it and trust it. Add it when a second reader needs it.
 
 `saldo` is a stored integer on the wallet row. It is **not** the source of truth for the balance
 the user sees. The displayed balance is income minus expense summed from `transaksi` at read
-time.
+time, per wallet (§5.5) and overall (§5.4).
 
-`saldo` exists as a seed value for the v1 single wallet and as somewhere to record an opening
-balance. If it ever became the authority, the app would have two places computing a balance and
-they would drift the first time a transaction was added outside the wallet screen. One
-computation, one place: `ARCHITECTURE.md` §2, `balanceProvider`.
+**The column is written once and read nowhere.** `insert` leaves it at its `DEFAULT 0`, no code
+updates it, and `Q_WALLET_BALANCES` computes the figure that is actually displayed. The one place
+it was ever read — the wallet row, before `Wallet.saldo` became a joined value — showed `Rp 0`
+next to a real balance.
+
+It stays because dropping a column SQLite could not drop without a table rewrite would be a
+migration for nothing, and because `NOT NULL DEFAULT 0` makes it free to keep. It is also a trap:
+it is named like a balance, it sits on the same row as the name, and it is not one. Someone
+adding an opening balance later will reach for this column first, and the correct thing is to
+decide deliberately whether an opening balance belongs in the same arithmetic as a transaction —
+`AGENTS.md` §6 says one computation, one place.
+
+`dompet.nama` is deliberately not `UNIQUE`, unlike `kategori.nama`. Two people can both call a
+wallet "Dompet Utama", and a wallet is identified by its id everywhere it is referenced. The
+duplicate-name check the category form performs has no wallet equivalent because there is no
+constraint to violate.
 
 ---
 
 ## 4. Index rationale
 
-Three indexes, each traceable to a query. An index that cannot be traced to a query is a write
+Four indexes, each traceable to a query. An index that cannot be traced to a query is a write
 cost with no return.
 
 | Index | Serves | Why this column |
 |---|---|---|
 | `idx_transaksi_tanggal (tanggal DESC)` | The base list query (§5.1) and the period filter | Every list load filters on a date range and orders by date. |
 | `idx_transaksi_kategori (kategori_id)` | The category filter (US-7) and the `LEFT JOIN` to `kategori` for name, icon, and colour | The join and the filter are the same traversal, so one index serves both. |
-| `idx_transaksi_tipe (tipe)` | The type filter (US-7) and the `CASE WHEN tipe` split in the summary and breakdown | Lowest cardinality of the three, but it is the one that cannot be derived from the date index. |
+| `idx_transaksi_dompet (dompet_id)` | The `LEFT JOIN` to `dompet` in `Q_WALLET_BALANCES` (§5.5) and the wallet name in `Q_LIST` | Same shape as the category index: the join key and the grouping key are the same column, so the index serves the traversal and the aggregation. |
+| `idx_transaksi_tipe (tipe)` | The type filter (US-7) and the `CASE WHEN tipe` split in the summary and breakdown | Lowest cardinality of the four, but it is the one that cannot be derived from the date index. |
 
 `DESC` on the date index is not decoration. The default sort is newest first, so an ascending
 index would let SQLite walk the range and then sort it. `DESC` lets the walk produce the final
@@ -229,14 +259,12 @@ see the next two rows.
 a compound `(tanggal, nominal)` only pays for itself when the sort is common *and* the table is
 large, and this app's realistic ceiling is thousands of rows in a single device database. A
 full scan of a few thousand rows is sub-millisecond. Adding the index now would be paying a
-write cost on every insert for a dataset that does not exist. Recorded here so the omission is a
-decision and not an oversight.
+write cost on every insert for a dataset that does not exist. Recorded here so the omission is
+a decision and not an oversight.
 
-**No index on `kategori.nama`.** The `UNIQUE` constraint already creates one. The uniqueness
-check and the lookup are the same index.
+**No index on `dompet.nama`.** Nothing finds a wallet by name. `kategori.nama` does have one, from
+its `UNIQUE` constraint, and the same traversal serves the uniqueness check.
 
-**No index on `dompet.nama`.** It is not unique — two wallets may share a name — and it is
-never looked up by name. Nothing in the app filters wallets by name.
 
 ---
 
@@ -251,9 +279,11 @@ The queries the app actually runs. Named so the repositories can refer to them.
 ```sql
 SELECT t.id, t.judul, t.nominal, t.tipe, t.kategori_id, t.dompet_id,
        t.tanggal, t.catatan, t.created_at,
-       k.nama AS kategori_nama, k.icon_code, k.color_value
+       k.nama AS kategori_nama, k.icon_code, k.color_value,
+       d.nama AS dompet_nama
 FROM transaksi t
 LEFT JOIN kategori k ON k.id = t.kategori_id
+LEFT JOIN dompet   d ON d.id = t.dompet_id
 WHERE (:kategori_id IS NULL OR t.kategori_id = :kategori_id)
   AND (:tipe        IS NULL OR t.tipe        = :tipe)
   AND (:from        IS NULL OR t.tanggal >=  :from)
@@ -262,11 +292,18 @@ ORDER BY t.tanggal DESC, t.created_at DESC
 LIMIT :limit OFFSET :offset;
 ```
 
-Two things are deliberate here.
+Three things are deliberate here.
 
 **`LEFT JOIN`, not `INNER`.** A transaction with a null `kategori_id` must still appear. An
 inner join would silently drop every uncategorised transaction, which is data loss in a query
-that nobody would notice.
+that nobody would notice. The same applies to the `dompet` join, and for a longer reason: an
+income row has no category by design, so every income in the database has a null `kategori_id`.
+An inner join to `kategori` would delete all of them.
+
+**Two joins, both on an indexed key.** `dompet_nama` exists because an income row has no category
+to label itself with, and a list row that says "Tanpa Kategori" under every income is a rendering
+of a state the form no longer allows. The expense rows keep the category as their label; they are
+the ones with two parents to name.
 
 **`:from` / `:to` as a half-open range.** `>= from AND < to`. This is what makes "Bulan Ini"
 correct at the boundary: a range ending at `< 1 October 00:00` includes all of 30 September and
@@ -338,9 +375,51 @@ arithmetic.
 
 A negative result is a real state, not an error. The user is in debt and the app says so.
 
-### 5.5 Transaction count for a category
+### 5.5 Per-wallet balances, and the money in no wallet
 
-`Q_COUNT_CATEGORY`. Powers the delete confirmation, per US-8.
+`Q_WALLET_BALANCES`. Drives the wallet rows on the Dompet screen. `Q_UNATTACHED` is the second
+half of the same screen.
+
+```sql
+SELECT d.id, d.nama, d.created_at,
+       COALESCE(SUM(CASE WHEN t.tipe = 'income' THEN t.nominal ELSE -t.nominal END), 0) AS saldo
+FROM dompet d
+LEFT JOIN transaksi t ON t.dompet_id = d.id
+GROUP BY d.id
+ORDER BY d.id;
+```
+
+```sql
+SELECT COALESCE(SUM(CASE WHEN tipe = 'income' THEN nominal ELSE -nominal END), 0)
+FROM transaksi
+WHERE dompet_id IS NULL;
+```
+
+The `LEFT JOIN` is the whole point. An `INNER` join would drop every wallet the user has not
+spent from yet, which is exactly the wallet a person opens this screen to create. A wallet with
+no transactions is a real wallet holding `Rp 0`, and the row is the reason the screen exists.
+
+The aliased column is `saldo`, the same name as the unused `dompet.saldo` column — it is
+deliberately *not* `d.saldo`. `Wallet.fromDb` reads `saldo` and cannot tell the two apart, which
+is the point: the model has one balance field and it holds the computed figure. Selecting `d.saldo`
+as well would be a second value in the same row, and the repository would have to pick one.
+
+Two queries, not one. The unattached group has no id to `GROUP BY` and cannot be a row in the
+result above without a `UNION ALL` and a null-id branch that the Dart side then has to split
+apart again. Two aggregates are clearer than one clever statement, and neither is a scan worth
+optimising on a device database.
+
+**Why the second query exists at all.** `Q_BALANCE` counts every row, and the wallet rows do not.
+Two things produce a null `dompet_id`: a wallet delete, and any transaction the user entered
+before the picker existed. Without this figure the Dompet screen would show rows that do not add up
+to the balance printed directly above them, which is the exact defect the single-wallet list was
+removed for. With it, the "Tanpa dompet" row is the rendering of that remainder and the column
+sums to the card.
+
+### 5.6 Transaction count for a category
+
+`Q_COUNT_CATEGORY`. Powers the delete confirmation, per US-8. `Q_COUNT_WALLET` is the same
+statement against `dompet_id` and powers the wallet delete confirmation.
 
 ```sql
 SELECT COUNT(*) FROM transaksi WHERE kategori_id = :kategori_id;
@@ -350,7 +429,7 @@ One round trip, immediately before the dialog. It cannot be served from a cached
 list row, because the user may have been looking at a stale list for a while and the dialog
 must not understate the number of records it is about to detach.
 
-### 5.6 Soft delete and restore
+### 5.7 Soft delete and restore
 
 `Q_DELETE` is a plain `DELETE FROM transaksi WHERE id = :id`. The transactions of a category
 are not touched — `ON DELETE SET NULL` does that.
@@ -369,7 +448,7 @@ is what puts the row back where it was rather than at the end of the list. It is
 snapshot must be taken *before* the delete — after the delete, the id is gone and the category
 reference is gone with it.
 
-### 5.7 Wipe everything
+### 5.8 Wipe everything
 
 `Q_WIPE`. Backs "Hapus Semua Data". Three deletes, one transaction, in FK-safe order:
 
@@ -423,19 +502,29 @@ runs all three deletes in one `db.transaction(...)`.
 
 ## 7. Migration strategy
 
-Schema version is 1. `onUpgrade` is a switch on the old version even though there is only one
-version, because adding version 2 should be a two-line change rather than an archaeology
-exercise.
+Schema version is 2. `onUpgrade` is a switch on the old version because the order the versions
+were introduced has to stay readable; with one version that is a shape rather than a necessity, and
+this is the case it was written for.
 
 ```dart
 onUpgrade: (db, oldVersion, newVersion) async {
   switch (oldVersion) {
     case 1:
-      // add version 2 statements here
+      await db.execute('CREATE INDEX idx_transaksi_dompet ON transaksi(dompet_id)');
       break;
   }
 }
 ```
+
+**Version 2 is one index and nothing else.** `idx_transaksi_dompet` is additive: it adds no
+column, moves no row, and cannot lose data, so it needs no user consent. `dompet_id` went from
+"referenced, never traversed" to the join key of `Q_WALLET_BALANCES` and the wallet name in
+`Q_LIST`, and an existing install of any size runs both against an unindexed foreign key.
+
+No data migration accompanies it. Every row already holds a valid `dompet_id` or `NULL`, and both
+are legal stored states (§3), so there is nothing to backfill. The rows that read `NULL` are
+correct as they are and are shown to the user as the "Tanpa dompet" bucket rather than being
+silently reassigned to a wallet the user never chose.
 
 ### The three kinds of change
 
@@ -468,7 +557,7 @@ error rather than a constraint violation as a crash. Any future multi-tenant or 
 naming will need this index dropped, which is a migration with real consequences and should not
 be done casually.
 
-`AUTOINCREMENT` is what makes the undo restore work (§5.6). Removing it in a future migration
+`AUTOINCREMENT` is what makes the undo restore work (§5.7). Removing it in a future migration
 would break undo unless the snapshot also captured a monotonic timestamp to sort by instead.
 
 ### A note on `nominal` and the future

@@ -3,9 +3,11 @@ import 'package:caqu/core/utils/date_format.dart';
 import 'package:caqu/features/transaction/data/transaction_repository_sqflite.dart';
 import 'package:caqu/features/transaction/domain/transaction.dart';
 import 'package:caqu/features/transaction/domain/transaction_filter.dart';
+import 'package:caqu/features/wallet/presentation/wallet_providers.dart';
 import 'package:caqu/widgets/category_tile.dart';
 import 'package:caqu/widgets/transaction_list_item.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/test_app.dart';
@@ -65,11 +67,34 @@ void main() {
     // The date is left alone. It must already read today, or "leave it as today" is not a claim.
     expect(find.text(formatTanggalPendek(DateTime.now())), findsOneWidget);
 
-    await tester.tap(find.text('Tanpa Kategori'));
+    // The row reads "Pilih kategori" until something is chosen: there is no "Tanpa Kategori" to
+    // fall back on, and an expense that has not said what it was for cannot be saved.
+    expect(find.text('Pilih kategori'), findsOneWidget);
+    await tester.tap(find.text('Pilih kategori'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Makanan'));
     await tester.pumpAndSettle();
     expect(find.text('Makanan'), findsOneWidget);
+
+    // The wallet is chosen, not assumed. A second one is planted behind the form's back, so
+    // tapping the row and picking the *other* wallet only works if the value on the row is the
+    // one that gets written — an implicit "first wallet" default passes this test either way.
+    final container = ProviderScope.containerOf(
+      tester.element(find.text('Tambah Transaksi')),
+    );
+    await (await appDatabase.database).insert('dompet', {
+      'nama': 'Dana darurat',
+      'saldo': 0,
+      'created_at': DateTime.now().millisecondsSinceEpoch,
+    });
+    container.invalidate(walletListProvider);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Pilih dompet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dana darurat'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dana darurat'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Simpan'));
     await tester.tap(find.text('Simpan'));
@@ -108,6 +133,10 @@ void main() {
     expect(saved.single.judul, 'Kopi susu');
     expect(saved.single.nominal, 45000);
     expect(saved.single.kategoriNama, 'Makanan');
+    // The wallet the row showed, not the first one in the table. A null here is the bug this
+    // guards: every transaction the user enters was landing outside every wallet.
+    expect(saved.single.dompetNama, 'Dana darurat');
+    expect(saved.single.dompetId, isNotNull);
 
     semantics.dispose();
   }, timeout: const Timeout(Duration(seconds: 90)));

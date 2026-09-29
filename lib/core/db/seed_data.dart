@@ -34,7 +34,7 @@ Future<void> seedDatabase(DatabaseExecutor db) async {
       'judul': sample.judul,
       'nominal': sample.nominal,
       'tipe': sample.tipe,
-      'kategori_id': kategoriIds[sample.kategori],
+      'kategori_id': sample.kategori == null ? null : kategoriIds[sample.kategori],
       'dompet_id': walletId,
       'tanggal': _epochDaysAgo(today, sample.dayOffset),
       'catatan': null,
@@ -78,14 +78,18 @@ class SeedTransaction {
     required this.judul,
     required this.nominal,
     required this.tipe,
-    required this.kategori,
     required this.dayOffset,
+    this.kategori,
   });
 
   final String judul;
   final int nominal;
   final String tipe;
-  final String kategori;
+
+  /// Null for income. The form does not offer a category there, so a sample income carrying one
+  /// would be a state no user can reproduce.
+  final String? kategori;
+
   final int dayOffset;
 }
 
@@ -167,7 +171,6 @@ const seedTransactions = <SeedTransaction>[
     judul: 'Kerja part time',
     nominal: 1500000,
     tipe: 'income',
-    kategori: 'Lainnya',
     dayOffset: 10,
   ),
   SeedTransaction(

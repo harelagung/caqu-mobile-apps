@@ -10,6 +10,9 @@ import 'package:caqu/features/category/presentation/category_providers.dart';
 import 'package:caqu/features/transaction/domain/transaction.dart';
 import 'package:caqu/features/transaction/domain/transaction_draft.dart';
 import 'package:caqu/features/transaction/presentation/transaction_providers.dart';
+import 'package:caqu/features/wallet/domain/wallet.dart';
+import 'package:caqu/features/wallet/presentation/wallet_name_dialog.dart';
+import 'package:caqu/features/wallet/presentation/wallet_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -35,10 +38,19 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
 
   late TransactionType _tipe;
   int? _kategoriId;
+  int? _dompetId;
   late DateTime _tanggal;
   bool _saving = false;
 
+  /// Both rules are checked on submit rather than on change, so the form does not shout at
+  /// someone who has not finished typing.
+  bool _submitted = false;
+
   bool get _isEditing => widget.transaction != null;
+
+  /// A category says what the money was for. Income has no such thing, so it has no field —
+  /// and no income row written from here carries a `kategori_id`. See `PRD.md` US-6.
+  bool get _wantsKategori => !_tipe.isIncome;
 
   @override
   void initState() {
@@ -51,6 +63,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             ? TransactionType.expense
             : preset);
     _kategoriId = existing?.kategoriId;
+    _dompetId = existing?.dompetId;
     _tanggal = existing == null
         ? dayStart(DateTime.now())
         : dayStart(DateTime.fromMillisecondsSinceEpoch(existing.tanggal));
@@ -107,7 +120,11 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
               const SizedBox(height: AppSpacing.lg),
               _judulField(),
               const SizedBox(height: AppSpacing.lg),
-              _categoryRow(),
+              if (_wantsKategori) ...[
+                _categoryRow(),
+                const SizedBox(height: AppSpacing.lg),
+              ],
+              _walletRow(),
               const SizedBox(height: AppSpacing.lg),
               _dateRow(),
               const SizedBox(height: AppSpacing.lg),
@@ -217,13 +234,55 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             final selected = _selectedCategory(categories);
             return _FieldRow(
               label: 'Kategori',
-              value:
-                  selected?.nama ??
-                  (categories.isEmpty ? 'Belum ada kategori' : 'Tanpa Kategori'),
+              value: selected?.nama ?? 'Pilih kategori',
               valueColor: selected == null
                   ? AppColors.textOnDarkSecondary
                   : AppColors.textOnDarkPrimary,
+              error: _submitted && selected == null ? 'Kategori wajib diisi' : null,
               onTap: () => _pickCategory(categories),
+            );
+          },
+        );
+  }
+
+  /// Required for both types: a rupiah that moves has to move somewhere. With no wallet in the
+  /// database the row becomes a create affordance rather than a picker over nothing, so the form
+  /// is never a dead end — the only way out of it is a wallet.
+  Widget _walletRow() {
+    return ref
+        .watch(walletListProvider)
+        .when(
+          loading: () => _FieldRow(
+            label: 'Dompet',
+            value: 'Memuat dompet...',
+            valueColor: AppColors.textOnDarkSecondary,
+            onTap: null,
+            busy: true,
+          ),
+          error: (error, stack) => _FieldRow(
+            label: 'Dompet',
+            value: 'Gagal dimuat, ketuk untuk coba lagi',
+            valueColor: AppColors.expenseNegative,
+            onTap: () => ref.invalidate(walletListProvider),
+          ),
+          data: (wallets) {
+            final selected = _selectedWallet(wallets);
+            if (wallets.isEmpty) {
+              return _FieldRow(
+                label: 'Dompet',
+                value: 'Buat dompet dulu',
+                valueColor: AppColors.peachBackground,
+                onTap: () => _createWallet(),
+              );
+            }
+            return _FieldRow(
+              label: 'Dompet',
+              value: selected?.nama ?? 'Pilih dompet',
+              valueColor: selected == null
+                  ? AppColors.textOnDarkSecondary
+                  : AppColors.textOnDarkPrimary,
+              error: _submitted && selected == null ? 'Dompet wajib dipilih' : null,
+              onTap: () => _pickWallet(wallets),
             );
           },
         );
@@ -274,15 +333,45 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     return null;
   }
 
+  Wallet? _selectedWallet(List<Wallet> wallets) {
+    final id = _dompetId;
+    if (id == null) return null;
+    for (final wallet in wallets) {
+      if (wallet.id == id) return wallet;
+    }
+    return null;
+  }
+
   Future<void> _pickCategory(List<Category> categories) async {
-    final chosen = await showModalBottomSheet<int?>(
+    final chosen = await showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
       builder: (context) =>
           _CategoryPickerSheet(categories: categories, selectedId: _kategoriId),
     );
-    if (!mounted || chosen == _noCategorySentinel) return;
+    if (!mounted || chosen == null) return;
     setState(() => _kategoriId = chosen);
+  }
+
+  Future<void> _pickWallet(List<Wallet> wallets) async {
+    final chosen = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => _WalletPickerSheet(wallets: wallets, selectedId: _dompetId),
+    );
+    if (!mounted || chosen == null) return;
+    setState(() => _dompetId = chosen);
+  }
+
+  /// The same dialog the Dompet screen adds a wallet with, so a wallet created here is a first
+  /// class row there and not a second kind of thing.
+  Future<void> _createWallet() async {
+    final nama = await showWalletNameDialog(context);
+    if (nama == null) return;
+    final id = await ref.read(walletRepositoryProvider).insert(nama);
+    ref.invalidate(walletListProvider);
+    if (!mounted) return;
+    setState(() => _dompetId = id);
   }
 
   Future<void> _pickDate() async {
@@ -301,7 +390,11 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   }
 
   Future<void> _save() async {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _submitted = true);
+    // Fail closed. An unresolved or failed wallet list leaves `_dompetId` null, so the worst case
+    // here is a blocked save rather than a row written into no wallet.
+    final valid = _dompetId != null && (!_wantsKategori || _kategoriId != null);
+    if (!(_formKey.currentState?.validate() ?? false) || !valid) return;
     setState(() => _saving = true);
 
     final existing = widget.transaction;
@@ -310,7 +403,11 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           judul: _judul.text,
           nominal: _amount.text,
           tipe: _tipe,
-          kategoriId: _kategoriId,
+          // Null rather than `_kategoriId` for income: the type control is locked while editing,
+          // so an income row can never have picked one, and writing the field's stale value would
+          // attach a category to money that has no category.
+          kategoriId: _wantsKategori ? _kategoriId : null,
+          dompetId: _dompetId,
           tanggal: _tanggal,
           catatan: _catatan.text,
         ).toTransaction(
@@ -340,8 +437,6 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     Navigator.of(context).pop();
   }
 }
-
-const _noCategorySentinel = -1;
 
 /// Material's date picker defaults to its own colours, which are neither token. This keeps the
 /// picker on the dark sheet instead of dropping a light M3 surface into a Mode C screen.
@@ -438,6 +533,7 @@ class _FieldRow extends StatelessWidget {
     required this.onTap,
     this.valueColor = AppColors.textOnDarkPrimary,
     this.busy = false,
+    this.error,
   });
 
   final String label;
@@ -449,13 +545,17 @@ class _FieldRow extends StatelessWidget {
   /// something the field is not currently able to do.
   final bool busy;
 
+  /// Rendered in the decorator's own error slot, so the row's height is the same whether or not
+  /// there is a message. A row that grows when it complains pushes whatever is below it.
+  final String? error;
+
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppRadius.card),
       child: InputDecorator(
-        decoration: InputDecoration(labelText: label),
+        decoration: InputDecoration(labelText: label, errorText: error),
         child: Row(
           children: [
             Expanded(
@@ -486,13 +586,82 @@ class _FieldRow extends StatelessWidget {
   }
 }
 
-/// Tinted icons per DESIGN.md 3.1, with an explicit no-category row. Selecting it sets
-/// `kategori_id` to null rather than inventing a placeholder category.
+/// Tinted icons per DESIGN.md 3.1. There is no "no category" row: an expense has to say what it
+/// was for, and a null there now only ever comes from a deleted category (`DESIGN.md` §4).
 class _CategoryPickerSheet extends StatelessWidget {
   const _CategoryPickerSheet({required this.categories, required this.selectedId});
 
   final List<Category> categories;
   final int? selectedId;
+
+  @override
+  Widget build(BuildContext context) {
+    return _PickerSheet(
+      title: 'Kategori',
+      emptyBody: 'Belum ada kategori. Buat dulu di tab Kategori.',
+      children: [
+        for (final category in categories)
+          _PickerRow(
+            label: category.nama,
+            selected: category.id == selectedId,
+            onTap: () => Navigator.of(context).pop(category.id),
+            leading: Container(
+              width: AppSizes.categoryIconTile,
+              height: AppSizes.categoryIconTile,
+              decoration: BoxDecoration(
+                color: CategoryStyle(
+                  color: Color(category.colorValue),
+                  icon: iconForCode(category.iconCode),
+                ).tiledBackground,
+                borderRadius: BorderRadius.circular(AppRadius.card / 2),
+              ),
+              child: Icon(
+                iconForCode(category.iconCode),
+                color: Color(category.colorValue),
+                size: 20,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _WalletPickerSheet extends StatelessWidget {
+  const _WalletPickerSheet({required this.wallets, required this.selectedId});
+
+  final List<Wallet> wallets;
+  final int? selectedId;
+
+  @override
+  Widget build(BuildContext context) {
+    return _PickerSheet(
+      title: 'Dompet',
+      emptyBody: 'Belum ada dompet. Buat dulu di menu Dompet.',
+      children: [
+        for (final wallet in wallets)
+          _PickerRow(
+            label: wallet.nama,
+            selected: wallet.id == selectedId,
+            onTap: () => Navigator.of(context).pop(wallet.id),
+            leading: const Icon(
+              Icons.account_balance_wallet_outlined,
+              color: AppColors.textOnDarkSecondary,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// The shape both pickers share: a title, an optional empty message, and a list of choices. Two
+/// copies of a bottom sheet would drift in padding before they drifted in anything else.
+class _PickerSheet extends StatelessWidget {
+  const _PickerSheet({required this.title, required this.children, this.emptyBody});
+
+  final String title;
+  final String? emptyBody;
+  final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
@@ -509,13 +678,13 @@ class _CategoryPickerSheet extends StatelessWidget {
               AppSpacing.md,
             ),
             child: Text(
-              'Kategori',
+              title,
               style: AppTextStyles.titleLarge.copyWith(
                 color: AppColors.textOnDarkPrimary,
               ),
             ),
           ),
-          if (categories.isEmpty)
+          if (emptyBody != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSizes.screenPadding,
@@ -524,63 +693,38 @@ class _CategoryPickerSheet extends StatelessWidget {
                 AppSpacing.md,
               ),
               child: Text(
-                'Belum ada kategori. Buat dulu di tab Kategori, atau simpan transaksi ini '
-                'tanpa kategori.',
+                emptyBody!,
                 style: AppTextStyles.bodySmall.copyWith(
                   color: AppColors.textOnDarkSecondary,
                 ),
               ),
             ),
-          _CategoryRow(
-            label: 'Tanpa Kategori',
-            icon: Icons.block,
-            accent: AppColors.categoryLainnya,
-            selected: selectedId == null,
-            onTap: () => Navigator.of(context).pop(_noCategorySentinel),
-          ),
-          for (final category in categories)
-            _CategoryRow(
-              label: category.nama,
-              icon: iconForCode(category.iconCode),
-              accent: Color(category.colorValue),
-              selected: category.id == selectedId,
-              onTap: () => Navigator.of(context).pop(category.id),
-            ),
+          ...children,
         ],
       ),
     );
   }
 }
 
-class _CategoryRow extends StatelessWidget {
-  const _CategoryRow({
+class _PickerRow extends StatelessWidget {
+  const _PickerRow({
     required this.label,
-    required this.icon,
-    required this.accent,
     required this.selected,
     required this.onTap,
+    required this.leading,
   });
 
   final String label;
-  final IconData icon;
-  final Color accent;
   final bool selected;
   final VoidCallback onTap;
+  final Widget leading;
 
   @override
   Widget build(BuildContext context) {
     return ListTile(
       onTap: onTap,
       selected: selected,
-      leading: Container(
-        width: AppSizes.categoryIconTile,
-        height: AppSizes.categoryIconTile,
-        decoration: BoxDecoration(
-          color: CategoryStyle(color: accent, icon: icon).tiledBackground,
-          borderRadius: BorderRadius.circular(AppRadius.card / 2),
-        ),
-        child: Icon(icon, color: accent, size: 20),
-      ),
+      leading: leading,
       title: Text(
         label,
         style: AppTextStyles.bodyLarge.copyWith(color: AppColors.textOnDarkPrimary),

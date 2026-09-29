@@ -52,13 +52,14 @@ void main() {
       expect((ddl.first['sql'] as String).toUpperCase(), contains('AUTOINCREMENT'));
     });
 
-    test('creates the three indexes, with the date one descending', () async {
+    test('creates the four indexes, with the date one descending', () async {
       final rows = await db.rawQuery('PRAGMA index_list(transaksi)');
       expect(
         rows.map((r) => r['name'] as String).toSet(),
         containsAll([
           'idx_transaksi_tanggal',
           'idx_transaksi_kategori',
+          'idx_transaksi_dompet',
           'idx_transaksi_tipe',
         ]),
       );
@@ -135,6 +136,9 @@ void main() {
         whereArgs: [kategoriId],
       );
       expect(before, greaterThan(0));
+      // The seeded income carries no category, so this count is not zero before the delete and
+      // cannot be compared against `before` directly.
+      final nullsBefore = await _count(db, 'transaksi', where: 'kategori_id IS NULL');
 
       await db.delete('kategori', where: 'id = ?', whereArgs: [kategoriId]);
 
@@ -144,7 +148,7 @@ void main() {
       );
       expect(
         await _count(db, 'transaksi', where: 'kategori_id IS NULL'),
-        before,
+        nullsBefore + before,
         reason: 'the transactions must survive, detached rather than deleted',
       );
     });
@@ -290,6 +294,59 @@ void main() {
       expect(await _count(db, 'transaksi'), 0);
       expect(await _count(db, 'dompet'), 0);
       expect(await _count(db, 'kategori'), 8);
+    });
+  });
+
+  group('migration', () {
+    test('a version 1 database gains idx_transaksi_dompet and keeps its rows', () async {
+      final dir = await Directory.systemTemp.createTemp('caqu_migrate_test');
+      final path = '${dir.path}/v1.db';
+      addTearDown(() async {
+        await dir.delete(recursive: true);
+      });
+
+      // Written by hand at version 1 rather than by opening the app: an `AppDatabase` opened now
+      // creates at the current version, so there would be no `onUpgrade` to exercise.
+      final legacy = await databaseFactoryFfi.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: 1,
+          onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+          onCreate: (db, version) async {
+            await db.execute(createKategoriTable);
+            await db.execute(createDompetTable);
+            await db.execute(createTransaksiTable);
+            for (final statement in createIndexes) {
+              if (!statement.contains('dompet')) await db.execute(statement);
+            }
+          },
+        ),
+      );
+      await legacy.insert('transaksi', {
+        'judul': 'row lama',
+        'nominal': 1000,
+        'tipe': 'expense',
+        'kategori_id': null,
+        'dompet_id': null,
+        'tanggal': 1,
+        'created_at': 1,
+      });
+      await legacy.close();
+
+      final migrated = AppDatabase(
+        databaseFactoryOverride: databaseFactoryFfi,
+        pathOverride: path,
+      );
+      final db = await migrated.database;
+      addTearDown(migrated.close);
+
+      final indexes = await db.rawQuery('PRAGMA index_list(transaksi)');
+      expect(indexes.map((r) => r['name'] as String), contains('idx_transaksi_dompet'));
+      expect(
+        await _count(db, 'transaksi', where: 'judul = ?', whereArgs: ['row lama']),
+        1,
+        reason: 'an additive index must not cost a row',
+      );
     });
   });
 

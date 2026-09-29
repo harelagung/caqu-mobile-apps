@@ -45,6 +45,7 @@ Future<Transaction> insertTransaksi(
   required int nominal,
   required TransactionType tipe,
   int? kategoriId,
+  int? dompetId,
   String? catatan,
   DateTime? tanggal,
 }) async {
@@ -54,6 +55,7 @@ Future<Transaction> insertTransaksi(
     'nominal': nominal,
     'tipe': tipe.storedValue,
     'kategori_id': kategoriId,
+    'dompet_id': dompetId,
     'tanggal': (tanggal ?? monthStart(DateTime.now())).millisecondsSinceEpoch,
     'catatan': catatan,
     'created_at': DateTime.now().millisecondsSinceEpoch,

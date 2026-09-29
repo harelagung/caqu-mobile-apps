@@ -117,7 +117,12 @@ class _Body extends StatelessWidget {
           style: AppTextStyles.displayHeading.copyWith(color: accent),
         ),
         const SizedBox(height: AppSpacing.xl),
-        _Row(label: 'Kategori', value: transaction.kategoriNama ?? 'Tanpa Kategori'),
+        // The category row only for an expense, for the same reason the form only asks there.
+        // Both rows are unconditional otherwise: a detached wallet is a real state, not a
+        // missing one, and hiding the row would hide it.
+        if (!isIncome)
+          _Row(label: 'Kategori', value: transaction.kategoriNama ?? 'Tanpa Kategori'),
+        _Row(label: 'Dompet', value: transaction.dompetNama ?? 'Tanpa dompet'),
         _Row(
           label: 'Tanggal',
           value: formatTanggalPanjang(

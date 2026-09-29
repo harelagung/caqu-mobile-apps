@@ -317,6 +317,81 @@ need `flutter test` green.
 
 ---
 
+- [x] **F05** — Dompet showed a second balance of `Rp 0` beside the real one, and every
+  transaction the user entered belonged to no wallet at all
+  `analyze clean · 171 tests green (two added) · two separate faults, and the second one hid the
+  first · the wallet row read the dompet.saldo column, which seedDatabase writes once as 0 and
+  nothing ever updates, so the screen showed "Saldo Rp 2.150.000" directly above "Dompet Utama
+  Rp 0". Not a stale figure: a number that could never be anything but zero · underneath that,
+  TransactionDraft had no dompetId field at all, so the form wrote every transaction the user
+  entered with dompet_id NULL. Summing per wallet would therefore have returned the twelve seeded
+  rows and nothing the user owns — the same bug, relocated · the form now reads the wallet list on
+  save and writes the one wallet's id. It awaits walletListProvider.future rather than reading
+  .value, so an unresolved list cannot quietly write a null. No picker: there is one wallet and
+  nothing to pick, and a null remains legal, which is exactly what "Hapus Semua Data" leaves since
+  Q_WIPE deletes dompet · _WalletList returns SizedBox.shrink() when there is exactly one wallet,
+  and its top spacing moved from the parent into the widget so hiding it takes the gap with it. The
+  balance block is what a user opens Dompet for; the list is what is left when there is a split to
+  show · the per-wallet SUM was deliberately not built. With the list hidden whenever the condition
+  that reveals it is unreachable in v1, the query could not execute once, which is dead code for a
+  feature AGENTS.md §9 cuts. Instead both DESIGN.md §5.7 and DATABASE.md §3 record that
+  dompet.saldo is written once, read nowhere, and is not the figure the row will need — because it
+  looks like a balance and it is not, and whoever adds the second wallet will find the column
+  first · two tests: toTransaction carries dompetId, and TransactionDraft.from round-trips it,
+  since an edit that dropped the wallet would silently detach a stored row — plus an assertion in
+  create_transaction_flow_test that the saved row's dompetId is not null, which is the one that
+  fails if the form stops assigning it · one unrelated flake surfaced during verification and was
+  left alone: pin_repository_test asserts the stored PIN substring is absent from the joined
+  values, but those values are a random salt and a 64-char hex hash, and a hex hash contains the
+  literal "1234" by chance about once in a thousand runs`
+
+---
+
+- [x] **F06** — One wallet, no way to make a second, and the user asked for pockets: Dompet had
+  a dead end where "Belum ada dompet" offered nothing
+  `analyze clean · 181 tests green (ten added) · one request, three rules, one schema migration ·
+  add / rename / delete a wallet, Dompet row required on both types, Kategori row required and
+  expense-only · the request removed a cut: AGENTS.md §9 listed "Multi-wallet UI" as out of scope,
+  so that line is gone and so is its row in the DESIGN.md §6 cut table · schemaVersion 1 → 2, and
+  version 2 is one index: idx_transaksi_dompet. Additive, so no consent and no backfill. A v1
+  database is written by hand in the test and reopened, because an AppDatabase opened now creates
+  at the current version and there would be no onUpgrade to exercise · Q_WALLET_BALANCES LEFT JOINs
+  dompet to transaksi and groups by d.id. The LEFT JOIN is the point: an INNER join drops the
+  wallet nobody has spent from yet, which is the wallet the screen was opened to make. The summed
+  column is aliased saldo on purpose, so Wallet.fromDb reads one field and the unused dompet.saldo
+  column never reaches the model as a second balance · Q_UNATTACHED exists because the balance
+  block counts rows the wallet rows cannot: a deleted wallet, and every row written before the
+  picker. Without it the screen showed two numbers that disagree, which is the defect F05 removed.
+  "Tanpa dompet" is a row for that remainder, and it renders even with no wallets left, because
+  deleting the last one moves the money there rather than making it vanish · the single-wallet hide
+  from F05 is deliberately reversed. The figure did repeat the balance; the screen did not. The
+  user creates wallets here, and a list that appears only after it already has two entries is a
+  list that cannot receive the second one · the form's implicit wallets.first.id is gone. The row
+  reads "Pilih dompet" until chosen, because defaulting it is an invisible decision about whose
+  money it is, and create_transaction_flow plants a second wallet behind the form's back so that
+  picking the second one is what proves the written value comes from the row and not from the
+  table's first row · income no longer writes kategori_id at all, so a Riwayat income row is
+  labelled with its wallet name and Q_LIST gained a LEFT JOIN to dompet. "Tanpa Kategori" under
+  every income would have rendered a state the form refuses to create · nothing is pre-filled, and
+  both required fields report through the decorator's own errorText, so a row that complains does
+  not grow and push Simpan off the screen · an empty wallet list makes the row read "Buat dompet
+  dulu" and open the same dialog the Dompet screen uses. A form that requires a wallet and offers
+  no way to make one is a dead end only the Profile screen can unlock · deleting a wallet counts
+  its transactions at delete time and states the number, then detaches rather than cascades: the
+  FK was already there for exactly this, and the transactions survive · seed_data's one sample
+  income now carries a null kategori_id, which is what failed the app_database soft-detach test
+  honestly: it compared the null count against a figure that now includes the income · ten tests:
+  seven in wallet_repository_test (per-wallet grouping, a negative balance, the empty wallet that
+  must still be a row, unattached money counted once, delete detaching without deleting, rename
+  touching nothing else, two wallets sharing a name because the column is not UNIQUE), two in
+  dompet_wallets_test (wipe → empty state → add, and money landing in one wallet then that wallet
+  being deleted with the count in the dialog), and one migration case · cut and recorded in
+  PRD.md US-9: filtering Riwayat by wallet. The picker writes dompet_id on every row, so it is a
+  data change, but nothing in this release needs it and the period filter already covers the
+  "show me less" case`
+
+---
+
 ## Environment
 
 | | |

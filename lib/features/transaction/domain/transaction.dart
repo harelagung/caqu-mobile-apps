@@ -37,6 +37,7 @@ class Transaction {
     this.kategoriNama,
     this.kategoriIconCode,
     this.kategoriColorValue,
+    this.dompetNama,
   });
 
   final int id;
@@ -56,16 +57,23 @@ class Transaction {
   final int createdAt;
 
   /// Null is a valid, rendered state — "Tanpa Kategori" — and is also what a category delete
-  /// leaves behind.
+  /// leaves behind. Income is null by design: the form has no category field for it.
   final int? kategoriId;
 
+  /// Null after a wallet delete, and for any row written before the picker existed. The form
+  /// requires one, and the Dompet screen shows the unattached money rather than hiding it.
   final int? dompetId;
+
   final String? catatan;
 
   /// Joined from `kategori` by the repository, all null when [kategoriId] is null.
   final String? kategoriNama;
   final int? kategoriIconCode;
   final int? kategoriColorValue;
+
+  /// Joined from `dompet`, null when [dompetId] is null. The Riwayat list labels an income row
+  /// with it, because an income has no category to label itself with.
+  final String? dompetNama;
 
   factory Transaction.fromDb(Map<String, Object?> row) => Transaction(
     id: row['id']! as int,
@@ -80,6 +88,7 @@ class Transaction {
     kategoriNama: row['kategori_nama'] as String?,
     kategoriIconCode: row['kategori_icon_code'] as int?,
     kategoriColorValue: row['kategori_color_value'] as int?,
+    dompetNama: row['dompet_nama'] as String?,
   );
 
   Map<String, Object?> toDb() {
@@ -123,5 +132,6 @@ class Transaction {
     kategoriNama: kategoriNama,
     kategoriIconCode: kategoriIconCode,
     kategoriColorValue: kategoriColorValue,
+    dompetNama: dompetNama,
   );
 }

@@ -123,12 +123,36 @@ As a user, I create categories that match how I actually spend, and I can retire
 - Given I delete a category that has transactions, then a dialog states how many are affected; confirming deletes the category and those transactions show as "Tanpa Kategori".
 - Given I delete a category with no transactions, then a confirmation dialog is enough.
 
-### US-9 Wallet and balance
-As a user, I see a single running balance.
+### US-9 Wallets and balance
+As a user, I split my money into the pockets it actually lives in, and I see a running balance.
 
-- Dompet lists wallet rows and shows the balance as income minus expense for the whole record.
-- The screen is a list even though v1 seeds exactly one wallet, so adding more is additive.
-- Editing a wallet's balance directly is not offered; balance is derived, not stored as truth.
+- Dompet shows the balance as income minus expense for the whole record, and one row per wallet
+  with that wallet's own balance. The rows add up to the figure above them.
+- I can add a wallet with a name of my choosing, rename it, and delete it.
+- Given no wallet exists, the screen says "Belum ada dompet" and offers to create one; the same
+  dialog is reachable from the transaction form, so an empty wallet list is never a dead end.
+- Given I delete a wallet that has transactions, then a dialog states how many are affected;
+  confirming deletes the wallet and those transactions show as "Tanpa dompet". The money stays in
+  the balance.
+- Given a wallet is empty of transactions, it still appears, reading Rp 0. That is the wallet the
+  user just created.
+- Editing a wallet's balance directly is not offered, and there is no opening balance. Balance is
+  derived from transactions; see `DATABASE.md` §3.
+- **Cut: filtering the Riwayat list by wallet.** The picker writes a `dompet_id` on every row, so
+  the filter is a data change rather than a redesign, but nothing else in v1 needs it and the
+  period filter already covers the "show me less" case.
+
+### US-9a A transaction belongs to one wallet, and an expense to one category
+As a user, I say where the money went and which pocket it came from.
+
+- The form has a `Dompet` row for both types, and neither saves without a choice.
+- A category says what the money was for, so the `Kategori` row is an expense's alone. Income has
+  no category, and an income row written from the form carries no `kategori_id`.
+- An expense's `Kategori` row is also required. "Tanpa Kategori" is no longer offered, though it
+  remains the rendering of a category that was later deleted, and of rows written before the rule.
+- The picker shows the wallet name and nothing else: the balance belongs to the Dompet screen.
+- In the Riwayat list an expense is labelled with its category and an income with its wallet,
+  because an income has no category to be labelled with.
 
 ### US-10 Report by category
 As a user, I see which category dominated my spending.
@@ -150,7 +174,9 @@ As a user, I manage my identity in the app and reset it when needed.
 ## 6. Data model
 
 Three tables: `kategori`, `dompet`, `transaksi`. A transaction belongs to at most one category
-and at most one wallet; a category and a wallet each have many transactions.
+and at most one wallet; a category and a wallet each have many transactions. The form requires
+both — the category for an expense only — while the columns stay nullable, because a deleted
+parent and a row written before the rule are both legal stored states.
 
 **The DDL, the ERD, the per-column rationale, the index rationale, the query catalogue, and the
 migration strategy are in [`DATABASE.md`](DATABASE.md).** That file is the source of truth for
@@ -159,8 +185,12 @@ the schema; this section states only what a product reader needs.
 What matters here:
 
 - A transaction is either an expense or an income. Nothing else — `transfer` was cut.
-- A transaction may have no category, and deleting a category does not delete its transactions.
-  Those become "Tanpa Kategori".
+- An expense carries a category, and the form requires one. An income has none, so an income row
+  written from the form stores a null there. A stored null on an expense means its category was
+  deleted, or the row predates the rule: either way it reads "Tanpa Kategori".
+- A transaction carries a wallet, and the form requires one. A stored null means the wallet was
+  deleted, or the row predates the picker; those transactions read "Tanpa dompet" and their money
+  stays in the balance.
 - Amounts are whole rupiah. Timestamps are epoch milliseconds in UTC. Neither is stored
   pre-formatted.
 - `tanggal` (when it happened, user-editable) and `created_at` (when the row was written, not
@@ -173,15 +203,18 @@ Settings that are not relational live in `shared_preferences`: `pin_hash`, `pin_
 
 ## 7. Seed data
 
-Applied once when the database is created at version 1:
+Applied once when the database is created:
 
 - 8 categories: Makanan, Belanja, Transport, Hiburan, Tagihan, Kesehatan, Pendidikan, Lainnya
 - 1 wallet: "Dompet Utama"
 - 12 sample transactions spread across the current month so the summary card and the report
-  screen have something to show on first launch
+  screen have something to show on first launch. The one sample income carries no category,
+  because the form does not offer one.
 
 Consequence: the empty states are not reachable on a clean install and must be covered by tests
-that inject empty state rather than by manual inspection.
+that inject empty state rather than by manual inspection. "Hapus Semua Data" is the one exception,
+and the only route to them on a device: it empties `transaksi` and `dompet`, so the Riwayat, the
+Dompet list, and the form's wallet row all go empty in a single action.
 
 ## 8. Visual design summary
 

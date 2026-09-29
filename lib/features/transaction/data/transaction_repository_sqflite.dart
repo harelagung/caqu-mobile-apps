@@ -10,12 +10,14 @@ t.id, t.judul, t.nominal, t.tipe, t.kategori_id, t.dompet_id,
 t.tanggal, t.catatan, t.created_at,
 k.nama AS kategori_nama,
 k.icon_code AS kategori_icon_code,
-k.color_value AS kategori_color_value''';
+k.color_value AS kategori_color_value,
+d.nama AS dompet_nama''';
 
 const _fromJoined =
     '''
 FROM $_transaksi t
-LEFT JOIN kategori k ON k.id = t.kategori_id''';
+LEFT JOIN kategori k ON k.id = t.kategori_id
+LEFT JOIN dompet   d ON d.id = t.dompet_id''';
 
 class TransactionRepositorySqflite implements TransactionRepository {
   TransactionRepositorySqflite(this._appDatabase);

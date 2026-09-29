@@ -25,7 +25,8 @@
 | Home grid (4 tiles) | Pengeluaran · Pemasukan · Dompet · Laporan |
 | Scope tier | CRUD only. Budget, export, notifications, legal, and search are cut — see §6. |
 | App lock | Off until the user turns it on in Profile. There is no first-run PIN. |
-| Multi-wallet | v1 is one seeded wallet. `DompetScreen` is a `ListView` so more rows are additive, not a restructure. |
+| Multi-wallet | The user creates wallets; `DompetScreen` is a `ListView` and the form has a wallet picker. A row's figure is summed from `transaksi`, never read from `dompet.saldo`. See §5.7. |
+| Opening balance | Not offered. Balance is derived from transactions, so a stored opening figure is a second source of truth — `DATABASE.md` §3. |
 | Row tap on a transaction | Opens a read-only detail screen with Edit and Delete. Not inline edit, not a no-op. |
 | Default Riwayat period | Bulan Ini. |
 
@@ -166,7 +167,7 @@ Bundle the `.ttf` files and set `fontFamily` in `pubspec.yaml` instead.
 | `amountSubtitle` | 24 | 700 | The Home pair of totals, `amountLarge` beside it would not fit |
 | `amountLarge` | 20 | 700 | Summary card totals, detail screen amount, the form's amount field, the PIN keypad, Dompet's balance, Laporan's total |
 | `amountMedium` | 15 | 700 | Amount in a list row, `amountMedium` is 700 not 500 so it holds up against `bodyLarge` next to it |
-| `caption` | 11 | 400 | App version, disclaimers, "Tanpa Kategori" |
+| `caption` | 11 | 400 | App version, disclaimers, "Tanpa Kategori", "Tanpa dompet" |
 
 `amountHero` exists because 20 dp is a figure beside other figures, and "Sisa Uang" is the one
 number the Home screen is about. It is the only style in this table set above 26 dp, and it is used
@@ -277,7 +278,7 @@ in a 40 dp tile.
 | `DarkSheet` | `lib/widgets/dark_sheet.dart` | `ClipRRect` with `radiusSheetTop` on the top corners only, `darkSheet` background, fills below the peach header. Takes the header height as a parameter rather than measuring it. |
 | `CategoryTile` | `lib/widgets/category_tile.dart` | Home grid, on the dark sheet. `darkSheetElevated` fill with a 1 px `hairline` border — the fill alone is 1.10:1 and is not an edge; see §2.1. Icon tinted with the tile's semantic colour, label bottom-left at `titleLarge` in `textOnDarkPrimary`. Receives colour as a parameter and it must be the pair for the surface the tile is on: the peach accents are 1.45–1.50:1 on `darkSheetElevated` and invisible there. It must not import `features/`. |
 | `MonthlySummaryCard` | `lib/widgets/monthly_summary_card.dart` | Inside the dark sheet on Riwayat. `darkSheetElevated` background, `radiusCard`. Period label, then total expense and total income side by side at `amountLarge`, then a net-change line. The brief called for decorative chart artwork behind the content; keep it at under 6% opacity or drop it. Home does **not** use this one: its summary sits on the peach header, so it needs the peach tokens and no card behind it. See §5.3. |
-| `TransactionListItem` | `lib/widgets/transaction_list_item.dart` | Leading 40 dp rounded square using the §3.1 pattern. Title `bodyLarge`, subtext `bodySmall`, trailing amount `amountMedium` with `+`/`−` prefix in the semantic colour. Sized for a swipe target. |
+| `TransactionListItem` | `lib/widgets/transaction_list_item.dart` | Leading 40 dp rounded square using the §3.1 pattern. Title `bodyLarge`, subtext `bodySmall` (category for an expense, wallet for an income — §5.4), trailing amount `amountMedium` with `+`/`−` prefix in the semantic colour. Sized for a swipe target. Feature-agnostic: the caller passes the subtitle, because which one it is depends on the row, not on the widget. |
 | `ProfileHeader` | `lib/widgets/profile_header.dart` | Greeting, name, circular avatar top-right in the peach header, pencil beside it. Avatar is a colour chip with the first letter, not a photo. The chip carries a 2 dp `navInactiveOnPeach` ring: a light tint on the peach header measures 1.09:1 with no ring, which is not an edge. |
 | `QuickActionCard` | `lib/widgets/quick_action_card.dart` | Overlaps the peach/dark seam via `Stack` plus `Transform.translate`. **Highest layout risk in the app — build and check this one on a device first.** |
 | `SettingsMenuTile` | `lib/widgets/settings_menu_tile.dart` | Icon, label, optional chevron, optional leading dot. 56 dp. Takes an optional `trailing` widget for a row that owns a control instead of navigating; it wins over the chevron, which on a switch row would promise a destination the row does not have. |
@@ -289,7 +290,7 @@ in a 40 dp tile.
 | `FilterSheet` | `lib/features/transaction/presentation/filter_sheet.dart` | Category, type, and period. Returns a value; holds no state of its own beyond the open/close animation. |
 | `SortSheet` | `lib/widgets/sort_sheet.dart` | Four options, single select. |
 | `ConfirmDialog` | `lib/widgets/confirm_dialog.dart` | Title, body, cancel/destructive pair. The destructive action uses `expenseOnPeach` on light and `expenseNegative` on dark — pass the colour in, do not read the ambient theme. |
-| `EmptyState` | `lib/widgets/empty_state.dart` | Icon, title, body, optional action. The body names the active filters when filters are on. |
+| `EmptyState` | `lib/widgets/empty_state.dart` | Icon, title, body, optional action. The body names the active filters when filters are on, and on Dompet the action is the create-wallet dialog. |
 | `ErrorState` | `lib/widgets/error_state.dart` | Message plus a retry button. |
 | `LoadingState` | `lib/widgets/loading_state.dart` | Centred progress indicator on the current canvas colour. |
 
@@ -417,6 +418,13 @@ not the bar's canvas.
 
 One filter state drives the period chip, the summary card, and the list. They cannot disagree.
 
+**The list row's subtitle is the category for an expense and the wallet for an income.** Income has
+no category — the form does not ask for one — so labelling every income "Tanpa Kategori" would
+render a state the user can no longer create, and the row would carry a phrase arguing with the
+form. A detached wallet reads "Tanpa dompet" in the same slot, because a null there is a real state
+(DATABASE.md §3) rather than a missing one. The detail screen follows the same rule: `Kategori` is
+an expense's row alone, and `Dompet` is both types'.
+
 ### 5.5 Transaction detail (Mode C)
 
 ```
@@ -424,7 +432,7 @@ One filter state drives the period chip, the summary card, and the list. They ca
   back, title "Detail", delete icon
   40 dp category icon, tinted
   judul, amountLarge, semantic colour
-  rows: Kategori, Tanggal, Dompet, Catatan
+  rows: Dompet, Tanggal, Tipe, [Kategori when it is an expense], Catatan
   filled button "Edit" full width
 ```
 
@@ -440,11 +448,28 @@ Read-only. Edit and Delete are the only actions.
     in the direction's colour
   type segmented control, disabled when editing
   title field
-  category picker row → bottom sheet
+  category picker row → bottom sheet   (expenses only)
+  wallet picker row → bottom sheet
   date row → date picker, max is today
   note field, 3 lines
   filled button "Simpan"
 ```
+
+**The `Dompet` row is shown for both types, and `Kategori` for expenses only.** A category answers
+"what was this for", which is a question only an expense raises. A wallet answers "where did this
+go", which every movement of money raises, so the row is not conditional. Both are required, and
+neither is pre-filled: the row reads "Pilih kategori" or "Pilih dompet" until the user chooses.
+Defaulting the wallet to the first row would be an invisible decision about whose money it is.
+
+Neither requirement is announced while the user is still typing. The first tap on "Simpan" sets a
+submitted flag, and from then on the empty row shows its message in the decorator's `errorText`
+slot — the same slot `TextFormField` uses, and the same height whether or not it is filled, so a
+row that complains does not push the button off the screen.
+
+The wallet row has a third state, and it is not an error state: with no wallet in the database it
+reads "Buat dompet dulu" and opens the same name dialog the Dompet screen uses. A form that
+requires a wallet must offer a way to make one, or it is a dead end that only the Profile screen
+can unlock. The created wallet is selected immediately and the row reads its new name.
 
 Amount is the largest thing on the screen because it is the field users look for.
 
@@ -482,9 +507,44 @@ left-aligning a label in a fixed-width segment reads as a misaligned pair rather
 [peach header: back icon at the left, "Dompet" centred]
 [darkSheet]
   balance block: label "Saldo" at caption, value at amountLarge
-  WalletRow, one seeded
+  "Dompet" heading
+  wallet rows: icon, name, that wallet's balance, chevron
+  "Tanpa dompet" row, when any transaction has no wallet
+  outlined button "Tambah Dompet", full width
   SubRouteScaffold(Dompet is not a tab — reached from Home, so the active slot stays Home)
 ```
+
+With no wallet at all the list is replaced by an `EmptyState` — "Belum ada dompet" — whose
+action is the same create dialog. The heading and the button are for the case where the list has
+rows.
+
+**The list is always rendered, including with one wallet.** An earlier version hid it until a
+second wallet existed, because a single row repeated the balance block above it and two numbers
+that cannot differ are noise. That is still true of the *figure*, and no longer true of the
+*screen*: the user creates wallets here now, and a list that appears only after it already has two
+entries is a list that cannot receive the second one. The row is a list of what exists, and
+`Rp 0` next to the balance is the correct reading of a wallet nobody has spent from yet.
+
+**A row's figure is summed from `transaksi`, never read from the `dompet.saldo` column.** The
+column is 0 on every row and nothing writes it; reading it is how this screen once showed `Rp 0`
+beside a real balance. The figure comes from
+`SUM(CASE WHEN tipe = 'income' THEN nominal ELSE -nominal END)` grouped by `dompet_id` — the shape
+of `Q_BALANCE` in `DATABASE.md` §5.4, grouped. A negative balance renders negative; clamping it
+would tell someone in debt that they are not.
+
+**"Tanpa dompet" is the remainder, and it is a real row.** Two things produce a transaction with
+no wallet: a wallet delete, and any row written before the picker existed. The balance block
+counts all of them and the wallet rows do not, so without this row the two numbers on the screen
+disagree — the exact defect that got the single-wallet list hidden. It appears whenever the sum is
+not zero, even with no wallets left, because deleting the last one moves the money here rather
+than making it vanish. It has no chevron: there is no sheet behind it, and a chevron promises a
+destination. The icon is the same `help_outline` the Riwayat list uses for a null category.
+
+Tapping a row opens a two-item sheet — "Ubah nama" and "Hapus dompet" — rather than putting a
+trash icon on every row, where a mis-tap destroys a wallet. The delete asks for confirmation and
+states how many transactions are about to be detached, counted at that moment. Two dialogs deep
+is the price of not putting a destructive control on a row that is also the primary read of the
+screen.
 
 ### 5.8 Laporan (Mode B)
 
@@ -625,7 +685,6 @@ so rather than trailing off after "di ".
 | Legal | Not a code artefact. Replaced by "Tentang Caqu". |
 | Search | The white search bar was on Home. Reordering Home into a 50:50 summary-and-grid split removed it, and it was the only entry point to a text search, so the feature went with it. Narrowing is by category, type, and period in the filter sheet instead. See `PRD.md` US-7. |
 | `transfer` type | Only `expense` and `income`. |
-| Multi-wallet UI | One seeded row. |
 | Chart library | Proportional bars only. |
 
 ## 7. Device verification (T27)

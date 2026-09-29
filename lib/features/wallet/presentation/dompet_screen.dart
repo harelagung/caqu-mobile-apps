@@ -3,7 +3,9 @@ import 'package:caqu/design/app_colors.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/features/wallet/domain/wallet.dart';
+import 'package:caqu/features/wallet/presentation/wallet_name_dialog.dart';
 import 'package:caqu/features/wallet/presentation/wallet_providers.dart';
+import 'package:caqu/widgets/confirm_dialog.dart';
 import 'package:caqu/widgets/empty_state.dart';
 import 'package:caqu/widgets/error_state.dart';
 import 'package:caqu/widgets/sheet_back_button.dart';
@@ -12,8 +14,8 @@ import 'package:caqu/widgets/sub_route_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Where the money stands. A pushed route, not a fourth tab, so the bottom bar stays visible
-/// with the Home slot active underneath — see `DESIGN.md` §5.7.
+/// Where the money stands, and which wallets it stands in. A pushed route, not a fourth tab, so
+/// the bottom bar stays visible with the Home slot active underneath — see `DESIGN.md` §5.7.
 class DompetScreen extends ConsumerWidget {
   const DompetScreen({super.key});
 
@@ -21,6 +23,7 @@ class DompetScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final balance = ref.watch(balanceProvider);
     final wallets = ref.watch(walletListProvider);
+    final unattached = ref.watch(unattachedBalanceProvider);
     return SubRouteScaffold(
       child: SheetScreen(
         title: 'Dompet',
@@ -34,7 +37,6 @@ class DompetScreen extends ConsumerWidget {
           ),
           children: [
             _Balance(balance: balance),
-            const SizedBox(height: AppSpacing.xl),
             wallets.when(
               loading: () => const _WalletSkeleton(),
               error: (error, stack) => Padding(
@@ -44,7 +46,7 @@ class DompetScreen extends ConsumerWidget {
                   onRetry: () => ref.invalidate(walletListProvider),
                 ),
               ),
-              data: (rows) => _WalletList(rows: rows),
+              data: (rows) => _WalletList(rows: rows, unattached: unattached),
             ),
           ],
         ),
@@ -104,75 +106,269 @@ class _Balance extends ConsumerWidget {
   }
 }
 
-/// A `ListView` even with one seeded wallet, so a second wallet is a data change and not a
-/// restructure.
-class _WalletList extends StatelessWidget {
-  const _WalletList({required this.rows});
+/// A `ListView` screen that is a list because the user fills it: every wallet here was created
+/// here, and the transaction form's `Dompet` row offers the same dialog when the list is empty.
+class _WalletList extends ConsumerWidget {
+  const _WalletList({required this.rows, required this.unattached});
 
   final List<Wallet> rows;
+  final AsyncValue<int> unattached;
+
+  Future<void> _create(BuildContext context, WidgetRef ref) async {
+    final nama = await showWalletNameDialog(context);
+    if (nama == null) return;
+    await ref.read(walletRepositoryProvider).insert(nama);
+    ref.invalidate(walletListProvider);
+  }
+
+  Future<void> _rename(BuildContext context, WidgetRef ref, Wallet wallet) async {
+    final nama = await showWalletNameDialog(context, initialName: wallet.nama);
+    if (nama == null || nama == wallet.nama) return;
+    await ref.read(walletRepositoryProvider).update(wallet.id, nama);
+    ref.invalidate(walletListProvider);
+  }
+
+  Future<void> _delete(BuildContext context, WidgetRef ref, Wallet wallet) async {
+    final repository = ref.read(walletRepositoryProvider);
+    // Counted now rather than from the list, for the same reason the category dialog counts now:
+    // the dialog must not understate what it is about to detach.
+    final attached = await repository.countTransactions(wallet.id);
+    if (!context.mounted) return;
+    final confirmed = await showConfirmDialog(
+      context: context,
+      title: 'Hapus dompet "${wallet.nama}"?',
+      body: attached == 0
+          ? 'Dompet ini belum dipakai transaksi apa pun.'
+          : '$attached transaksi akan kehilangan dompetnya. Transaksinya tidak dihapus, '
+                'hanya pindah ke "Tanpa dompet".',
+      confirmLabel: 'Hapus',
+      destructiveColor: AppColors.expenseNegative,
+    );
+    if (confirmed != true) return;
+    await repository.delete(wallet.id);
+    // The rows' subtitles change too, not just the wallet list: a detached transaction renders
+    // its wallet name, and the Riwayat list caches that name.
+    ref.invalidate(walletListProvider);
+    ref.invalidate(unattachedBalanceProvider);
+  }
+
+  Future<void> _actions(BuildContext context, WidgetRef ref, Wallet wallet) async {
+    final action = await showModalBottomSheet<_WalletAction>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              onTap: () => Navigator.of(context).pop(_WalletAction.rename),
+              leading: const Icon(
+                Icons.edit_outlined,
+                color: AppColors.textOnDarkPrimary,
+              ),
+              title: Text(
+                'Ubah nama',
+                style: AppTextStyles.bodyLarge.copyWith(
+                  color: AppColors.textOnDarkPrimary,
+                ),
+              ),
+            ),
+            ListTile(
+              onTap: () => Navigator.of(context).pop(_WalletAction.delete),
+              leading: const Icon(Icons.delete_outline, color: AppColors.expenseNegative),
+              title: Text(
+                'Hapus dompet',
+                style: AppTextStyles.bodyLarge.copyWith(color: AppColors.expenseNegative),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+        ),
+      ),
+    );
+    if (action == null || !context.mounted) return;
+    switch (action) {
+      case _WalletAction.rename:
+        await _rename(context, ref, wallet);
+      case _WalletAction.delete:
+        await _delete(context, ref, wallet);
+    }
+  }
 
   @override
-  Widget build(BuildContext context) {
-    if (rows.isEmpty) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final orphan = unattached.value ?? 0;
+    if (rows.isEmpty && orphan == 0) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+        padding: const EdgeInsets.only(top: AppSpacing.lg),
         child: EmptyState(
           icon: Icons.account_balance_wallet_outlined,
           title: 'Belum ada dompet',
-          body: 'Tidak ada dompet tersimpan di perangkat ini.',
+          body: 'Buat dompet dulu supaya pemasukan dan pengeluaran punya tempat.',
+          actionLabel: 'Tambah Dompet',
+          onAction: () => _create(context, ref),
         ),
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Dompet', style: AppTextStyles.titleMedium),
-        const SizedBox(height: AppSpacing.sm),
-        for (final wallet in rows) _WalletRow(wallet: wallet),
-      ],
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (rows.isNotEmpty) ...[
+            Text('Dompet', style: AppTextStyles.titleMedium),
+            const SizedBox(height: AppSpacing.sm),
+            for (final wallet in rows)
+              _WalletRow(wallet: wallet, onTap: () => _actions(context, ref, wallet)),
+          ],
+          // The remainder, so the rows add up to the balance above. Detached by a delete, or
+          // written before the picker existed. Mirrors "Tanpa Kategori" in the Riwayat list, and
+          // it is rendered even with no wallets left — deleting the last one moves the money
+          // here, and hiding it would leave the balance above unexplained.
+          if (orphan != 0) _UnattachedRow(balance: orphan),
+          const SizedBox(height: AppSpacing.sm),
+          _AddWalletButton(onTap: () => _create(context, ref)),
+        ],
+      ),
+    );
+  }
+}
+
+enum _WalletAction { rename, delete }
+
+class _AddWalletButton extends StatelessWidget {
+  const _AddWalletButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton.icon(
+        onPressed: onTap,
+        icon: const Icon(Icons.add, size: 20),
+        label: const Text('Tambah Dompet'),
+        style: FilledButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          foregroundColor: AppColors.peachBackground,
+          minimumSize: const Size.fromHeight(AppSizes.minTouchTarget + 4),
+          side: const BorderSide(color: AppColors.peachBackground),
+        ),
+      ),
     );
   }
 }
 
 class _WalletRow extends StatelessWidget {
-  const _WalletRow({required this.wallet});
+  const _WalletRow({required this.wallet, required this.onTap});
 
   final Wallet wallet;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(minHeight: AppSizes.menuRowHeight),
-      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
-      ),
-      decoration: BoxDecoration(
+    final negative = wallet.saldo < 0;
+    return _RowShell(
+      onTap: onTap,
+      icon: Icons.account_balance_wallet_outlined,
+      label: wallet.nama,
+      amount: wallet.saldo,
+      amountColor: negative ? AppColors.expenseNegative : AppColors.textOnDarkSecondary,
+      trailing: true,
+    );
+  }
+}
+
+class _UnattachedRow extends StatelessWidget {
+  const _UnattachedRow({required this.balance});
+
+  final int balance;
+
+  @override
+  Widget build(BuildContext context) {
+    return _RowShell(
+      onTap: null,
+      icon: Icons.help_outline,
+      label: 'Tanpa dompet',
+      amount: balance,
+      amountColor: AppColors.textOnDarkSecondary,
+      trailing: false,
+    );
+  }
+}
+
+/// One row's frame and typography. The two rows that use it differ in icon, label, amount colour
+/// and whether they do anything when tapped, which is less than the shape they share.
+class _RowShell extends StatelessWidget {
+  const _RowShell({
+    required this.onTap,
+    required this.icon,
+    required this.label,
+    required this.amount,
+    required this.amountColor,
+    required this.trailing,
+  });
+
+  final VoidCallback? onTap;
+  final IconData icon;
+  final String label;
+  final int amount;
+  final Color amountColor;
+
+  /// A chevron only where there is a sheet to open. On the unattached row it would promise a
+  /// choice that does not exist.
+  final bool trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Material(
         color: AppColors.darkSheetElevated,
         borderRadius: BorderRadius.circular(AppRadius.card),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.account_balance_wallet_outlined,
-            color: AppColors.textOnDarkSecondary,
-            size: 20,
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Text(
-              wallet.nama,
-              style: AppTextStyles.bodyLarge.copyWith(color: AppColors.textOnDarkPrimary),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.sm,
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: AppSizes.menuRowHeight - 2 * AppSpacing.sm,
+              ),
+              child: Row(
+                children: [
+                  Icon(icon, color: AppColors.textOnDarkSecondary, size: 20),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.bodyLarge.copyWith(
+                        color: AppColors.textOnDarkPrimary,
+                      ),
+                    ),
+                  ),
+                  if (trailing) ...[
+                    const SizedBox(width: AppSpacing.sm),
+                    const Icon(
+                      Icons.chevron_right,
+                      size: 20,
+                      color: AppColors.textOnDarkSecondary,
+                    ),
+                  ],
+                  Text(
+                    formatRupiah(amount),
+                    style: AppTextStyles.amountMedium.copyWith(color: amountColor),
+                  ),
+                ],
+              ),
             ),
           ),
-          Text(
-            formatRupiah(wallet.saldo),
-            style: AppTextStyles.amountMedium.copyWith(
-              color: AppColors.textOnDarkSecondary,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

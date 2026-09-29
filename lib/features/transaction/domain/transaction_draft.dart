@@ -31,6 +31,7 @@ class TransactionDraft {
     this.nominal = '',
     this.tipe = TransactionType.expense,
     this.kategoriId,
+    this.dompetId,
     this.tanggal,
     this.catatan,
   });
@@ -43,6 +44,10 @@ class TransactionDraft {
   final TransactionType tipe;
   final int? kategoriId;
 
+  /// The wallet the row belongs to. The form assigns the one wallet v1 has; null is a legal state
+  /// with no rendering of its own, the same as a missing category. See `DATABASE.md` §3.
+  final int? dompetId;
+
   /// A local calendar day. Null means today, resolved at save time.
   final DateTime? tanggal;
 
@@ -53,6 +58,7 @@ class TransactionDraft {
     nominal: transaction.nominal.toString(),
     tipe: transaction.tipe,
     kategoriId: transaction.kategoriId,
+    dompetId: transaction.dompetId,
     tanggal: DateTime.fromMillisecondsSinceEpoch(transaction.tanggal),
     catatan: transaction.catatan,
   );
@@ -63,6 +69,7 @@ class TransactionDraft {
     TransactionType? tipe,
     int? kategoriId,
     bool clearKategori = false,
+    int? dompetId,
     DateTime? tanggal,
     String? catatan,
   }) => TransactionDraft(
@@ -70,6 +77,7 @@ class TransactionDraft {
     nominal: nominal ?? this.nominal,
     tipe: tipe ?? this.tipe,
     kategoriId: clearKategori ? null : (kategoriId ?? this.kategoriId),
+    dompetId: dompetId ?? this.dompetId,
     tanggal: tanggal ?? this.tanggal,
     catatan: catatan ?? this.catatan,
   );
@@ -106,6 +114,7 @@ class TransactionDraft {
       tanggal: dayStart(day).millisecondsSinceEpoch,
       createdAt: createdAt,
       kategoriId: kategoriId,
+      dompetId: dompetId,
       catatan: catatan?.trim().isEmpty ?? true ? null : catatan!.trim(),
     );
   }

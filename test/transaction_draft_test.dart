@@ -121,6 +121,11 @@ void main() {
         throwsArgumentError,
       );
     });
+
+    test('carries the wallet through to the row', () {
+      const draft = TransactionDraft(judul: 'Kopi', nominal: '18000', dompetId: 4);
+      expect(draft.toTransaction(id: 0, createdAt: 1, now: now).dompetId, 4);
+    });
   });
 
   group('from', () {
@@ -155,5 +160,26 @@ void main() {
       );
       expect(TransactionDraft.from(source).kategoriId, isNull);
     });
+
+    test(
+      'an existing row keeps its wallet, because an edit that drops it is a delete',
+      () {
+        final source = Transaction(
+          id: 9,
+          judul: 'Bensin',
+          nominal: 50000,
+          tipe: TransactionType.expense,
+          tanggal: DateTime(2026, 3, 2).millisecondsSinceEpoch,
+          createdAt: 999,
+          dompetId: 4,
+        );
+        final draft = TransactionDraft.from(source);
+        expect(draft.dompetId, 4);
+        expect(
+          draft.toTransaction(id: 9, createdAt: 999, now: DateTime(2026, 3, 15)).dompetId,
+          4,
+        );
+      },
+    );
   });
 }

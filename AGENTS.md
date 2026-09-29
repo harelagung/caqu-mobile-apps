@@ -212,8 +212,6 @@ Do not implement any of these. They were deliberately cut, not forgotten.
 - Charts or a charting library — the report screen uses proportional bars built from `FractionallySizedBox`
 - Push notifications
 - Search history
-- Multi-wallet UI (`dompet` is a single seeded row; keep the screen a `ListView` so adding
-  rows later is a data change, not a restructure)
 - The `transfer` transaction type — only `expense` and `income`
 - Cloud sync, auth, backend
 

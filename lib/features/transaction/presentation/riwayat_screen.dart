@@ -311,7 +311,10 @@ class _SwipeableRow extends StatelessWidget {
           title: row.judul,
           amount: row.nominal,
           isIncome: isIncome,
-          subtitle: row.kategoriNama,
+          // A category labels an expense; a wallet labels income, which has no category. Saying
+          // "Tanpa Kategori" under every income would be rendering a state the form refuses to
+          // write.
+          subtitle: isIncome ? (row.dompetNama ?? 'Tanpa dompet') : row.kategoriNama,
           icon: style.icon,
           accent: style.color,
           onTap: () => Navigator.of(context).push(

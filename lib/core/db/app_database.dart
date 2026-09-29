@@ -5,7 +5,7 @@ import 'seed_data.dart';
 
 /// Schema version. Bump when `DATABASE.md` gains a version, and add the matching `case` to
 /// `_migrate` at the same time.
-const schemaVersion = 1;
+const schemaVersion = 2;
 
 const _kategoriTable = 'kategori';
 const _dompetTable = 'dompet';
@@ -44,11 +44,14 @@ CREATE TABLE $_transaksiTable (
   created_at  INTEGER NOT NULL
 )''';
 
-const createIndexes = [
-  'CREATE INDEX idx_transaksi_tanggal  ON $_transaksiTable(tanggal DESC)',
-  'CREATE INDEX idx_transaksi_kategori ON $_transaksiTable(kategori_id)',
-  'CREATE INDEX idx_transaksi_tipe     ON $_transaksiTable(tipe)',
-];
+const _indexTanggal =
+    'CREATE INDEX idx_transaksi_tanggal  ON $_transaksiTable(tanggal DESC)';
+const _indexKategori =
+    'CREATE INDEX idx_transaksi_kategori ON $_transaksiTable(kategori_id)';
+const _indexDompet = 'CREATE INDEX idx_transaksi_dompet   ON $_transaksiTable(dompet_id)';
+const _indexTipe = 'CREATE INDEX idx_transaksi_tipe     ON $_transaksiTable(tipe)';
+
+const createIndexes = [_indexTanggal, _indexKategori, _indexDompet, _indexTipe];
 
 /// One handle for the process lifetime. `sqflite` serialises access internally, so a second
 /// handle would be a second connection with its own transaction scope.
@@ -114,9 +117,14 @@ class AppDatabase {
     });
   }
 
+  /// `DATABASE.md` §7. A `case` per version rather than an `if (oldVersion < n)` chain, so the
+  /// order the versions were introduced stays readable.
   Future<void> _migrate(Database db, int oldVersion, int newVersion) async {
-    // DATABASE.md 7. Add version 2 as a new `case` here rather than an `if (oldVersion < n)`
-    // chain, so the order the versions were introduced stays readable.
+    switch (oldVersion) {
+      case 1:
+        await db.execute(_indexDompet);
+        break;
+    }
   }
 
   /// Closes the handle. For tests, which open and discard many databases in one process.

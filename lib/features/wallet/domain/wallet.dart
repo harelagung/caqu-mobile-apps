@@ -10,9 +10,11 @@ class Wallet {
   final int id;
   final String nama;
 
-  /// A stored opening figure, not the balance the app displays. The displayed balance is summed
-  /// from `transaksi` at read time, because a stored total is a second source of truth and two
-  /// sources of truth disagree eventually. See `DATABASE.md` §3.
+  /// The balance this wallet displays: income minus expense summed from `transaksi` at read
+  /// time, which is the only place a balance is computed. It is not the `dompet.saldo` column,
+  /// which is written once at its default and read nowhere. See `DATABASE.md` §3 and §5.5.
+  ///
+  /// Negative is a real state. Clamping it would tell a user who is in debt that they are not.
   final int saldo;
 
   final int createdAt;

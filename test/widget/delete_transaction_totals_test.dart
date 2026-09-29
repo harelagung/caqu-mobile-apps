@@ -38,6 +38,13 @@ void main() {
 
     await tester.enterText(find.byType(TextFormField).at(0), '500000');
     await tester.enterText(find.byType(TextFormField).at(1), 'Bonus');
+    // Income has no category row, so the wallet is the only thing left to fill in. Left
+    // unchosen it would block the save, and the row is where the user sees that.
+    expect(find.text('Kategori'), findsNothing);
+    await tester.tap(find.text('Pilih dompet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dompet Utama'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Simpan'));
     await tester.tap(find.text('Simpan'));
     await pumpUntil(tester, () => find.text('Tambah Transaksi').evaluate().isEmpty);
