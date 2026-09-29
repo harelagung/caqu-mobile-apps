@@ -12,6 +12,11 @@ final NumberFormat _grouped = NumberFormat('#,###', 'id_ID');
 /// `Rp45.000`. The grouping is the locale-sensitive part and still comes from `intl`.
 String formatRupiah(int amount) => 'Rp ${_grouped.format(amount)}';
 
+/// The same grouping without the currency symbol, for a field the user is still typing into:
+/// `formatRupiahDigits(45000)` gives `45.000`. Shares [_grouped] with [formatRupiah] so the
+/// field and the rows that list the same number cannot disagree about the separator.
+String formatRupiahDigits(int amount) => _grouped.format(amount);
+
 /// The form a transaction row shows, where direction is stated by the sign rather than by
 /// colour alone. `amount` stays positive; `isIncome` decides the prefix.
 String formatRupiahSigned(int amount, {required bool isIncome}) {

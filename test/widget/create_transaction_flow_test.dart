@@ -59,6 +59,9 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(0), '45000');
     await tester.enterText(find.byType(TextFormField).at(1), 'Kopi susu');
 
+    // Grouped as it is typed, not only on the row it becomes.
+    expect(find.text('45.000'), findsOneWidget);
+
     // The date is left alone. It must already read today, or "leave it as today" is not a claim.
     expect(find.text(formatTanggalPendek(DateTime.now())), findsOneWidget);
 

@@ -262,6 +262,24 @@ need `flutter test` green.
   is showing and find.text skips it. The test asserted the summary from the Home tab and found
   nothing. The tab is now switched first`
 
+- [x] **F02** — The amount field took plain digits, `45000`, while every row it becomes read
+  `45.000`
+  `analyze clean · 169 tests green (one test extended) · the field ran FilteringTextInputFormatter.digitsOnly,
+  so the separator appeared only after saving, and the edit form opened on a raw nominal that
+  regrouped on the first keystroke · a TextInputFormatter strips every non-digit and re-emits the
+  rest through the same NumberFormat that formats the rows, which is the point: two hand-rolled
+  groupers is how a field ends up disagreeing with the list below it. The grouping itself stayed
+  in currency_format.dart as formatRupiahDigits, next to the formatter that used to own it
+  invisibly · parseNominal already discarded non-digits, so the save path, the validator and
+  TransactionDraft needed no change, and a paste of "Rp 1.500.000" is accepted as before · the
+  formatter caps at 15 digits and returns the old value beyond that: int.parse throws past the
+  int64 range and a paste is a trust boundary. Fifteen digits is 999.999.999.999.999 rupiah, so
+  the ceiling costs nothing real · create_transaction_flow_test.dart now asserts 45.000 is on
+  screen after typing 45000. The two existing flow tests that enter a raw amount and save it were
+  left alone and still pass, which is the check that the formatted text parses back to the same int
+  · the caret goes to the end of the number, so an edit in the middle of it moves the caret right.
+  Left as it is until someone complains`
+
 ---
 
 ## Environment

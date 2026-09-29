@@ -1,4 +1,6 @@
+import 'package:caqu/core/utils/currency_format.dart';
 import 'package:caqu/core/utils/date_format.dart';
+import 'package:caqu/core/utils/thousand_separator_formatter.dart';
 import 'package:caqu/design/app_colors.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
@@ -9,7 +11,6 @@ import 'package:caqu/features/transaction/domain/transaction.dart';
 import 'package:caqu/features/transaction/domain/transaction_draft.dart';
 import 'package:caqu/features/transaction/presentation/transaction_providers.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Mode C, and the only place money is entered. A [transaction] argument means edit: every field
@@ -53,7 +54,9 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     _tanggal = existing == null
         ? dayStart(DateTime.now())
         : dayStart(DateTime.fromMillisecondsSinceEpoch(existing.tanggal));
-    _amount = TextEditingController(text: existing?.nominal.toString() ?? '');
+    _amount = TextEditingController(
+      text: existing == null ? '' : formatRupiahDigits(existing.nominal),
+    );
     _judul = TextEditingController(text: existing?.judul ?? '');
     _catatan = TextEditingController(text: existing?.catatan ?? '');
     _amountFocus = FocusNode();
@@ -129,7 +132,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           autofocus: !_isEditing,
           textAlign: TextAlign.center,
           keyboardType: const TextInputType.numberWithOptions(decimal: false),
-          inputFormatters: [_digitsOnly],
+          inputFormatters: [thousandSeparatorFormatter],
           style: AppTextStyles.amountLarge.copyWith(
             color: _tipe.isIncome ? AppColors.incomePositive : AppColors.expenseNegative,
           ),
@@ -338,8 +341,6 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
 }
 
 const _noCategorySentinel = -1;
-
-final _digitsOnly = FilteringTextInputFormatter.digitsOnly;
 
 /// Material's date picker defaults to its own colours, which are neither token. This keeps the
 /// picker on the dark sheet instead of dropping a light M3 surface into a Mode C screen.
