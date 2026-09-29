@@ -25,6 +25,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Scoped to the pushed route on purpose. The shell stays in the tree underneath it, so an
+  /// unscoped search would still pass if the button rendered in the wrong place.
+  Finder backButton() => find.descendant(
+    of: find.byType(SubRouteScaffold),
+    matching: find.bySemanticsLabel('Kembali'),
+  );
+
   AppBottomNavBar subRouteBar(WidgetTester tester) => tester.widget<AppBottomNavBar>(
     find.descendant(
       of: find.byType(SubRouteScaffold),
@@ -116,6 +123,52 @@ void main() {
       tester.widgetList<AppBottomNavBar>(find.byType(AppBottomNavBar)).single.activeIndex,
       1,
     );
+
+    semantics.dispose();
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
+  testWidgets('Both pushed routes put the back button left of a centred title', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pumpCaquApp(tester);
+
+    for (final tile in ['Dompet', 'Laporan']) {
+      await openFromHome(tester, tile);
+
+      final back = backButton();
+      expect(
+        back,
+        findsOneWidget,
+        reason: '$tile was pushed, so it has something to go back to',
+      );
+
+      // `.first` is the header: the sheet body repeats the same word as a section heading, and the
+      // header is the earlier of the two in the tree.
+      final title = tester.getCenter(find.text(tile).first);
+      final backCentre = tester.getCenter(back);
+      final barWidth = tester.getSize(find.byType(SubRouteScaffold)).width;
+
+      expect(
+        backCentre.dx,
+        lessThan(title.dx),
+        reason: 'the button sits in the top-left corner',
+      );
+      expect(
+        title.dx,
+        closeTo(barWidth / 2, 1),
+        reason: 'the title is centred, not pushed aside',
+      );
+
+      // A button that only looks right is a dead control if it cannot go back. `maybePop` returns
+      // to Home, which is the same place the nav bar's Home slot would.
+      await tester.tap(back);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SubRouteScaffold), findsNothing);
+      expect(find.byType(AppShell), findsOneWidget);
+      expect(shellBar(tester).activeIndex, 0);
+    }
 
     semantics.dispose();
   }, timeout: const Timeout(Duration(seconds: 90)));

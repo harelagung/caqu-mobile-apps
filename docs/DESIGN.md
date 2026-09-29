@@ -283,6 +283,8 @@ in a 40 dp tile.
 | `SettingsMenuTile` | `lib/widgets/settings_menu_tile.dart` | Icon, label, optional chevron, optional leading dot. 56 dp. Takes an optional `trailing` widget for a row that owns a control instead of navigating; it wins over the chevron, which on a switch row would promise a destination the row does not have. |
 | `AppBottomNavBar` | `lib/widgets/app_bottom_nav_bar.dart` | Three icon slots plus the home indicator. Takes the active index and an `onTap`. Takes explicit active/inactive colours as parameters — the bar is used on both canvases. |
 | `SubRouteScaffold` | `lib/widgets/sub_route_scaffold.dart` | The bar and the home indicator for a screen pushed above `AppShell`. Holds `activeIndex: 0`, because a pushed screen is not a tab, and pops back to the shell on a tab tap so the shell keeps owning the tab state. |
+| `SheetScreen` | `lib/widgets/sheet_screen.dart` | The peach header plus the dark sheet body every Mode B screen is built from. A screen passes either a `title` or a custom `header` with its `headerHeight`, and an optional `leading`. A `leading` centres the title, because a back arrow on the left would otherwise push a left-aligned title off centre. A tab passes no `leading` and keeps the title against the left edge next to its actions: there is no previous screen to return to, so a back arrow there would be a control that cannot do anything. |
+| `SheetBackButton` | `lib/widgets/sheet_back_button.dart` | The header back affordance for a pushed `SheetScreen`. `arrow_back` in `textOnPeachPrimary` at the default 48 dp `IconButton` size, `maybePop` back to the shell, labelled `Kembali`. One widget rather than an `IconButton` written twice, because the glyph, the colour and the announced label have to agree between Dompet and Laporan. Modals use `Icons.close` instead — see §5.6. |
 | `PeriodChip` | `lib/widgets/period_chip.dart` | Pill with a label and a caret, dropped into a `peachBackground` fill by the caller. Riwayat only, as a dropdown trigger. Home uses its own three-way `_PeriodSegments` instead — same filter, but the choice itself is on screen; see §5.3. |
 | `FilterSheet` | `lib/features/transaction/presentation/filter_sheet.dart` | Category, type, and period. Returns a value; holds no state of its own beyond the open/close animation. |
 | `SortSheet` | `lib/widgets/sort_sheet.dart` | Four options, single select. |
@@ -453,7 +455,7 @@ look cramped. Found by T26 on the 393 dp test viewport.
 ### 5.7 Dompet (Mode B)
 
 ```
-[peach header: "Dompet"]
+[peach header: back icon at the left, "Dompet" centred]
 [darkSheet]
   balance block: label "Saldo" at caption, value at amountLarge
   WalletRow, one seeded
@@ -463,7 +465,7 @@ look cramped. Found by T26 on the 393 dp test viewport.
 ### 5.8 Laporan (Mode B)
 
 ```
-[peach header: "Laporan"]
+[peach header: back icon at the left, "Laporan" centred]
 [darkSheet]
   period label
   "Total Pengeluaran" + amountLarge

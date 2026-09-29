@@ -6,6 +6,7 @@ import 'package:caqu/features/wallet/domain/wallet.dart';
 import 'package:caqu/features/wallet/presentation/wallet_providers.dart';
 import 'package:caqu/widgets/empty_state.dart';
 import 'package:caqu/widgets/error_state.dart';
+import 'package:caqu/widgets/sheet_back_button.dart';
 import 'package:caqu/widgets/sheet_screen.dart';
 import 'package:caqu/widgets/sub_route_scaffold.dart';
 import 'package:flutter/material.dart';
@@ -23,6 +24,7 @@ class DompetScreen extends ConsumerWidget {
     return SubRouteScaffold(
       child: SheetScreen(
         title: 'Dompet',
+        leading: const SheetBackButton(),
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
             AppSizes.screenPadding,

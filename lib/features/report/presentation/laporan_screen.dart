@@ -9,6 +9,7 @@ import 'package:caqu/features/transaction/domain/transaction_filter.dart';
 import 'package:caqu/features/transaction/presentation/transaction_providers.dart';
 import 'package:caqu/widgets/empty_state.dart';
 import 'package:caqu/widgets/error_state.dart';
+import 'package:caqu/widgets/sheet_back_button.dart';
 import 'package:caqu/widgets/sheet_screen.dart';
 import 'package:caqu/widgets/sub_route_scaffold.dart';
 import 'package:flutter/material.dart';
@@ -25,6 +26,7 @@ class LaporanScreen extends ConsumerWidget {
     return SubRouteScaffold(
       child: SheetScreen(
         title: 'Laporan',
+        leading: const SheetBackButton(),
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
             AppSizes.screenPadding,

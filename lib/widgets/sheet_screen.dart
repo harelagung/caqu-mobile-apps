@@ -12,6 +12,12 @@ import 'package:caqu/widgets/dark_sheet.dart';
 /// height is a parameter rather than measured because the seam between the two canvases is
 /// positioned from it, and a screen that straddles that seam needs to know where it is.
 ///
+/// [leading] is for a screen that was pushed onto the stack, where there is something to go back
+/// to. It centres the title, because a back button on the left would otherwise push a left-aligned
+/// title off centre. A tab passes no [leading] and keeps the title against the left edge next to
+/// its actions, which is right for a tab: there is no previous screen to return to, so a back
+/// arrow there would be a control that cannot do anything.
+///
 /// The top inset is padding rather than a [SafeArea] so the peach reaches the status bar, and
 /// [SystemUiOverlayStyle.dark] keeps the status bar icons readable on it. Do not swap either
 /// one back: the strip above them is not painted by this screen.
@@ -20,6 +26,7 @@ class SheetScreen extends StatelessWidget {
     this.title = '',
     required this.child,
     this.actions = const [],
+    this.leading,
     this.header,
     this.headerHeight,
     super.key,
@@ -35,6 +42,7 @@ class SheetScreen extends StatelessWidget {
   final String title;
   final Widget child;
   final List<Widget> actions;
+  final Widget? leading;
   final Widget? header;
   final double? headerHeight;
 
@@ -62,18 +70,35 @@ class SheetScreen extends StatelessWidget {
 
   Widget _titleBar() => Padding(
     padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            style: AppTextStyles.displayHeading.copyWith(
-              color: AppColors.textOnPeachPrimary,
-            ),
-          ),
-        ),
-        ...actions,
-      ],
-    ),
+    child: leading == null ? _leftAlignedTitleBar() : _centredTitleBar(),
+  );
+
+  Widget _leftAlignedTitleBar() => Row(
+    children: [
+      Expanded(child: _title()),
+      ...actions,
+    ],
+  );
+
+  /// The title first and the row second, so the row is frontmost in the hit test. A title painted
+  /// on top would sit over the button and take the tap meant for it.
+  ///
+  /// `Positioned.fill` rather than a bare child: a `Stack` child without it is loosely
+  /// constrained, so a title wider than the screen would overflow instead of ellipsizing.
+  Widget _centredTitleBar() => Stack(
+    children: [
+      Positioned.fill(child: Center(child: _title())),
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [leading!, ...actions],
+      ),
+    ],
+  );
+
+  Widget _title() => Text(
+    title,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: AppTextStyles.displayHeading.copyWith(color: AppColors.textOnPeachPrimary),
   );
 }
