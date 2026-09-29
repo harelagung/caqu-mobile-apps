@@ -436,6 +436,8 @@ Read-only. Edit and Delete are the only actions.
 [light surface]
   app bar: "Tambah Transaksi" / "Edit Transaksi", close
   amount field, amountLarge, numeric keyboard, centred
+  amount caption: "Pengeluaran" / "Pemasukan", 8 dp below the field,
+    in the direction's colour
   type segmented control, disabled when editing
   title field
   category picker row → bottom sheet
@@ -446,11 +448,33 @@ Read-only. Edit and Delete are the only actions.
 
 Amount is the largest thing on the screen because it is the field users look for.
 
+The caption under the amount repeats the direction the segmented control already shows, in the same
+colour, so a glance anywhere on the upper screen reads the same answer. It sits 8 dp below the
+field, not flush against it: at 0 dp it was read as part of the field's contents rather than as a
+label for the choice below. The 8 dp is `AppSpacing.sm`, the same gap the type control leaves, and
+it is a `SizedBox` in the column rather than field padding, because padding would have moved the
+amount itself.
+
 The type control is two equal halves, not two segments sized to their labels. "Pengeluaran" and
 "Pemasukan" need 381 dp at their natural size and the row has 353 dp on the narrowest phone this
 ships on, so the split follows the available width instead of the words. The label is `bodySmall`
 (12 sp) and may ellipsize; 14 sp does not fit twice across 353 dp at any padding that does not
 look cramped. Found by T26 on the 393 dp test viewport.
+
+Each half carries a 16 dp direction arrow — up for Pengeluaran, down for Pemasukan — in that
+direction's own colour, so the two halves differ before either is tapped. It is the same arrow and
+the same pairing as the Home tiles (§5.2), which is the point: the form asks the same question the
+tiles answer, and a second icon vocabulary would make the user re-learn it. The arrow is a UI
+graphic rather than text, so it only needs 3:1, and both pairings are above 5.4:1 regardless.
+
+The arrow's colour is per canvas like the amount field's. Unselected on the dark sheet it is
+`expenseNegative` / `incomePositive`; on the peach fill it is `expenseOnPeach` / `incomeOnPeach`,
+because `expenseNegative` on peach is 1.54:1 and would vanish. Disabled, when the form is editing
+a stored row, both arrow and label fall to `navInactiveOnDark` — the control is not merely
+non-interactive there, the state is a recorded fact.
+
+The label is centred inside its half, next to its arrow. The half is wider than its content, and
+left-aligning a label in a fixed-width segment reads as a misaligned pair rather than two choices.
 
 ### 5.7 Dompet (Mode B)
 

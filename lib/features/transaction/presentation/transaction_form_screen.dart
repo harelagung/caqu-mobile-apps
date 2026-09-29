@@ -150,6 +150,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
               ? 'Nominal harus lebih dari 0'
               : null,
         ),
+        const SizedBox(height: AppSpacing.sm),
         Text(
           _tipe.isIncome ? 'Pemasukan' : 'Pengeluaran',
           style: AppTextStyles.caption.copyWith(
@@ -170,7 +171,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           if (type == TransactionType.income) const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: _TypeSegment(
-              label: type.isIncome ? 'Pemasukan' : 'Pengeluaran',
+              type: type,
               selected: _tipe == type,
               // Changing the direction of a stored row is a different operation from editing it.
               enabled: !_isEditing,
@@ -360,24 +361,30 @@ abstract final class AppThemeOverrides {
 
 class _TypeSegment extends StatelessWidget {
   const _TypeSegment({
-    required this.label,
+    required this.type,
     required this.selected,
     required this.enabled,
     required this.onTap,
   });
 
-  final String label;
+  final TransactionType type;
   final bool selected;
   final bool enabled;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final isIncome = type.isIncome;
     final foreground = !enabled
         ? AppColors.navInactiveOnDark
         : selected
         ? AppColors.textOnPeachPrimary
         : AppColors.textOnDarkSecondary;
+    final accent = !enabled
+        ? AppColors.navInactiveOnDark
+        : selected
+        ? (isIncome ? AppColors.incomeOnPeach : AppColors.expenseOnPeach)
+        : (isIncome ? AppColors.incomePositive : AppColors.expenseNegative);
     return Semantics(
       button: true,
       selected: selected,
@@ -386,6 +393,7 @@ class _TypeSegment extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.pill),
         onTap: enabled ? onTap : null,
         child: Container(
+          alignment: Alignment.center,
           constraints: const BoxConstraints(minHeight: AppSizes.minTouchTarget),
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,
@@ -398,11 +406,24 @@ class _TypeSegment extends StatelessWidget {
               color: selected ? AppColors.peachBackground : AppColors.hairline,
             ),
           ),
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.bodySmall.copyWith(color: foreground),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                isIncome ? Icons.arrow_downward : Icons.arrow_upward,
+                size: 16,
+                color: accent,
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Flexible(
+                child: Text(
+                  isIncome ? 'Pemasukan' : 'Pengeluaran',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.bodySmall.copyWith(color: foreground),
+                ),
+              ),
+            ],
           ),
         ),
       ),

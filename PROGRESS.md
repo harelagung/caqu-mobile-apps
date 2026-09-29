@@ -282,6 +282,41 @@ need `flutter test` green.
 
 ---
 
+- [x] **F03** — The type control's labels were not centred, and nothing but the peach fill
+  separated Pengeluaran from Pemasukan
+  `analyze clean · 169 tests green (no test added) · each half now carries a 16 dp direction arrow
+  — up for expense, down for income — in that direction's own colour, and the label is centred
+  beside it. The arrow and the icon/colour pairing are the ones the Home tiles already use, on
+  purpose: the form asks the same question the tiles answer, and a second icon vocabulary would
+  make the user re-learn it · the colour is per canvas, as the amount field's already was:
+  expenseNegative/incomePositive unselected on the dark sheet, expenseOnPeach/incomeOnPeach on the
+  peach fill, because expenseNegative on peach is 1.54:1 and would have disappeared. Disabled
+  (editing a stored row) both arrow and label fall to navInactiveOnDark · _TypeSegment takes the
+  TransactionType instead of a pre-built label string, so the label, the icon and the colour all
+  come off the one value and cannot drift apart · 16 + 4 + ~78 dp of label inside a 172 dp half at
+  the 393 dp test viewport, which the existing form-flow test already renders, so a RenderFlex
+  overflow would have failed the suite. No test added: the two-segment radio behaviour is already
+  asserted in create_transaction_flow_test, the arrow and the centring are visual, and counting
+  Icons.arrow_upward would be counting the Home tiles too, since they are in the same tree · the
+  fallback font measures a glyph a full em wide, so a width assertion in flutter test would be a
+  claim about the test font rather than about the layout`
+
+---
+
+- [x] **F04** — The amount caption sat flush against the field, reading as part of it
+  `analyze clean · 169 tests green (no test added) · the column in _amountField held the field and
+  its caption with no gap at all, so "Pengeluaran" looked like another line inside the field rather
+  than a label for the choice below it · one SizedBox of AppSpacing.sm between them, the same gap
+  the type control leaves, and it is in the column rather than in the field's padding because
+  padding would have moved the amount itself, which is the one thing on this screen that must not
+  shift · the caption is redundant with the segmented control on purpose and stays: it repeats the
+  direction in the direction's colour, so a glance at the upper screen reads the same answer
+  either way. Removing it is a separate decision, not a cleanup · no test, because the change is a
+  gap and _amountField has no fixed height for one to break. The form is a ListView and
+  create_transaction_flow_test already scrolls to Simpan, so 8 dp of push-down cannot overflow`
+
+---
+
 ## Environment
 
 | | |
