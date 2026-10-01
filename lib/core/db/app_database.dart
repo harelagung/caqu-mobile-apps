@@ -48,7 +48,10 @@ const _indexTanggal =
     'CREATE INDEX idx_transaksi_tanggal  ON $_transaksiTable(tanggal DESC)';
 const _indexKategori =
     'CREATE INDEX idx_transaksi_kategori ON $_transaksiTable(kategori_id)';
-const _indexDompet = 'CREATE INDEX idx_transaksi_dompet   ON $_transaksiTable(dompet_id)';
+// IF NOT EXISTS because the version bump and the index did not land in the same build. A v1
+// database from that window already has this index, and a plain CREATE aborts the whole open.
+const _indexDompet =
+    'CREATE INDEX IF NOT EXISTS idx_transaksi_dompet   ON $_transaksiTable(dompet_id)';
 const _indexTipe = 'CREATE INDEX idx_transaksi_tipe     ON $_transaksiTable(tipe)';
 
 const createIndexes = [_indexTanggal, _indexKategori, _indexDompet, _indexTipe];

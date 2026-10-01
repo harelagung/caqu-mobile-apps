@@ -510,11 +510,22 @@ this is the case it was written for.
 onUpgrade: (db, oldVersion, newVersion) async {
   switch (oldVersion) {
     case 1:
-      await db.execute('CREATE INDEX idx_transaksi_dompet ON transaksi(dompet_id)');
+      await db.execute(
+        'CREATE INDEX IF NOT EXISTS idx_transaksi_dompet ON transaksi(dompet_id)',
+      );
       break;
   }
 }
 ```
+
+**The index creation is `IF NOT EXISTS`, and that is not a stylistic choice.** The index and the
+version bump did not ship in the same build. An install that ran the build where `createIndexes`
+already listed `idx_transaksi_dompet` while `schemaVersion` was still 1 holds a database with
+`PRAGMA user_version = 1` and all four indexes already present. A plain `CREATE INDEX` on that
+database raises `index idx_transaksi_dompet already exists`, `openDatabase` fails, and the app
+cannot start — which is what happened, on a real device, before the `IF NOT EXISTS`. `IF NOT EXISTS`
+is idempotent, so the migration is safe for both the database that has the index and the one that
+does not, and it costs nothing on a clean upgrade.
 
 **Version 2 is one index and nothing else.** `idx_transaksi_dompet` is additive: it adds no
 column, moves no row, and cannot lose data, so it needs no user consent. `dompet_id` went from

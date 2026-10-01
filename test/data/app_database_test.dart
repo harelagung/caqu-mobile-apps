@@ -348,6 +348,50 @@ void main() {
         reason: 'an additive index must not cost a row',
       );
     });
+
+    test('a version 1 database that already has the index still opens', () async {
+      final dir = await Directory.systemTemp.createTemp('caqu_migrate_test');
+      final path = '${dir.path}/v1_preindexed.db';
+      addTearDown(() async {
+        await dir.delete(recursive: true);
+      });
+
+      // The state a released build left on real devices: the index shipped inside `createIndexes`
+      // while the schema version was still 1, so the index landed and the bump did not. A plain
+      // CREATE aborts the whole open, and the root then sits on its splash forever.
+      final legacy = await databaseFactoryFfi.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: 1,
+          onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+          onCreate: (db, version) async {
+            await db.execute(createKategoriTable);
+            await db.execute(createDompetTable);
+            await db.execute(createTransaksiTable);
+            for (final statement in createIndexes) {
+              await db.execute(statement);
+            }
+          },
+        ),
+      );
+      await legacy.close();
+
+      final migrated = AppDatabase(
+        databaseFactoryOverride: databaseFactoryFfi,
+        pathOverride: path,
+      );
+      addTearDown(migrated.close);
+
+      await expectLater(migrated.database, completes);
+      final indexes = await (await migrated.database).rawQuery(
+        'PRAGMA index_list(transaksi)',
+      );
+      expect(
+        indexes.where((r) => r['name'] == 'idx_transaksi_dompet'),
+        hasLength(1),
+        reason: 'the upgrade must not leave a duplicate behind',
+      );
+    });
   });
 
   group('reopening', () {

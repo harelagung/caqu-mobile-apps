@@ -334,6 +334,18 @@ no longer exists. As a pushed route the tree under it does not swap when the PIN
 itself once `pinConfiguredProvider` has been refreshed. The gate is two branches now, and the
 "configured" one is the only one that ever shows a lock.
 
+### 5.2.1 Root gate
+
+`CaquApp`'s `home:` is a switch on `(databaseReady, pinConfigured)`, and it has three outcomes, not
+two. `_Splash` is the loading branch; a failure in either provider renders `ErrorState` with
+"Coba lagi", which invalidates both. A failed `openDatabase` used to be invisible: `databaseReadyProvider`
+retried on the default unlimited schedule and `AsyncError` fell into the same branch as
+`AsyncLoading`, so a database that would never open left the app on the splash with nothing in the
+log. `DATABASE.md` §7 has the incident that made it obvious.
+
+This is why the splash carries no message and no action: a screen with neither is only correct for a
+wait that always ends, and the gate's wait does not always end.
+
 ### 5.3 Home (Mode A)
 
 ```

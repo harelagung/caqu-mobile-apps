@@ -5,6 +5,7 @@ import 'package:caqu/features/auth/presentation/auth_providers.dart';
 import 'package:caqu/features/auth/presentation/lock_screen.dart';
 import 'package:caqu/design/app_theme.dart';
 import 'package:caqu/widgets/app_shell.dart';
+import 'package:caqu/widgets/error_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -51,6 +52,14 @@ class _CaquAppState extends ConsumerState<CaquApp> with WidgetsBindingObserver {
       home: switch ((databaseReady, pinConfigured)) {
         (AsyncData(), AsyncData(value: true)) => _ShellWithLock(locked: locked),
         (AsyncData(), AsyncData()) => const AppShell(),
+        // Both failures land here. Without this the splash is the only branch left and a database
+        // that will not open looks identical to one that is still opening.
+        (AsyncError(), _) || (_, AsyncError()) => _StartupError(
+          onRetry: () {
+            ref.invalidate(pinConfiguredProvider);
+            ref.invalidate(databaseReadyProvider);
+          },
+        ),
         _ => const _Splash(),
       },
     );
@@ -71,6 +80,22 @@ class _ShellWithLock extends StatelessWidget {
         const AppShell(),
         if (locked) const Positioned.fill(child: LockScreen()),
       ],
+    );
+  }
+}
+
+/// The one screen that can mean the app will not start. The splash cannot carry it: it has no
+/// message and no action, and both of those are the whole point.
+class _StartupError extends StatelessWidget {
+  const _StartupError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: AppColors.darkSheet,
+      child: ErrorState(message: 'Penyimpanan tidak bisa dibuka.', onRetry: onRetry),
     );
   }
 }

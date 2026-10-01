@@ -8,7 +8,9 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
 });
 
 /// Gates the root on the schema being created and seeded, so the first screen a user sees is not
-/// waiting on `openDatabase`.
-final databaseReadyProvider = FutureProvider<void>((ref) async {
-  await ref.watch(appDatabaseProvider).database;
-});
+/// waiting on `openDatabase`. No retry: a database that will not open will not open on a second
+/// attempt, and the infinite default would leave the root on its splash with nothing to read.
+final databaseReadyProvider = FutureProvider<void>(
+  (ref) async => ref.watch(appDatabaseProvider).database,
+  retry: (count, error) => null,
+);
