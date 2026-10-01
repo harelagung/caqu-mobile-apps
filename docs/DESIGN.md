@@ -346,6 +346,29 @@ log. `DATABASE.md` §7 has the incident that made it obvious.
 This is why the splash carries no message and no action: a screen with neither is only correct for a
 wait that always ends, and the gate's wait does not always end.
 
+### 5.2.2 Native launch screen
+
+The Android launch screen that runs before Flutter draws anything is `darkSheet` too, so the handoff
+has no flash. On API 31+ that is `android:windowSplashScreenBackground` in `LaunchTheme`; below 31 it
+is `@drawable/launch_background`, the same colour in a layer-list. `NormalTheme` carries the same
+colour because `?android:colorBackground` is white under `Theme.Light` and shows through the gap
+between the splash being torn down and Flutter's first frame.
+
+Two of those are load-bearing in ways that look redundant. Both `drawable/` and `drawable-v21/` set
+the colour, because `minSdk 24` means the v21 copy always wins. And `values-night/styles.xml`
+repeats the splash attributes instead of there being a `values-v31/`: night mode outranks a version
+qualifier, so a v31-only override would lose on an API 31+ device in dark mode and silently drop
+back to `windowBackground`.
+
+The Dart token cannot be read from native XML, so `#161616` is duplicated in `res/values/colors.xml`
+as `splash_background`, the same way `peachBackground` is already duplicated as
+`ic_launcher_background`. Change one and you owe the other.
+
+The native splash shows the launcher icon, which is peach with the wordmark glyph; `_Splash` shows
+the `Caqu` wordmark as text. Android 12+ requires an icon on the splash, so the swap from icon to
+text at handoff cannot be removed in XML — if it ever reads as a defect, it is `_Splash` that needs
+to change, not the themes.
+
 ### 5.3 Home (Mode A)
 
 ```
