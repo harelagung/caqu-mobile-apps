@@ -5,7 +5,7 @@ import 'seed_data.dart';
 
 /// Schema version. Bump when `DATABASE.md` gains a version, and add the matching `case` to
 /// `_migrate` at the same time.
-const schemaVersion = 3;
+const schemaVersion = 4;
 
 const _kategoriTable = 'kategori';
 const _dompetTable = 'dompet';
@@ -52,6 +52,20 @@ CREATE TABLE $_transaksiItemTable (
   transaksi_id INTEGER NOT NULL REFERENCES $_transaksiTable(id) ON DELETE CASCADE,
   nama         TEXT    NOT NULL,
   qty          INTEGER NOT NULL CHECK (qty > 0),
+  harga        INTEGER NOT NULL CHECK (harga > 0),
+  is_fee       INTEGER NOT NULL DEFAULT 0
+)''';
+
+// The version 3 shape, without `is_fee`: `case 2` must rebuild the table as it was then,
+// because `case 3` adds the column next. Creating the v4 shape here would make that ALTER
+// fail with a duplicate column.
+const _createTransaksiItemTableV3 =
+    '''
+CREATE TABLE $_transaksiItemTable (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  transaksi_id INTEGER NOT NULL REFERENCES $_transaksiTable(id) ON DELETE CASCADE,
+  nama         TEXT    NOT NULL,
+  qty          INTEGER NOT NULL CHECK (qty > 0),
   harga        INTEGER NOT NULL CHECK (harga > 0)
 )''';
 
@@ -66,6 +80,9 @@ const _indexDompet =
 const _indexTipe = 'CREATE INDEX idx_transaksi_tipe     ON $_transaksiTable(tipe)';
 const _indexItem =
     'CREATE INDEX idx_item_transaksi ON $_transaksiItemTable(transaksi_id)';
+
+const _addItemIsFee =
+    'ALTER TABLE $_transaksiItemTable ADD COLUMN is_fee INTEGER NOT NULL DEFAULT 0';
 
 const createIndexes = [_indexTanggal, _indexKategori, _indexDompet, _indexTipe];
 
@@ -144,8 +161,12 @@ class AppDatabase {
         continue v2;
       v2:
       case 2:
-        await db.execute(createTransaksiItemTable);
+        await db.execute(_createTransaksiItemTableV3);
         await db.execute(_indexItem);
+        continue v3;
+      v3:
+      case 3:
+        await db.execute(_addItemIsFee);
         break;
     }
   }

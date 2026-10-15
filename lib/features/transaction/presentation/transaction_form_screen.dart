@@ -56,8 +56,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   /// itself; empty means no scan has seeded this form yet.
   List<TransactionItem> _scanItems = const [];
 
-  /// The scan's own adjustment beside the rows: `total` includes them, the rows do not.
-  int? _scanTax;
+  /// The scan's own adjustment beside the rows: `total` includes it, the rows do not.
   int? _scanDiscount;
 
   /// Both rules are checked on submit rather than on change, so the form does not shout at
@@ -342,10 +341,16 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     }
     // Like every other field the scan fills: only when the form holds nothing yet, so a
     // second scan never discards the user's row edits.
-    if (_scanItems.isEmpty && receipt.items.isNotEmpty) {
-      _scanItems = receipt.items;
-      _scanTax = receipt.tax;
-      _scanDiscount = receipt.discount;
+    if (_scanItems.isEmpty) {
+      final rows = [
+        ...receipt.items,
+        if (receipt.tax != null)
+          TransactionItem(nama: 'Pajak', qty: 1, harga: receipt.tax!, isFee: true),
+      ];
+      if (rows.isNotEmpty) {
+        _scanItems = rows;
+        _scanDiscount = receipt.discount;
+      }
     }
     final partial =
         receipt.merchant == null ||
@@ -392,16 +397,13 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
 
   /// The items page returns the validated rows, or null when the user left without
   /// saving. A zero sum never touches the amount: it would blank a nominal the scan
-  /// read correctly. The scan's tax and discount ride along, so editing rows keeps the
-  /// amount paid rather than dropping the non-item part of the receipt.
+  /// read correctly. The scan's discount rides along, so editing rows keeps the amount
+  /// paid rather than dropping the non-item part of the receipt.
   Future<void> _openItemsPage() async {
     final saved = await Navigator.of(context).push<List<TransactionItem>>(
       MaterialPageRoute(
-        builder: (_) => TransactionItemsPage.edit(
-          initialItems: _scanItems,
-          tax: _scanTax,
-          discount: _scanDiscount,
-        ),
+        builder: (_) =>
+            TransactionItemsPage.edit(initialItems: _scanItems, discount: _scanDiscount),
       ),
     );
     if (saved == null || !mounted) return;
@@ -409,7 +411,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
       _scanItems = saved;
       final sum = TransactionItem.sum(saved);
       if (sum > 0) {
-        final paid = sum + (_scanTax ?? 0) - (_scanDiscount ?? 0);
+        final paid = sum - (_scanDiscount ?? 0);
         if (paid > 0) _amount.text = formatRupiahDigits(paid);
       }
     });

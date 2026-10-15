@@ -298,7 +298,7 @@ void main() {
       expect(find.text('Indomaret'), findsNothing);
     }, timeout: const Timeout(Duration(seconds: 90)));
 
-    testWidgets('keeps the paid total when the receipt has tax', (tester) async {
+    testWidgets('shows a scanned tax as a fee row without a quantity', (tester) async {
       final fakeRepo = FakeReceiptScanRepository(
         receipt: const ScannedReceipt(
           merchant: 'Kopi Nako',
@@ -325,13 +325,12 @@ void main() {
       await dismissMessage(tester);
 
       expect(find.text(formatRupiahDigits(13200)), findsOneWidget);
-      await openItemsPage(tester, '2 baris • Rp 12.000');
+      await openItemsPage(tester, '3 baris • Rp 13.200');
 
-      expect(find.text('Jumlah rincian Rp 12.000'), findsOneWidget);
-      expect(find.text('Pajak'), findsOneWidget);
-      expect(find.text('Rp 1.200'), findsOneWidget);
-      expect(find.text('Total'), findsOneWidget);
-      expect(find.text('Rp 13.200'), findsOneWidget);
+      expect(find.text('Jumlah rincian Rp 13.200'), findsOneWidget);
+      expect(find.widgetWithText(TextFormField, 'Pajak'), findsOneWidget);
+      expect(find.text('Jumlah'), findsNWidgets(2));
+      expect(find.text('Total Rp 1.200'), findsOneWidget);
 
       await tester.tap(
         find.descendant(
@@ -343,6 +342,59 @@ void main() {
 
       final amountField = find.byWidgetPredicate(
         (widget) => widget is TextFormField && widget.controller?.text == '13.200',
+      );
+      expect(amountField, findsOneWidget);
+    }, timeout: const Timeout(Duration(seconds: 120)));
+
+    testWidgets('adds a new row and folds it into the total', (tester) async {
+      final fakeRepo = FakeReceiptScanRepository(
+        receipt: const ScannedReceipt(
+          merchant: 'Indomaret',
+          total: 12000,
+          categorySuggestion: 'Makanan',
+          items: [
+            TransactionItem(nama: 'Indomie', qty: 2, harga: 3500),
+            TransactionItem(nama: 'Teh', qty: 1, harga: 5000),
+          ],
+        ),
+      );
+      await pumpScanApp(
+        tester,
+        fakeRepo: fakeRepo,
+        fakePicker: FakeImagePicker(bytes: jpegBytes),
+        available: true,
+      );
+      await openExpenseForm(tester);
+
+      await acceptConsentAndPickGallery(tester);
+      await settleScanResult(tester);
+      await dismissMessage(tester);
+
+      await openItemsPage(tester, '2 baris • Rp 12.000');
+
+      await tester.ensureVisible(find.text('Tambah Lainnya'));
+      await tester.tap(find.text('Tambah Lainnya'));
+      await tester.pumpAndSettle();
+
+      final fields = find.byType(TextFormField);
+      final count = fields.evaluate().length;
+      await tester.enterText(fields.at(count - 3), 'Biaya');
+      await tester.enterText(fields.at(count - 2), '1');
+      await tester.enterText(fields.at(count - 1), '3.000');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Jumlah rincian Rp 15.000'), findsOneWidget);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(TransactionItemsPage),
+          matching: find.text('Simpan'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final amountField = find.byWidgetPredicate(
+        (widget) => widget is TextFormField && widget.controller?.text == '15.000',
       );
       expect(amountField, findsOneWidget);
     }, timeout: const Timeout(Duration(seconds: 120)));

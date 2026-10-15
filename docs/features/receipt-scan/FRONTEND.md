@@ -88,11 +88,13 @@ outcome, never a crash.
 | `dompet` | **Never set.** `DESIGN.md` §5.6 says the wallet is never pre-filled |
 | `tipe` | Unchanged. The action only exists in expense mode |
 
-**Receipt breakdown.** `subtotal`, `tax`, and `discount` are never form fields. When the scan
-read them they travel with the rows into the items page, which lists `Pajak`/`Diskon` and a
-`Total` row (row sum plus tax minus discount), so a paid total above the row sum reads as tax
-rather than a miscount. `nominal` stays equal to the scan's `total`; saving the items page
-writes the row sum adjusted by the same tax and discount, so editing rows never drops the
+**Receipt breakdown.** A scanned `tax` becomes an editable fee row (`Pajak`) on the items page:
+a name and a price but no quantity, because the scan returns it as one lump sum. It is stored as a
+`transaksi_item` with `is_fee` set, so the form hides the quantity field and the detail screen
+drops the `×`. A scanned `discount` stays a read-only `Diskon` line under the sum, since an item
+price is always positive and cannot carry a deduction. `subtotal` is not used on the device. The
+page closes with a `Total` row (row sum minus discount), and `nominal` starts equal to the scan's
+`total`; saving the items page writes the row sum minus discount, so editing rows never drops the
 non-item part of the receipt.
 
 **Settings.** The device token and the consent flag live in `shared_preferences` under the keys

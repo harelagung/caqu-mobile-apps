@@ -447,6 +447,69 @@ void main() {
       );
       expect(await _count(db, 'transaksi_item'), 0);
     });
+
+    test('a version 3 database gains is_fee and keeps its items', () async {
+      final dir = await Directory.systemTemp.createTemp('caqu_migrate_test');
+      final path = '${dir.path}/v3.db';
+      addTearDown(() async {
+        await dir.delete(recursive: true);
+      });
+
+      // Written by hand at version 3: `transaksi_item` exists, but without `is_fee`.
+      final legacy = await databaseFactoryFfi.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: 3,
+          onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+          onCreate: (db, version) async {
+            await db.execute(createKategoriTable);
+            await db.execute(createDompetTable);
+            await db.execute(createTransaksiTable);
+            await db.execute('''
+CREATE TABLE transaksi_item (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  transaksi_id INTEGER NOT NULL REFERENCES transaksi(id) ON DELETE CASCADE,
+  nama         TEXT    NOT NULL,
+  qty          INTEGER NOT NULL CHECK (qty > 0),
+  harga        INTEGER NOT NULL CHECK (harga > 0)
+)''');
+            await db.execute(
+              'CREATE INDEX idx_item_transaksi ON transaksi_item(transaksi_id)',
+            );
+          },
+        ),
+      );
+      await legacy.insert('transaksi', {
+        'judul': 'row lama',
+        'nominal': 1000,
+        'tipe': 'expense',
+        'kategori_id': null,
+        'dompet_id': null,
+        'tanggal': 1,
+        'created_at': 1,
+      });
+      final transaksiId = (await legacy.query('transaksi')).first['id'] as int;
+      await legacy.insert('transaksi_item', {
+        'transaksi_id': transaksiId,
+        'nama': 'Indomie',
+        'qty': 2,
+        'harga': 3500,
+      });
+      await legacy.close();
+
+      final migrated = AppDatabase(
+        databaseFactoryOverride: databaseFactoryFfi,
+        pathOverride: path,
+      );
+      final db = await migrated.database;
+      addTearDown(migrated.close);
+
+      final info = await db.rawQuery('PRAGMA table_info(transaksi_item)');
+      expect(info.map((r) => r['name']), contains('is_fee'));
+      final rows = await db.query('transaksi_item');
+      expect(rows, hasLength(1), reason: 'an additive column must not cost a row');
+      expect(rows.first['is_fee'], 0, reason: 'an existing item is a good, not a fee');
+    });
   });
 
   group('reopening', () {

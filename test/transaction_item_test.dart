@@ -35,6 +35,19 @@ void main() {
     });
   });
 
+  group('TransactionItem.isFee', () {
+    test('defaults to false and survives toDb/fromDb', () {
+      const good = TransactionItem(nama: 'Indomie', qty: 2, harga: 3500);
+      const fee = TransactionItem(nama: 'Pajak', qty: 1, harga: 1200, isFee: true);
+
+      expect(good.isFee, isFalse);
+      expect(good.toDb(1)['is_fee'], 0);
+      expect(fee.toDb(1)['is_fee'], 1);
+      expect(TransactionItem.fromDb({...good.toDb(1), 'id': 1}).isFee, isFalse);
+      expect(TransactionItem.fromDb({...fee.toDb(1), 'id': 2}).isFee, isTrue);
+    });
+  });
+
   group('TransactionItem.sum', () {
     test('adds qty times harga, and zero for no rows', () {
       const items = [

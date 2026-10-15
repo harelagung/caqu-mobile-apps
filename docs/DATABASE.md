@@ -237,13 +237,17 @@ Indonesia has no DST, so this is belt-and-braces rather than a live bug here.
 The only genuinely optional text field. `judul` is `NOT NULL` because every transaction needs a
 label — a list row with no title is unreadable and untappable.
 
-### `transaksi_item`: `nama`, `qty`, `harga`
+### `transaksi_item`: `nama`, `qty`, `harga`, `is_fee`
 
 One row per line item the receipt scan read, as the user edited it before saving. `nama` is
 `NOT NULL` with no `UNIQUE`: two rows may share a name and a row is identified by its id.
 `qty` and `harga` are positive integers with schema-level `CHECK`s, the same trust boundary
 `nominal` has — `harga` is the per-unit rupiah, never a computed line total, so the stored
-values are independent facts rather than arithmetic that can disagree with itself.
+values are independent facts rather than arithmetic that can disagree with itself. `is_fee`
+marks a fee line the scan returned as one lump sum (its `Pajak`), which has no quantity to
+edit: it is always `qty` 1, the form hides the quantity field, and the detail screen drops the
+`×`. A fee is otherwise an item like any other — same columns, same trust boundary — so the row
+sum still equals `nominal`.
 
 The foreign key is `ON DELETE CASCADE`, unlike the two `SET NULL` keys on `transaksi`. A
 category or wallet outlives any transaction that points at it; an item outlives nothing. There
@@ -599,14 +603,15 @@ against `seedCategories`, not by id: an id range is only correct while the seed 
 1..8, and a deleted seeded row leaves a hole. `AppDatabase.clearAllData` is the only caller and
 runs all three deletes in one `db.transaction(...)`.
 
-The receipt scan feature (`docs/features/receipt-scan/`) adds one table, `transaksi_item`,
-plus its index. No column is added to any existing table, and no existing query changes.
+The receipt scan feature (`docs/features/receipt-scan/`) adds the table `transaksi_item` and its
+index (v3), then the column `transaksi_item.is_fee` (v4) that marks a scanned fee line. No column
+is added to any existing table and no existing query changes.
 
 ---
 
 ## 7. Migration strategy
 
-Schema version is 3. `onUpgrade` is a switch on the old version because the order the versions
+Schema version is 4. `onUpgrade` is a switch on the old version because the order the versions
 were introduced has to stay readable; with one version that is a shape rather than a necessity, and
 this is the case it was written for.
 
@@ -620,8 +625,12 @@ onUpgrade: (db, oldVersion, newVersion) async {
       continue v2;
     v2:
     case 2:
-      await db.execute(createTransaksiItemTable);
+      await db.execute(createTransaksiItemTableV3);
       await db.execute('CREATE INDEX idx_item_transaksi ON transaksi_item(transaksi_id)');
+      continue v3;
+    v3:
+    case 3:
+      await db.execute('ALTER TABLE transaksi_item ADD COLUMN is_fee INTEGER NOT NULL DEFAULT 0');
       break;
   }
 }
@@ -653,6 +662,15 @@ error. A v1 database upgrades straight to 3, so it must run *both* steps: `case 
 `case 2` with a labelled `continue`, not a `break`. A `break` after `case 1` would leave a v1
 database without the item table while reporting version 3. This is the second case the
 switch shape was written for.
+
+**Version 4 is one column: `transaksi_item.is_fee`.** The receipt scan returns a tax as one lump
+sum with no quantity, and the user edits it beside the goods rows. `is_fee` marks that line so the
+form hides the quantity field and the detail screen drops the `×`; every other row is a good and
+keeps both. It is additive and safe: `ALTER TABLE ... ADD COLUMN is_fee INTEGER NOT NULL DEFAULT 0`
+adds no table, moves no row, and backfills every existing item as a good, which is what they are.
+The same `continue` chain runs all three earlier steps for a v1 database, so `case 2` now flows
+into `v3` rather than breaking, and `case 2` builds the table in its version 3 shape (`createTransaksiItemTableV3`,
+no `is_fee`) so that `case 3` can add the column without a duplicate.
 
 ### The three kinds of change
 

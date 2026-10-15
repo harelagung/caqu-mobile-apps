@@ -18,21 +18,15 @@ import 'package:flutter/services.dart';
 /// A page rather than an inline section: the rows pushed the form's save button out of
 /// the viewport. See `DESIGN.md` §5.5 and §5.6.
 class TransactionItemsPage extends StatefulWidget {
-  const TransactionItemsPage.edit({
-    required this.initialItems,
-    this.tax,
-    this.discount,
-    super.key,
-  }) : readOnly = false;
+  const TransactionItemsPage.edit({required this.initialItems, this.discount, super.key})
+    : readOnly = false;
 
   const TransactionItemsPage.view({required this.initialItems, super.key})
     : readOnly = true,
-      tax = null,
       discount = null;
 
   final bool readOnly;
   final List<TransactionItem> initialItems;
-  final int? tax;
   final int? discount;
 
   @override
@@ -52,6 +46,7 @@ class _TransactionItemsPageState extends State<TransactionItemsPage> {
       nama: item.nama,
       qty: item.qty.toString(),
       harga: formatRupiahDigits(item.harga),
+      isFee: item.isFee,
     );
     _initial = [for (final item in widget.initialItems) seed(item)];
     _rows = [for (final item in widget.initialItems) seed(item)];
@@ -64,7 +59,8 @@ class _TransactionItemsPageState extends State<TransactionItemsPage> {
       final first = _initial[i];
       if (current.nama != first.nama ||
           current.qty != first.qty ||
-          current.harga != first.harga) {
+          current.harga != first.harga ||
+          current.isFee != first.isFee) {
         return true;
       }
     }
@@ -72,9 +68,6 @@ class _TransactionItemsPageState extends State<TransactionItemsPage> {
   }
 
   String get _saveHint {
-    if (widget.tax != null) {
-      return 'Menyimpan juga menyesuaikan nominal form dengan rincian dan pajak.';
-    }
     if (widget.discount != null) {
       return 'Menyimpan juga menyesuaikan nominal form dengan rincian dan diskon.';
     }
@@ -85,9 +78,16 @@ class _TransactionItemsPageState extends State<TransactionItemsPage> {
     final valid = <TransactionItem>[];
     for (final row in _rows) {
       if (row.nama.trim().isEmpty) continue;
-      final item = TransactionItem.tryParse(row.nama, int.tryParse(row.qty), row.harga);
-      if (item == null) return null;
-      valid.add(item);
+      final parsed = TransactionItem.tryParse(row.nama, int.tryParse(row.qty), row.harga);
+      if (parsed == null) return null;
+      valid.add(
+        TransactionItem(
+          nama: parsed.nama,
+          qty: parsed.qty,
+          harga: parsed.harga,
+          isFee: row.isFee,
+        ),
+      );
     }
     return valid;
   }
@@ -125,6 +125,8 @@ class _TransactionItemsPageState extends State<TransactionItemsPage> {
   }
 
   void _remove(int id) => setState(() => _rows.removeWhere((row) => row.id == id));
+
+  void _addRow() => setState(() => _rows.add(_RowState(id: _nextId++, qty: '1')));
 
   @override
   Widget build(BuildContext context) {
@@ -164,11 +166,15 @@ class _TransactionItemsPageState extends State<TransactionItemsPage> {
                     onChanged: (_) => setState(() {}),
                     onDelete: () => _remove(row.id),
                   ),
+              if (!widget.readOnly) ...[
+                const SizedBox(height: AppSpacing.sm),
+                _AddRowButton(onTap: _addRow),
+              ],
               const SizedBox(height: AppSpacing.sm),
               _SumLine(rows: _rows),
-              if (widget.tax != null || widget.discount != null) ...[
+              if (widget.discount != null) ...[
                 const SizedBox(height: AppSpacing.xs),
-                _Adjustment(rows: _rows, tax: widget.tax, discount: widget.discount),
+                _Adjustment(rows: _rows, discount: widget.discount),
               ],
               if (!widget.readOnly) ...[
                 const SizedBox(height: AppSpacing.sm),
@@ -199,12 +205,19 @@ class _TransactionItemsPageState extends State<TransactionItemsPage> {
 }
 
 class _RowState {
-  _RowState({required this.id, this.nama = '', this.qty = '1', this.harga = ''});
+  _RowState({
+    required this.id,
+    this.nama = '',
+    this.qty = '1',
+    this.harga = '',
+    this.isFee = false,
+  });
 
   final int id;
   String nama;
   String qty;
   String harga;
+  final bool isFee;
 }
 
 class _ViewRow extends StatelessWidget {
@@ -228,11 +241,15 @@ class _ViewRow extends StatelessWidget {
               ),
             ),
           ),
-          Text(
-            '×${item.qty}',
-            style: AppTextStyles.bodySmall.copyWith(color: AppColors.textOnDarkSecondary),
-          ),
-          const SizedBox(width: AppSpacing.sm),
+          if (!row.isFee) ...[
+            Text(
+              '×${item.qty}',
+              style: AppTextStyles.bodySmall.copyWith(
+                color: AppColors.textOnDarkSecondary,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+          ],
           Text(
             formatRupiah(item.lineTotal),
             style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textOnDarkPrimary),
@@ -289,6 +306,14 @@ class _ItemRowState extends State<_ItemRow> {
 
   @override
   Widget build(BuildContext context) {
+    final isFee = widget.row.isFee;
+    final hargaField = TextFormField(
+      controller: _harga,
+      keyboardType: TextInputType.number,
+      inputFormatters: [thousandSeparatorFormatter],
+      decoration: InputDecoration(labelText: isFee ? 'Harga' : 'Harga satuan'),
+      onChanged: (_) => _update(),
+    );
     return Column(
       children: [
         Row(
@@ -297,7 +322,7 @@ class _ItemRowState extends State<_ItemRow> {
               child: TextFormField(
                 controller: _nama,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(labelText: 'Barang'),
+                decoration: InputDecoration(labelText: isFee ? 'Keterangan' : 'Barang'),
                 onChanged: (_) => _update(),
               ),
             ),
@@ -310,30 +335,24 @@ class _ItemRowState extends State<_ItemRow> {
           ],
         ),
         const SizedBox(height: AppSpacing.md),
-        Row(
-          children: [
-            Expanded(
-              child: TextFormField(
-                controller: _qty,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(labelText: 'Jumlah'),
-                onChanged: (_) => _update(),
+        if (isFee)
+          hargaField
+        else
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  controller: _qty,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(labelText: 'Jumlah'),
+                  onChanged: (_) => _update(),
+                ),
               ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              flex: 2,
-              child: TextFormField(
-                controller: _harga,
-                keyboardType: TextInputType.number,
-                inputFormatters: [thousandSeparatorFormatter],
-                decoration: const InputDecoration(labelText: 'Harga satuan'),
-                onChanged: (_) => _update(),
-              ),
-            ),
-          ],
-        ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(flex: 2, child: hargaField),
+            ],
+          ),
         const SizedBox(height: AppSpacing.xs),
         _RowTotal(nama: _nama.text, qty: _qty.text, harga: _harga.text),
         const Divider(height: AppSpacing.lg, color: AppColors.hairline),
@@ -390,28 +409,49 @@ class _SumLine extends StatelessWidget {
   }
 }
 
-/// The receipt's non-item part, so a total above the row sum reads as tax or
-/// discount rather than a miscount. Only the form has it; the detail screen
-/// stores no breakdown.
+/// The receipt's non-item part. Only a discount is left: a scanned tax became an
+/// editable fee row above, so the sum already includes it. Only the form has the
+/// discount; the detail screen stores no breakdown.
 class _Adjustment extends StatelessWidget {
-  const _Adjustment({required this.rows, this.tax, this.discount});
+  const _Adjustment({required this.rows, this.discount});
 
   final List<_RowState> rows;
-  final int? tax;
   final int? discount;
 
   @override
   Widget build(BuildContext context) {
-    final paid = _sumRows(rows) + (tax ?? 0) - (discount ?? 0);
+    final paid = _sumRows(rows) - (discount ?? 0);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (tax case final value?)
-          _AdjustmentRow(label: 'Pajak', value: formatRupiah(value)),
         if (discount case final value?)
           _AdjustmentRow(label: 'Diskon', value: '\u2212${formatRupiah(value)}'),
         _AdjustmentRow(label: 'Total', value: formatRupiah(paid), emphasis: true),
       ],
+    );
+  }
+}
+
+class _AddRowButton extends StatelessWidget {
+  const _AddRowButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton.icon(
+        onPressed: onTap,
+        icon: const Icon(Icons.add, size: 20),
+        label: const Text('Tambah Lainnya'),
+        style: FilledButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          foregroundColor: AppColors.peachBackground,
+          minimumSize: const Size.fromHeight(AppSizes.minTouchTarget + 4),
+          side: const BorderSide(color: AppColors.peachBackground),
+        ),
+      ),
     );
   }
 }

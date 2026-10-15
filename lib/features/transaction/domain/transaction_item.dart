@@ -7,6 +7,7 @@ class TransactionItem {
     required this.nama,
     required this.qty,
     required this.harga,
+    this.isFee = false,
   });
 
   final int id;
@@ -17,6 +18,10 @@ class TransactionItem {
   /// Per-unit rupiah. Never a computed line total: the stored values are independent
   /// facts, and the sum is derived at the UI edge. See `DATABASE.md` §3.
   final int harga;
+
+  /// A fee line read as a lump sum (a scan's tax), so it has no quantity to edit. Always
+  /// `qty` 1. The form and the detail screen drop the `×` for it; a goods row keeps both.
+  final bool isFee;
 
   int get lineTotal => qty * harga;
 
@@ -52,6 +57,7 @@ class TransactionItem {
     nama: row['nama']! as String,
     qty: row['qty']! as int,
     harga: row['harga']! as int,
+    isFee: (row['is_fee'] as int? ?? 0) != 0,
   );
 
   Map<String, Object?> toDb(int transaksiId) => {
@@ -59,5 +65,6 @@ class TransactionItem {
     'nama': nama,
     'qty': qty,
     'harga': harga,
+    'is_fee': isFee ? 1 : 0,
   };
 }

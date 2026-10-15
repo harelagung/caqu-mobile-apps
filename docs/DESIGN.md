@@ -573,13 +573,16 @@ editable row per item (name field, quantity, unit price, delete affordance) plus
 `Divider`: padding alone let adjacent rows read as one block. Each editable row carries its
 own read-only `Total Rp …` (`bodySmall`, right-aligned, `Qty × harga`, a dash until the row
 parses) so a row's contribution is visible where it is edited; the section sum stays the
-closer. When the scan also read a `tax` or `discount`, the page lists them under the sum as
-`Pajak`/`Diskon` rows and closes with a `Total` row that is the row sum plus tax minus
-discount, so a paid total above the row sum reads as tax or discount rather than a
-miscount. The page edits a working copy: `Simpan` validates the rows, returns them, and the
-form writes the sum adjusted by the scan's tax and discount into its amount field — a zero
-sum leaves the amount alone, so clearing every row can never blank a nominal the scan read
-correctly. Closing with unsaved edits, by
+closer. A scanned tax becomes a fee row: the same editable row minus the quantity field — its
+label is `Keterangan` and `Harga`, and it keeps a delete affordance — because the scan returns
+it as one lump sum with nothing to count. Every other row is a good and keeps `Barang`,
+`Jumlah`, and `Harga satuan`. A `Tambah Lainnya` button (outlined, full width, `Icons.add`,
+same treatment as `Tambah Dompet`) sits under the rows and appends a blank good. When the scan
+also read a `discount`, the page lists it under the sum as a `Diskon` row and closes with a
+`Total` row that is the row sum minus discount, so the amount paid is visible. The page edits a
+working copy: `Simpan` validates the rows, returns them, and the form writes the sum adjusted by
+the scan's discount into its amount field — a zero sum leaves the amount alone, so clearing
+every row can never blank a nominal the scan read correctly. Closing with unsaved edits, by
 the close button or the system back, asks first via `ConfirmDialog` (`Perubahan belum
 disimpan?`): `Batal` discards the edits and returns to the form, `Tetap disini` keeps the
 page open. The dialog never saves; `Simpan` is the only commit path. A row whose name is
