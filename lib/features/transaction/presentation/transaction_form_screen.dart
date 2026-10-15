@@ -489,13 +489,20 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                 onTap: () => _createWallet(),
               );
             }
+            final insufficient =
+                selected != null &&
+                !_walletAffordable(selected, parseNominal(_amount.text));
             return _FieldRow(
               label: 'Dompet',
               value: selected?.nama ?? 'Pilih dompet',
               valueColor: selected == null
                   ? AppColors.textOnDarkSecondary
                   : AppColors.textOnDarkPrimary,
-              error: _submitted && selected == null ? 'Dompet wajib dipilih' : null,
+              error: _submitted
+                  ? (insufficient
+                        ? 'Saldo dompet tidak cukup'
+                        : (selected == null ? 'Dompet wajib dipilih' : null))
+                  : null,
               onTap: () => _pickWallet(wallets),
             );
           },
@@ -556,6 +563,24 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     return null;
   }
 
+  /// The rupiah a wallet can still hold for this expense. When editing, the stored row's own
+  /// amount is added back: the wallet's balance already has it subtracted, so without the
+  /// correction editing a row would report its own wallet as too poor to keep it.
+  int _walletAvailable(Wallet wallet) {
+    final existing = widget.transaction;
+    if (existing != null && !existing.tipe.isIncome && existing.dompetId == wallet.id) {
+      return wallet.saldo + existing.nominal;
+    }
+    return wallet.saldo;
+  }
+
+  /// Income adds to a wallet, so no wallet is ever out of reach there. An unparseable amount
+  /// leaves every wallet selectable; the amount field's own validator is what refuses it.
+  bool _walletAffordable(Wallet wallet, int? amount) {
+    if (_tipe.isIncome || amount == null) return true;
+    return _walletAvailable(wallet) >= amount;
+  }
+
   Future<void> _pickCategory(List<Category> categories) async {
     final chosen = await showModalBottomSheet<int>(
       context: context,
@@ -568,10 +593,19 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   }
 
   Future<void> _pickWallet(List<Wallet> wallets) async {
+    final amount = parseNominal(_amount.text);
+    final disabledIds = {
+      for (final wallet in wallets)
+        if (!_walletAffordable(wallet, amount)) wallet.id,
+    };
     final chosen = await showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
-      builder: (context) => _WalletPickerSheet(wallets: wallets, selectedId: _dompetId),
+      builder: (context) => _WalletPickerSheet(
+        wallets: wallets,
+        selectedId: _dompetId,
+        disabledIds: disabledIds,
+      ),
     );
     if (!mounted || chosen == null) return;
     setState(() => _dompetId = chosen);
@@ -608,9 +642,15 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
       return;
     }
     setState(() => _submitted = true);
-    // Fail closed. An unresolved or failed wallet list leaves `_dompetId` null, so the worst case
-    // here is a blocked save rather than a row written into no wallet.
-    final valid = _dompetId != null && (!_wantsKategori || _kategoriId != null);
+    // Fail closed. An unresolved or failed wallet list leaves the wallet unaffordable, so the
+    // worst case here is a blocked save rather than a row written into no wallet — or into a
+    // wallet the expense would drive negative.
+    final wallets = ref.read(walletListProvider).value;
+    final selected = wallets == null ? null : _selectedWallet(wallets);
+    final affordable =
+        selected != null && _walletAffordable(selected, parseNominal(_amount.text));
+    final valid =
+        _dompetId != null && (!_wantsKategori || _kategoriId != null) && affordable;
     if (!(_formKey.currentState?.validate() ?? false) || !valid) return;
     setState(() => _saving = true);
 
@@ -863,22 +903,47 @@ class _CategoryPickerSheet extends StatelessWidget {
 }
 
 class _WalletPickerSheet extends StatelessWidget {
-  const _WalletPickerSheet({required this.wallets, required this.selectedId});
+  const _WalletPickerSheet({
+    required this.wallets,
+    required this.selectedId,
+    required this.disabledIds,
+  });
 
   final List<Wallet> wallets;
   final int? selectedId;
 
+  /// The wallets an expense of the entered amount would drive negative. They stay listed so the
+  /// balance column reads as a reason, not a disappearance.
+  final Set<int> disabledIds;
+
   @override
   Widget build(BuildContext context) {
+    final allDisabled = wallets.isNotEmpty && disabledIds.length == wallets.length;
     return _PickerSheet(
       title: 'Dompet',
       emptyBody: 'Belum ada dompet. Buat dulu di menu Dompet.',
       children: [
+        if (allDisabled)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSizes.screenPadding,
+              0,
+              AppSizes.screenPadding,
+              AppSpacing.md,
+            ),
+            child: Text(
+              'Tidak ada dompet dengan saldo cukup.',
+              style: AppTextStyles.bodySmall.copyWith(color: AppColors.expenseNegative),
+            ),
+          ),
         for (final wallet in wallets)
           _PickerRow(
             label: wallet.nama,
+            subtitle: formatRupiahBalance(wallet.saldo),
             selected: wallet.id == selectedId,
-            onTap: () => Navigator.of(context).pop(wallet.id),
+            onTap: disabledIds.contains(wallet.id)
+                ? null
+                : () => Navigator.of(context).pop(wallet.id),
             leading: const Icon(
               Icons.account_balance_wallet_outlined,
               color: AppColors.textOnDarkSecondary,
@@ -947,23 +1012,40 @@ class _PickerRow extends StatelessWidget {
     required this.selected,
     required this.onTap,
     required this.leading,
+    this.subtitle,
   });
 
   final String label;
   final bool selected;
-  final VoidCallback onTap;
+
+  /// Null is the disabled state: the row reads but does not respond, and `ListTile.enabled`
+  /// reports it to an accessibility service rather than leaving a silently dead tap target.
+  final VoidCallback? onTap;
   final Widget leading;
+  final String? subtitle;
 
   @override
   Widget build(BuildContext context) {
+    final enabled = onTap != null;
+    final foreground = enabled
+        ? AppColors.textOnDarkPrimary
+        : AppColors.navInactiveOnDark;
     return ListTile(
+      enabled: enabled,
       onTap: onTap,
       selected: selected,
       leading: leading,
-      title: Text(
-        label,
-        style: AppTextStyles.bodyLarge.copyWith(color: AppColors.textOnDarkPrimary),
-      ),
+      title: Text(label, style: AppTextStyles.bodyLarge.copyWith(color: foreground)),
+      subtitle: subtitle == null
+          ? null
+          : Text(
+              subtitle!,
+              style: AppTextStyles.bodySmall.copyWith(
+                color: enabled
+                    ? AppColors.textOnDarkSecondary
+                    : AppColors.navInactiveOnDark,
+              ),
+            ),
       trailing: selected
           ? const Icon(Icons.check, color: AppColors.peachBackground, size: 20)
           : null,

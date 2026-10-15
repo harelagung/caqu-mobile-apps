@@ -169,7 +169,7 @@ const seedTransactions = <SeedTransaction>[
   ),
   SeedTransaction(
     judul: 'Kerja part time',
-    nominal: 1500000,
+    nominal: 2500000,
     tipe: 'income',
     dayOffset: 10,
   ),

@@ -516,6 +516,21 @@ reads "Buat dompet dulu" and opens the same name dialog the Dompet screen uses. 
 requires a wallet must offer a way to make one, or it is a dead end that only the Profile screen
 can unlock. The created wallet is selected immediately and the row reads its new name.
 
+**A wallet cannot be driven negative by the form.** On an expense, a wallet whose balance is less
+than the amount in the field is disabled in the picker — `ListTile.enabled: false`, name and
+balance in `navInactiveOnDark` — rather than hidden, so the balance column reads as the reason.
+Each row carries its balance as a subtitle (`bodySmall`, `textOnDarkSecondary`, signed by
+`formatRupiahBalance`). The check uses the amount as it stands when the sheet opens; an empty or
+unparseable field disables nothing, because the amount validator is what refuses that. When
+editing, the stored expense's own amount is added back to its wallet before the check: the
+balance already has it subtracted, and without the correction the row would refuse the wallet it
+already lives in. When every wallet is short the sheet says "Tidak ada dompet dengan saldo cukup."
+(`bodySmall`, `expenseNegative`). Income never restricts a pick, because income adds to a balance.
+
+The picker is the primary guard, but the amount can change after a wallet is chosen. `Simpan`
+re-checks and refuses with "Saldo dompet tidak cukup" in the wallet row's error slot, the same
+slot and height the empty-wallet message uses. A save that would overdraw is not a save.
+
 Amount is the largest thing on the screen because it is the field users look for.
 
 The caption under the amount repeats the direction the segmented control already shows, in the same

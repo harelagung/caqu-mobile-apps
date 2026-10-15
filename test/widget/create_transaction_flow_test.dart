@@ -82,9 +82,22 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.text('Tambah Transaksi')),
     );
-    await (await appDatabase.database).insert('dompet', {
+    final db = await appDatabase.database;
+    final walletId = await db.insert('dompet', {
       'nama': 'Dana darurat',
       'saldo': 0,
+      'created_at': DateTime.now().millisecondsSinceEpoch,
+    });
+    // Fund the wallet so the 45.000 expense is selectable at all: the picker disables a wallet the
+    // expense would drive negative, and a zero-balance wallet would refuse it.
+    await db.insert('transaksi', {
+      'judul': 'Saldo awal',
+      'nominal': 100000,
+      'tipe': 'income',
+      'kategori_id': null,
+      'dompet_id': walletId,
+      'tanggal': DateTime.now().millisecondsSinceEpoch,
+      'catatan': null,
       'created_at': DateTime.now().millisecondsSinceEpoch,
     });
     container.invalidate(walletListProvider);
@@ -111,7 +124,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Hari ini'), findsOneWidget);
-    expect(find.byType(TransactionListItem), findsOneWidget);
+    // The saved expense plus the funding income the picker required.
+    expect(find.byType(TransactionListItem), findsNWidgets(2));
 
     final row = find.byType(TransactionListItem);
     expect(find.descendant(of: row, matching: find.text('Kopi susu')), findsOneWidget);
@@ -128,15 +142,15 @@ void main() {
 
     // And the row on screen is the row in the database, with the direction the tile preset.
     final saved = await transactions.list(const TransactionFilter());
-    expect(saved, hasLength(1));
-    expect(saved.single.tipe, TransactionType.expense);
-    expect(saved.single.judul, 'Kopi susu');
-    expect(saved.single.nominal, 45000);
-    expect(saved.single.kategoriNama, 'Makanan');
+    expect(saved, hasLength(2));
+    final expense = saved.firstWhere((t) => t.tipe == TransactionType.expense);
+    expect(expense.judul, 'Kopi susu');
+    expect(expense.nominal, 45000);
+    expect(expense.kategoriNama, 'Makanan');
     // The wallet the row showed, not the first one in the table. A null here is the bug this
     // guards: every transaction the user enters was landing outside every wallet.
-    expect(saved.single.dompetNama, 'Dana darurat');
-    expect(saved.single.dompetId, isNotNull);
+    expect(expense.dompetNama, 'Dana darurat');
+    expect(expense.dompetId, isNotNull);
 
     semantics.dispose();
   }, timeout: const Timeout(Duration(seconds: 90)));

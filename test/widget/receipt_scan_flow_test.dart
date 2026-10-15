@@ -153,6 +153,38 @@ Future<void> openExpenseForm(WidgetTester tester) async {
   expect(find.text('Tambah Transaksi'), findsOneWidget);
 }
 
+/// Plants a wallet holding [nominal] of income so the expense about to be saved is selectable.
+/// The picker disables a wallet the expense would drive negative, and a freshly created wallet
+/// reads zero until a transaction moves money into it.
+Future<void> fundWallet(
+  WidgetTester tester,
+  AppDatabase appDatabase, {
+  required String name,
+  required int nominal,
+}) async {
+  final container = ProviderScope.containerOf(
+    tester.element(find.text('Tambah Transaksi')),
+  );
+  final db = await appDatabase.database;
+  final walletId = await db.insert('dompet', {
+    'nama': name,
+    'saldo': 0,
+    'created_at': DateTime.now().millisecondsSinceEpoch,
+  });
+  await db.insert('transaksi', {
+    'judul': 'Saldo awal',
+    'nominal': nominal,
+    'tipe': 'income',
+    'kategori_id': null,
+    'dompet_id': walletId,
+    'tanggal': DateTime.now().millisecondsSinceEpoch,
+    'catatan': null,
+    'created_at': DateTime.now().millisecondsSinceEpoch,
+  });
+  container.invalidate(walletListProvider);
+  await tester.pumpAndSettle();
+}
+
 Future<void> tapScanAction(WidgetTester tester) async {
   await tester.ensureVisible(find.text('Scan Struk'));
   await tester.tap(find.text('Scan Struk'));
@@ -685,16 +717,7 @@ void main() {
       expect(find.text('Periksa hasil scan sebelum menyimpan.'), findsOneWidget);
       await dismissMessage(tester);
 
-      final container = ProviderScope.containerOf(
-        tester.element(find.text('Tambah Transaksi')),
-      );
-      await (await appDatabase.database).insert('dompet', {
-        'nama': 'Dana darurat',
-        'saldo': 0,
-        'created_at': DateTime.now().millisecondsSinceEpoch,
-      });
-      container.invalidate(walletListProvider);
-      await tester.pumpAndSettle();
+      await fundWallet(tester, appDatabase, name: 'Dana darurat', nominal: 100000);
 
       await tester.tap(find.text('Pilih dompet'));
       await tester.pumpAndSettle();
@@ -706,14 +729,15 @@ void main() {
       await pumpUntil(tester, () => find.text('Tambah Transaksi').evaluate().isEmpty);
       await tester.pumpAndSettle();
 
+      // The funding income and the scanned expense.
       final saved = await transactions.list(const TransactionFilter());
-      expect(saved, hasLength(1));
-      expect(saved.single.tipe, TransactionType.expense);
-      expect(saved.single.judul, 'Indomaret');
-      expect(saved.single.nominal, 47500);
-      expect(saved.single.kategoriNama, 'Makanan');
-      expect(saved.single.tanggal, scanDay.millisecondsSinceEpoch);
-      expect(saved.single.dompetNama, 'Dana darurat');
+      expect(saved, hasLength(2));
+      final expense = saved.firstWhere((t) => t.tipe == TransactionType.expense);
+      expect(expense.judul, 'Indomaret');
+      expect(expense.nominal, 47500);
+      expect(expense.kategoriNama, 'Makanan');
+      expect(expense.tanggal, scanDay.millisecondsSinceEpoch);
+      expect(expense.dompetNama, 'Dana darurat');
     }, timeout: const Timeout(Duration(seconds: 90)));
 
     testWidgets('scan items are edited, saved, and shown on the detail screen', (
@@ -768,16 +792,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Tambah Transaksi'), findsOneWidget);
 
-      final container = ProviderScope.containerOf(
-        tester.element(find.text('Tambah Transaksi')),
-      );
-      await (await appDatabase.database).insert('dompet', {
-        'nama': 'Dana darurat',
-        'saldo': 0,
-        'created_at': DateTime.now().millisecondsSinceEpoch,
-      });
-      container.invalidate(walletListProvider);
-      await tester.pumpAndSettle();
+      await fundWallet(tester, appDatabase, name: 'Dana darurat', nominal: 100000);
 
       await tester.tap(find.text('Pilih dompet'));
       await tester.pumpAndSettle();
@@ -798,13 +813,14 @@ void main() {
       await tester.pumpAndSettle();
 
       final saved = await transactions.list(const TransactionFilter());
-      expect(saved, hasLength(1));
-      final stored = await transactions.itemsFor(saved.single.id);
+      final expense = saved.firstWhere((t) => t.tipe == TransactionType.expense);
+      final stored = await transactions.itemsFor(expense.id);
       expect(stored.map((item) => item.nama), ['Indomie Goreng', 'Teh']);
 
       await tester.tap(find.bySemanticsLabel('Riwayat'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(TransactionListItem));
+      // The funding income is a second row, so the scanned expense is picked by its title.
+      await tester.tap(find.widgetWithText(TransactionListItem, 'Indomaret'));
       await tester.pumpAndSettle();
 
       expect(find.text('Rincian (2)'), findsOneWidget);
@@ -875,16 +891,7 @@ void main() {
       );
       expect(amountField, findsOneWidget);
 
-      final container = ProviderScope.containerOf(
-        tester.element(find.text('Tambah Transaksi')),
-      );
-      await (await appDatabase.database).insert('dompet', {
-        'nama': 'Dana darurat',
-        'saldo': 0,
-        'created_at': DateTime.now().millisecondsSinceEpoch,
-      });
-      container.invalidate(walletListProvider);
-      await tester.pumpAndSettle();
+      await fundWallet(tester, appDatabase, name: 'Dana darurat', nominal: 100000);
 
       await tester.tap(find.text('Pilih dompet'));
       await tester.pumpAndSettle();
@@ -903,9 +910,9 @@ void main() {
       await tester.pumpAndSettle();
 
       final saved = await transactions.list(const TransactionFilter());
-      expect(saved, hasLength(1));
-      expect(saved.single.nominal, 7000);
-      expect((await transactions.itemsFor(saved.single.id)).map((item) => item.nama), [
+      final expense = saved.firstWhere((t) => t.tipe == TransactionType.expense);
+      expect(expense.nominal, 7000);
+      expect((await transactions.itemsFor(expense.id)).map((item) => item.nama), [
         'Indomie',
       ]);
     }, timeout: const Timeout(Duration(seconds: 120)));
@@ -951,16 +958,7 @@ void main() {
       );
       expect(amountField, findsOneWidget);
 
-      final container = ProviderScope.containerOf(
-        tester.element(find.text('Tambah Transaksi')),
-      );
-      await (await appDatabase.database).insert('dompet', {
-        'nama': 'Dana darurat',
-        'saldo': 0,
-        'created_at': DateTime.now().millisecondsSinceEpoch,
-      });
-      container.invalidate(walletListProvider);
-      await tester.pumpAndSettle();
+      await fundWallet(tester, appDatabase, name: 'Dana darurat', nominal: 100000);
 
       await tester.tap(find.text('Pilih dompet'));
       await tester.pumpAndSettle();
@@ -972,9 +970,9 @@ void main() {
       await tester.pumpAndSettle();
 
       final saved = await transactions.list(const TransactionFilter());
-      expect(saved, hasLength(1));
-      expect(saved.single.nominal, 12000);
-      expect(await transactions.itemsFor(saved.single.id), isEmpty);
+      final expense = saved.firstWhere((t) => t.tipe == TransactionType.expense);
+      expect(expense.nominal, 12000);
+      expect(await transactions.itemsFor(expense.id), isEmpty);
     }, timeout: const Timeout(Duration(seconds: 120)));
 
     testWidgets('closing dirty: Tetap disini stays, Batal discards and returns', (
