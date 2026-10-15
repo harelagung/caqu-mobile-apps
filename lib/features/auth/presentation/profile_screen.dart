@@ -181,34 +181,10 @@ class ProfileScreen extends ConsumerWidget {
   }
 
   Future<void> _editName(BuildContext context, WidgetRef ref, String current) async {
-    final controller = TextEditingController(text: current);
     final entered = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Ubah nama'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          maxLines: 1,
-          decoration: const InputDecoration(
-            labelText: 'Nama',
-            hintText: 'Kosongkan untuk memakai sapaan saja',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Batal'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
-            child: const Text('Simpan'),
-          ),
-        ],
-      ),
+      builder: (_) => _NameDialog(initial: current),
     );
-    controller.dispose();
 
     if (entered == null || !context.mounted) return;
     final failure = await AsyncValue.guard(
@@ -219,6 +195,55 @@ class ProfileScreen extends ConsumerWidget {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Gagal menyimpan nama')));
     }
+  }
+}
+
+/// Owns the field's controller for exactly as long as the field is mounted. Disposing it beside
+/// `showDialog` is too early: the dialog's exit animation still builds the [TextField] after the
+/// future completes, and a disposed controller there throws.
+class _NameDialog extends StatefulWidget {
+  const _NameDialog({required this.initial});
+
+  final String initial;
+
+  @override
+  State<_NameDialog> createState() => _NameDialogState();
+}
+
+class _NameDialogState extends State<_NameDialog> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Ubah nama'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        textCapitalization: TextCapitalization.words,
+        maxLines: 1,
+        decoration: const InputDecoration(
+          labelText: 'Nama',
+          hintText: 'Kosongkan untuk memakai sapaan saja',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Batal'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          child: const Text('Simpan'),
+        ),
+      ],
+    );
   }
 }
 

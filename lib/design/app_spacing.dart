@@ -29,6 +29,8 @@ abstract final class AppSizes {
   static const quickActionRowHeight = 88.0;
 
   /// How much of the quick action row sits above the peach/dark seam. The rest hangs into the
-  /// dark sheet, which is what makes the cards read as crossing it.
-  static const quickActionCardsAboveSeam = 28.0;
+  /// dark sheet, which is what makes the cards read as crossing it. At 28 the band reached the
+  /// name line at the bottom of the header and covered it; 16 clears the text with a few dp to
+  /// spare and still crosses the seam.
+  static const quickActionCardsAboveSeam = 16.0;
 }
