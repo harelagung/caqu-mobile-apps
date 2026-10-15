@@ -7,6 +7,9 @@ class ScannedReceipt {
     this.total,
     this.categorySuggestion,
     this.items = const [],
+    this.subtotal,
+    this.tax,
+    this.discount,
   });
 
   final String? merchant;
@@ -17,4 +20,8 @@ class ScannedReceipt {
   /// Validated rows, bad rows already dropped. Informational: the form never
   /// recomputes `total` from this list.
   final List<TransactionItem> items;
+
+  final int? subtotal;
+  final int? tax;
+  final int? discount;
 }

@@ -171,9 +171,12 @@ class ReceiptScanRepositoryHttp implements ReceiptScanRepository {
     return ScannedReceipt(
       merchant: _parseMerchant(map['merchant']),
       date: _parseDate(map['date']),
-      total: _parseTotal(map['total']),
+      total: _parsePositive(map['total']),
       categorySuggestion: _parseSuggestion(map['category_suggestion'], categories),
       items: _parseItems(map['items']),
+      subtotal: _parsePositive(map['subtotal']),
+      tax: _parsePositive(map['tax']),
+      discount: _parsePositive(map['discount']),
     );
   }
 
@@ -220,7 +223,7 @@ class ReceiptScanRepositoryHttp implements ReceiptScanRepository {
     return trimmed;
   }
 
-  int? _parseTotal(Object? value) {
+  int? _parsePositive(Object? value) {
     if (value is int && value > 0) {
       return value;
     }

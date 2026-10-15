@@ -52,7 +52,10 @@ class ScanController extends AsyncNotifier<ScannedReceipt?> {
   @override
   Future<ScannedReceipt?> build() async => null;
 
-  Future<void> scan({required Uint8List bytes, required String mimeType}) async {
+  Future<AsyncValue<ScannedReceipt>> scan({
+    required Uint8List bytes,
+    required String mimeType,
+  }) async {
     state = const AsyncLoading();
     final repository = ref.read(receiptScanRepositoryProvider);
     final categories =
@@ -62,8 +65,9 @@ class ScanController extends AsyncNotifier<ScannedReceipt?> {
       () => repository.scan(bytes: bytes, mimeType: mimeType, categories: categories),
     );
     if (!ref.mounted) {
-      return;
+      return result;
     }
     state = result;
+    return result;
   }
 }

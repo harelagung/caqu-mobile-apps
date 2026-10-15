@@ -70,6 +70,27 @@ class FakeReceiptScanRepository implements ReceiptScanRepository {
   }
 }
 
+class SequencedReceiptScanRepository implements ReceiptScanRepository {
+  SequencedReceiptScanRepository(this._results);
+
+  final List<Object> _results;
+  int calls = 0;
+
+  @override
+  Future<ScannedReceipt> scan({
+    required Uint8List bytes,
+    required String mimeType,
+    required List<String> categories,
+  }) async {
+    final result = _results[calls];
+    calls++;
+    if (result is ScanFailure) {
+      throw result;
+    }
+    return result as ScannedReceipt;
+  }
+}
+
 class FakeImagePicker extends ImagePicker {
   FakeImagePicker({this.bytes, this.mimeType = 'image/jpeg'});
 
@@ -95,7 +116,7 @@ class FakeImagePicker extends ImagePicker {
 
 Future<AppDatabase> pumpScanApp(
   WidgetTester tester, {
-  required FakeReceiptScanRepository fakeRepo,
+  required ReceiptScanRepository fakeRepo,
   required FakeImagePicker fakePicker,
   bool? available,
 }) async {
@@ -276,6 +297,55 @@ void main() {
       expect(find.text(formatTanggalPendek(scanDay)), findsOneWidget);
       expect(find.text('Indomaret'), findsNothing);
     }, timeout: const Timeout(Duration(seconds: 90)));
+
+    testWidgets('keeps the paid total when the receipt has tax', (tester) async {
+      final fakeRepo = FakeReceiptScanRepository(
+        receipt: const ScannedReceipt(
+          merchant: 'Kopi Nako',
+          total: 13200,
+          categorySuggestion: 'Makanan',
+          subtotal: 12000,
+          tax: 1200,
+          items: [
+            TransactionItem(nama: 'Indomie', qty: 2, harga: 3500),
+            TransactionItem(nama: 'Teh', qty: 1, harga: 5000),
+          ],
+        ),
+      );
+      await pumpScanApp(
+        tester,
+        fakeRepo: fakeRepo,
+        fakePicker: FakeImagePicker(bytes: jpegBytes),
+        available: true,
+      );
+      await openExpenseForm(tester);
+
+      await acceptConsentAndPickGallery(tester);
+      await settleScanResult(tester);
+      await dismissMessage(tester);
+
+      expect(find.text(formatRupiahDigits(13200)), findsOneWidget);
+      await openItemsPage(tester, '2 baris • Rp 12.000');
+
+      expect(find.text('Jumlah rincian Rp 12.000'), findsOneWidget);
+      expect(find.text('Pajak'), findsOneWidget);
+      expect(find.text('Rp 1.200'), findsOneWidget);
+      expect(find.text('Total'), findsOneWidget);
+      expect(find.text('Rp 13.200'), findsOneWidget);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(TransactionItemsPage),
+          matching: find.text('Simpan'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final amountField = find.byWidgetPredicate(
+        (widget) => widget is TextFormField && widget.controller?.text == '13.200',
+      );
+      expect(amountField, findsOneWidget);
+    }, timeout: const Timeout(Duration(seconds: 120)));
   });
 
   group('failures', () {
@@ -303,6 +373,41 @@ void main() {
         isNotNull,
       );
     }
+
+    testWidgets('a failed scan after a success shows the failure, not the old receipt', (
+      tester,
+    ) async {
+      final repo = SequencedReceiptScanRepository([
+        const ScannedReceipt(
+          merchant: 'Indomaret',
+          total: 47500,
+          categorySuggestion: 'Makanan',
+        ),
+        const ScanNotAReceipt(),
+      ]);
+      await pumpScanApp(
+        tester,
+        fakeRepo: repo,
+        fakePicker: FakeImagePicker(bytes: jpegBytes),
+        available: true,
+      );
+      await openExpenseForm(tester);
+
+      await acceptConsentAndPickGallery(tester);
+      await settleScanResult(tester);
+      expect(find.text('Indomaret'), findsOneWidget);
+      await dismissMessage(tester);
+
+      await tapScanAction(tester);
+      await tester.tap(find.text('Pilih dari Galeri'));
+      await settleScanResult(tester);
+
+      expect(
+        find.text('Foto tidak terbaca sebagai struk. Coba foto yang lebih jelas.'),
+        findsOneWidget,
+      );
+      expect(find.text('Periksa hasil scan sebelum menyimpan.'), findsNothing);
+    }, timeout: const Timeout(Duration(seconds: 90)));
 
     testWidgets('offline shows its message', (tester) async {
       await driveGalleryFailure(tester, const ScanOffline());

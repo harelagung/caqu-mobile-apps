@@ -127,6 +127,32 @@ void main() {
       expect(receipt.items.single.harga, 3500);
     });
 
+    test('parses subtotal, tax, and discount', () async {
+      await settings.setToken('token-abc');
+      final client = MockClient(
+        (_) async => _ok({..._full, 'subtotal': 208000, 'tax': 20800}),
+      );
+
+      final receipt = await scanWith(client);
+
+      expect(receipt.subtotal, 208000);
+      expect(receipt.tax, 20800);
+      expect(receipt.discount, isNull);
+    });
+
+    test('treats a non-positive subtotal, tax, and discount as missing', () async {
+      await settings.setToken('token-abc');
+      final client = MockClient(
+        (_) async => _ok({..._full, 'subtotal': 0, 'tax': -100, 'discount': '5000'}),
+      );
+
+      final receipt = await scanWith(client);
+
+      expect(receipt.subtotal, isNull);
+      expect(receipt.tax, isNull);
+      expect(receipt.discount, isNull);
+    });
+
     test('registers a device when no token is stored', () async {
       final paths = <String>[];
       final client = MockClient((request) async {

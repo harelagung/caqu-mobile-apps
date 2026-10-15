@@ -61,6 +61,9 @@ Default categories: `Makanan`, `Belanja`, `Transport`, `Hiburan`, `Tagihan`, `Ke
 {
   "merchant": "Indomaret",
   "date": "2026-10-14",
+  "subtotal": 41000,
+  "tax": 6500,
+  "discount": null,
   "total": 47500,
   "category_suggestion": "Makanan",
   "currency": "IDR",
@@ -75,7 +78,10 @@ Default categories: `Makanan`, `Belanja`, `Transport`, `Hiburan`, `Tagihan`, `Ke
 |---|---|---|
 | `merchant` | string or null | Store name; the app uses it as `judul` |
 | `date` | string or null | `YYYY-MM-DD`; null if unreadable, unparsable, or in the future |
-| `total` | integer or null | Final amount paid, `1` to the server's configured maximum; never `0` |
+| `subtotal` | integer or null | Amount before `tax` and `discount`; null when unreadable |
+| `tax` | integer or null | Total tax or service charge printed on the receipt (PB1, PPN); null when none |
+| `discount` | integer or null | Total discount as a positive integer; null when none |
+| `total` | integer or null | Final amount paid, `1` to the server's configured maximum; never `0`. `subtotal + tax − discount` when all are known |
 | `category_suggestion` | string or null | Exactly one of the allowed names, or null |
 | `currency` | string | `"IDR"` |
 | `items` | array or null | Line items; null when none could be read. Each entry is `{"name", "qty", "price"}` with `price` the per-unit integer rupiah. The app treats the list as informational: it never recomputes `total` from it |
@@ -124,6 +130,7 @@ The app must not trust the response. Before building a draft it checks:
 | Field | Check | On failure |
 |---|---|---|
 | `total` | integer, `> 0` | treat as missing |
+| `subtotal`, `tax`, `discount` | integer, `> 0` | treat as missing |
 | `date` | parses as a real calendar date, not after today | treat as missing |
 | `merchant` | string, trimmed, at most 100 chars after truncation | treat as missing if empty |
 | `category_suggestion` | equals (case-insensitive) one of the user's category names | treat as missing |

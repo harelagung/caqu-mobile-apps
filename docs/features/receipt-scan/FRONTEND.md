@@ -51,7 +51,8 @@ The scan never saves anything. The user always taps "Simpan".
 ```
 lib/features/receipt/
   domain/
-    scanned_receipt.dart            value type: merchant, date, total, categorySuggestion
+    scanned_receipt.dart            value type: merchant, date, total, categorySuggestion,
+                                    items, subtotal, tax, discount
     scan_failure.dart               sealed: offline, timeout, notAReceipt, rateLimited,
                                     unauthorized, imageTooLarge, unsupportedFormat, invalid, server
     receipt_scan_repository.dart    interface: scan(bytes, mimeType, categories)
@@ -86,6 +87,13 @@ outcome, never a crash.
 | `tanggal` | Set when the scan returned a valid date. The form's default date is not a user choice |
 | `dompet` | **Never set.** `DESIGN.md` §5.6 says the wallet is never pre-filled |
 | `tipe` | Unchanged. The action only exists in expense mode |
+
+**Receipt breakdown.** `subtotal`, `tax`, and `discount` are never form fields. When the scan
+read them they travel with the rows into the items page, which lists `Pajak`/`Diskon` and a
+`Total` row (row sum plus tax minus discount), so a paid total above the row sum reads as tax
+rather than a miscount. `nominal` stays equal to the scan's `total`; saving the items page
+writes the row sum adjusted by the same tax and discount, so editing rows never drops the
+non-item part of the receipt.
 
 **Settings.** The device token and the consent flag live in `shared_preferences` under the keys
 `scan_device_token` and `scan_consent_v1`. "Hapus Semua Data" does **not** touch them: they are not

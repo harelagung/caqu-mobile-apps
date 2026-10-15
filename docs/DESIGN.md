@@ -573,9 +573,13 @@ editable row per item (name field, quantity, unit price, delete affordance) plus
 `Divider`: padding alone let adjacent rows read as one block. Each editable row carries its
 own read-only `Total Rp …` (`bodySmall`, right-aligned, `Qty × harga`, a dash until the row
 parses) so a row's contribution is visible where it is edited; the section sum stays the
-closer. The page edits a working copy: `Simpan` validates the rows, returns them, and the
-form writes the sum into its amount field — a zero sum leaves the amount alone, so clearing
-every row can never blank a nominal the scan read correctly. Closing with unsaved edits, by
+closer. When the scan also read a `tax` or `discount`, the page lists them under the sum as
+`Pajak`/`Diskon` rows and closes with a `Total` row that is the row sum plus tax minus
+discount, so a paid total above the row sum reads as tax or discount rather than a
+miscount. The page edits a working copy: `Simpan` validates the rows, returns them, and the
+form writes the sum adjusted by the scan's tax and discount into its amount field — a zero
+sum leaves the amount alone, so clearing every row can never blank a nominal the scan read
+correctly. Closing with unsaved edits, by
 the close button or the system back, asks first via `ConfirmDialog` (`Perubahan belum
 disimpan?`): `Batal` discards the edits and returns to the form, `Tetap disini` keeps the
 page open. The dialog never saves; `Simpan` is the only commit path. A row whose name is
