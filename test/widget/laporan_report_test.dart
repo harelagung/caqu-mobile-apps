@@ -48,6 +48,28 @@ void main() {
     expect(find.byType(ReportDonutChart), findsOneWidget);
   }, timeout: const Timeout(Duration(seconds: 90)));
 
+  testWidgets('the period segments stay pinned while the report scrolls', (tester) async {
+    await pumpCaquApp(tester, withSamples: true);
+    await openLaporan(tester);
+
+    final period = find.text('Bulan Ini');
+    final before = tester.getTopLeft(period).dy;
+
+    final list = find.descendant(
+      of: find.byType(LaporanScreen),
+      matching: find.byType(ListView),
+    );
+    await tester.drag(list, const Offset(0, -300));
+    await tester.pumpAndSettle();
+
+    final scrollable = tester.state<ScrollableState>(
+      find.descendant(of: list, matching: find.byType(Scrollable)),
+    );
+    expect(scrollable.position.pixels, greaterThan(0));
+    expect(find.text('Bulan Ini'), findsOneWidget);
+    expect(tester.getTopLeft(period).dy, before);
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
   testWidgets(
     'Pilih tanggal opens the range picker and closing it returns to the report',
     (tester) async {

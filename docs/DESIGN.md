@@ -642,7 +642,6 @@ Dial: ENERGY 1 / RHYTHM 1 / MOTION 1. Uniform and quiet, like the rest of the sh
 [peach header: back icon at the left, "Laporan" centred]
 [darkSheet]
   direction segmented control: [Pengeluaran] [Pemasukan]
-  period segmented control: [Bulan Ini] [Bulan Lalu] [Semua]
   row: custom-range dates (left) + "Pilih tanggal" trigger (right)
   hero, for the chosen direction:
     "Total pengeluaran" + amountSubtitle + "N kategori" | ring 132 dp
@@ -650,6 +649,8 @@ Dial: ENERGY 1 / RHYTHM 1 / MOTION 1. Uniform and quiet, like the rest of the sh
   ranked rows, largest first:
     name              amount        share %
     [proportional bar, 10 dp, FractionallySizedBox]
+  pinned above the nav bar (hairline top border):
+    period segmented control: [Bulan Ini] [Bulan Lalu] [Semua]
   SubRouteScaffold(active = Home, since Laporan is reached from Home)
 ```
 
@@ -660,9 +661,11 @@ same segmented control, so the screen speaks one vocabulary; the order is what t
 
 The period control writes the one shared filter, so a range chosen here is the range Home and
 Riwayat describe too. The three named periods are a segmented control, the same control Home
-already uses, and the custom range is a separate trigger on its own line rather than a fourth
-segment: four pills wrapped to two rows on the target width, and a custom range is a different
-kind of choice, not a fourth state. `Pilih tanggal` delegates to `showDateRangePicker`; the stored
+already uses. They are **pinned above the nav bar**, in a strip with a `hairline` top border, so
+the period stays a live control while the report scrolls; the custom range is a separate trigger
+that keeps its line under the direction control, because a custom range is a different kind of
+choice, not a fourth segment. Four pills wrapped to two rows on the target width, which is why
+the date trigger does not sit in the strip. `Pilih tanggal` delegates to `showDateRangePicker`; the stored
 range is half-open, so the picker is seeded with the exclusive end pulled back one day and clamped
 to today, because the current month ends in the future and the picker rejects an initial range
 past `lastDate`.

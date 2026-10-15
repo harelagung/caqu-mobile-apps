@@ -41,25 +41,32 @@ class _LaporanScreenState extends ConsumerState<LaporanScreen> {
       child: SheetScreen(
         title: 'Laporan',
         leading: const SheetBackButton(),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSizes.screenPadding,
-            AppSpacing.lg,
-            AppSizes.screenPadding,
-            AppSpacing.xxl,
-          ),
+        child: Column(
           children: [
-            _DirectionControl(
-              direction: _direction,
-              onChanged: (next) => setState(() => _direction = next),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSizes.screenPadding,
+                  AppSpacing.lg,
+                  AppSizes.screenPadding,
+                  AppSpacing.lg,
+                ),
+                children: [
+                  _DirectionControl(
+                    direction: _direction,
+                    onChanged: (next) => setState(() => _direction = next),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _RangeRow(filter: filter),
+                  const SizedBox(height: AppSpacing.xl),
+                  if (_direction == _ReportDirection.pengeluaran)
+                    _ExpenseSection(filter: filter)
+                  else
+                    _IncomeSection(filter: filter),
+                ],
+              ),
             ),
-            const SizedBox(height: AppSpacing.md),
-            _PeriodControl(filter: filter),
-            const SizedBox(height: AppSpacing.xl),
-            if (_direction == _ReportDirection.pengeluaran)
-              _ExpenseSection(filter: filter)
-            else
-              _IncomeSection(filter: filter),
+            _PeriodSegments(filter: filter),
           ],
         ),
       ),
@@ -243,56 +250,35 @@ String _emptyIncomeBody(TransactionFilter filter) {
   return 'Tidak ada pemasukan yang bisa dirinci ${labelForPeriod(period).toLowerCase()}.';
 }
 
-/// The report's own period control. It writes the one shared filter the rest of the app reads, so
-/// a range chosen here is the range Home and Riwayat describe too.
-///
-/// A segmented control rather than a row of pills: the three named periods are the same control
-/// Home already shows, and the custom range is a different kind of choice, not a fourth segment.
-/// Putting the date trigger on its own line keeps the segment labels at full size instead of
-/// forcing four choices to wrap across two rows.
-class _PeriodControl extends ConsumerWidget {
-  const _PeriodControl({required this.filter});
+/// The custom range trigger, on its own line under the direction control. The period itself is
+/// pinned at the bottom of the screen; this row stays here because a custom range is a different
+/// kind of choice from the three named periods, and its label describes the range.
+class _RangeRow extends ConsumerWidget {
+  const _RangeRow({required this.filter});
 
   final TransactionFilter filter;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final period = periodLabelFor(filter);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
       children: [
-        _SegmentedBox(
-          children: [
-            for (final option in TransactionPeriod.values)
-              _Segment(
-                label: labelForPeriod(option),
-                selected: period == option,
-                onTap: () =>
-                    ref.read(transactionFilterProvider.notifier).setPeriod(option),
+        if (period == null) ...[
+          const Icon(Icons.event, size: 16, color: AppColors.textOnDarkSecondary),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              _rangeLabel(filter),
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.textOnDarkSecondary,
               ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Row(
-          children: [
-            if (period == null) ...[
-              const Icon(Icons.event, size: 16, color: AppColors.textOnDarkSecondary),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  _rangeLabel(filter),
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.textOnDarkSecondary,
-                  ),
-                ),
-              ),
-            ] else
-              const Spacer(),
-            _CustomRangeButton(
-              label: period == null ? 'Ubah tanggal' : 'Pilih tanggal',
-              onTap: () => _pickRange(context, ref),
             ),
-          ],
+          ),
+        ] else
+          const Spacer(),
+        _CustomRangeButton(
+          label: period == null ? 'Ubah tanggal' : 'Pilih tanggal',
+          onTap: () => _pickRange(context, ref),
         ),
       ],
     );
@@ -329,6 +315,48 @@ class _PeriodControl extends ConsumerWidget {
         .replace(
           applied.copyWith(from: dayStart(picked.start), to: dayEndExclusive(picked.end)),
         );
+  }
+}
+
+/// The report's own period control, pinned above the nav bar so the period stays reachable while
+/// the report scrolls. It writes the one shared filter the rest of the app reads, so a range
+/// chosen here is the range Home and Riwayat describe too.
+///
+/// A segmented control rather than a row of pills, the same control Home already shows; the
+/// custom range is a different kind of choice, not a fourth segment.
+class _PeriodSegments extends ConsumerWidget {
+  const _PeriodSegments({required this.filter});
+
+  final TransactionFilter filter;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final period = periodLabelFor(filter);
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.darkSheet,
+        border: Border(top: BorderSide(color: AppColors.hairline)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSizes.screenPadding,
+          AppSpacing.sm,
+          AppSizes.screenPadding,
+          AppSpacing.sm,
+        ),
+        child: _SegmentedBox(
+          children: [
+            for (final option in TransactionPeriod.values)
+              _Segment(
+                label: labelForPeriod(option),
+                selected: period == option,
+                onTap: () =>
+                    ref.read(transactionFilterProvider.notifier).setPeriod(option),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
