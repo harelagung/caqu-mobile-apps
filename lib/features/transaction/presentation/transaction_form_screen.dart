@@ -342,9 +342,15 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     // Like every other field the scan fills: only when the form holds nothing yet, so a
     // second scan never discards the user's row edits.
     if (_scanItems.isEmpty) {
+      // The rows already reaching the total means the printed prices are tax-inclusive
+      // (a single "Total" line), so a fee row would double-count the tax. Only a receipt
+      // that prints a pre-tax subtotal below the total has a tax to add.
+      final goodsSum = TransactionItem.sum(receipt.items);
+      final taxIncluded =
+          receipt.items.isNotEmpty && receipt.total != null && goodsSum == receipt.total;
       final rows = [
         ...receipt.items,
-        if (receipt.tax != null)
+        if (receipt.tax != null && !taxIncluded)
           TransactionItem(nama: 'Pajak', qty: 1, harga: receipt.tax!, isFee: true),
       ];
       if (rows.isNotEmpty) {

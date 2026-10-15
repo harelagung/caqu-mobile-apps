@@ -588,9 +588,11 @@ editable row per item (name field, quantity, unit price, delete affordance) plus
 `Divider`: padding alone let adjacent rows read as one block. Each editable row carries its
 own read-only `Total Rp …` (`bodySmall`, right-aligned, `Qty × harga`, a dash until the row
 parses) so a row's contribution is visible where it is edited; the section sum stays the
-closer. A scanned tax becomes a fee row: the same editable row minus the quantity field — its
-label is `Keterangan` and `Harga`, and it keeps a delete affordance — because the scan returns
-it as one lump sum with nothing to count. Every other row is a good and keeps `Barang`,
+closer. A scanned tax becomes a fee row only when the receipt's prices do not already include
+it: the same editable row minus the quantity field — its label is `Keterangan` and `Harga`, and
+it keeps a delete affordance — because the scan returns it as one lump sum with nothing to count.
+When the read rows already sum to the total (a single "Total" line, prices tax-inclusive), the
+fee row is skipped so the tax is never counted twice. Every other row is a good and keeps `Barang`,
 `Jumlah`, and `Harga satuan`. A `Tambah Lainnya` button (outlined, full width, `Icons.add`,
 same treatment as `Tambah Dompet`) sits under the rows and appends a blank good. When the scan
 also read a `discount`, the page lists it under the sum as a `Diskon` row and closes with a

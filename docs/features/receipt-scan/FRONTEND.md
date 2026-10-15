@@ -88,8 +88,10 @@ outcome, never a crash.
 | `dompet` | **Never set.** `DESIGN.md` §5.6 says the wallet is never pre-filled |
 | `tipe` | Unchanged. The action only exists in expense mode |
 
-**Receipt breakdown.** A scanned `tax` becomes an editable fee row (`Pajak`) on the items page:
-a name and a price but no quantity, because the scan returns it as one lump sum. It is stored as a
+**Receipt breakdown.** A scanned `tax` becomes an editable fee row (`Pajak`) on the items page
+when the printed prices do not already include it: a name and a price but no quantity, because the
+scan returns it as one lump sum. The row is skipped when the read items already sum to `total` (a
+receipt with a single tax-inclusive total), so the tax is never counted twice. It is stored as a
 `transaksi_item` with `is_fee` set, so the form hides the quantity field and the detail screen
 drops the `×`. A scanned `discount` stays a read-only `Diskon` line under the sum, since an item
 price is always positive and cannot carry a deduction. `subtotal` is not used on the device. The
