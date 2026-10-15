@@ -1,110 +1,144 @@
 # Caqu — Catatan Saku
 
-An offline personal expense tracker for Android. Everything lives in a local SQLite database, the
-app is gated behind a 4-digit PIN, and it makes no network calls at runtime.
+Pelacak pengeluaran pribadi yang offline untuk Android. Semua data tersimpan di database SQLite
+lokal dan aplikasi dikunci dengan PIN 4 digit. Aplikasi ini offline secara default; satu-satunya
+penggunaan jaringan adalah scan struk opsional, yang mati kecuali `CAQU_API_BASE_URL` diberikan
+saat build.
 
-Built as a CRUD coursework submission. The design rationale, the database decisions, and the task
-history are in [`docs/`](docs); this file is what you need to get it building and running.
+Dibangun sebagai tugas coursework CRUD. Rasional desain, keputusan database, dan riwayat task
+ada di [`docs/`](docs); file ini berisi yang Anda butuhkan agar bisa build dan jalan.
 
-## Prerequisites
+## Prasyarat
 
-| Tool | Version | Notes |
+| Tool | Versi | Catatan |
 |---|---|---|
-| Flutter | 3.47.5 (stable) | `flutter --version` must match exactly |
-| Dart | 3.13.4 | Ships with the Flutter above |
+| Flutter | 3.47.5 (stable) | `flutter --version` harus sama persis |
+| Dart | 3.13.4 | Bawaan Flutter di atas |
 | JDK | 23.0.2 | `C:/Program Files/Java/jdk-23.0.2` |
 | Android SDK | compileSdk 36, minSdk 24, targetSdk 36 | |
-| Android Gradle Plugin | 9.1.0 | Requires Gradle 9.x |
-| Gradle | 9.3.1 | Via the wrapper; do not install separately |
-| Emulator | `Pixel_3a_XL_API_35` | 1080x2160 at 400 dpi = 432x864 dp |
+| Android Gradle Plugin | 9.1.0 | Butuh Gradle 9.x |
+| Gradle | 9.3.1 | Via wrapper; jangan instal terpisah |
+| Emulator | `Pixel_3a_XL_API_35` | 1080x2160 pada 400 dpi = 432x864 dp |
 
-Point Flutter at the JDK explicitly:
+Arahkan Flutter ke JDK secara eksplisit:
 
 ```bash
 flutter config --jdk-dir "C:/Program Files/Java/jdk-23.0.2"
 ```
 
-Do not point it at Android Studio's bundled JBR. The 2026.1.4 install left
-`C:/Program Files/Android/Android Studio/` holding only a partial `jbr/`; the complete copy sits at
-the temporary path `Android Studio1/jbr` and is renamed out from under the config.
+Jangan arahkan ke JBR bawaan Android Studio. Instalasi 2026.1.4 meninggalkan
+`C:/Program Files/Android/Android Studio/` yang hanya berisi `jbr/` sebagian; salinan lengkapnya
+ada di path sementara `Android Studio1/jbr` dan akan dipindah dari bawah config tersebut.
 
-## The three commands that gate every change
+## Tiga perintah yang meng-gate setiap perubahan
 
 ```bash
-dart format --line-length 90 .   # formatting is not automatic
-flutter analyze                  # must report zero issues
-flutter test                     # must be green
+dart format --line-length 90 .   # formatting tidak otomatis
+flutter analyze                  # harus nol issue
+flutter test                     # harus hijau
 ```
 
-Run them in that order. `flutter analyze` catches the mistakes that matter most here — the layer
-rules in [`AGENTS.md`](AGENTS.md) are enforced by nothing but the analyzer and review.
+Jalankan dengan urutan itu. `flutter analyze` menangkap kesalahan yang paling penting di sini —
+aturan layer di [`AGENTS.md`](AGENTS.md) tidak ditegakkan oleh apa pun selain analyzer dan review.
 
-## Layout
+## Tata letak
 
 ```
-lib/design/        tokens: colours, text styles, spacing, theme. No feature code.
+lib/design/        token: warna, text style, spacing, tema. Tanpa kode fitur.
 lib/core/db/       AppDatabase, seed data, database providers
-lib/core/utils/    currency and date formatting, app version
-lib/features/<f>/  one folder per feature, each split domain/ data/ presentation/
-lib/widgets/       shared components. Must not import anything from features/
-test/              mirrors lib/. support/ holds shared test setup.
-docs/              PRD, DESIGN, DATABASE, ARCHITECTURE, LAPORAN, and tasks/T00..T27
+lib/core/utils/    format mata uang dan tanggal, versi aplikasi
+lib/features/<f>/  satu folder per fitur, masing-masing terbagi domain/ data/ presentation/
+lib/widgets/       komponen bersama. Tidak boleh import apa pun dari features/
+test/              mencerminkan lib/. support/ berisi setup tes bersama.
+docs/              PRD, DESIGN, DATABASE, ARCHITECTURE, LAPORAN, dan tasks/T00..T27
 ```
 
-`domain/` is pure Dart — no `package:flutter`, no `package:sqflite`. That is what makes the
-business rules unit-testable without a widget tree or a database. `data/` implements the
-interfaces `domain/` declares. `presentation/` holds the Riverpod providers and the screens.
+`domain/` adalah Dart murni — tanpa `package:flutter`, tanpa `package:sqflite`. Itulah yang membuat
+aturan bisnis bisa di-unit-test tanpa widget tree atau database. `data/` mengimplementasikan
+interface yang dideklarasikan `domain/`. `presentation/` berisi provider Riverpod dan layar.
 
-## Running it
+## Menjalankannya
 
 ```bash
 flutter pub get
-flutter devices                 # is an Android device listed?
+flutter devices                 # apakah ada Android device terdaftar?
 
-flutter emulators --launch Pixel_3a_XL_API_35   # if not
+flutter emulators --launch Pixel_3a_XL_API_35   # jika tidak ada
 flutter run
 ```
 
-First launch asks you to create a PIN. The database seeds 4 categories and 12 sample transactions
-so the screens are not empty; the sample rows are flagged with a "Data contoh" chip and should be
-deleted before real use — see the Limitations section of [`docs/LAPORAN.md`](docs/LAPORAN.md).
+Peluncuran pertama meminta Anda membuat PIN. Database men-seed 4 kategori dan 12 transaksi contoh
+agar layar tidak kosong; baris contoh ditandai chip "Data contoh" dan sebaiknya dihapus sebelum
+pemakaian nyata — lihat seksi Keterbatasan di [`docs/LAPORAN.md`](docs/LAPORAN.md).
 
-## Building
+## Scan struk opsional (API lokal)
+
+Aksi "Scan Struk" di form pengeluaran memotret struk dan meminta backend `caqu-api` untuk
+membacanya. Backend tersebut ada di repositori tetangga `caqu-api`.
+
+1. Jalankan backend agar emulator bisa menjangkaunya:
+
+```bash
+php artisan serve --host=0.0.0.0 --port=8000
+```
+
+`--host=0.0.0.0` penting: serve bawaan hanya mengikat loopback. Pastikan
+`GET /api/v1/health` mengembalikan `{"status":"ok"}` sebelum lanjut.
+
+2. Luncurkan emulator dan jalankan aplikasi dengan menunjuk ke API lokal:
+
+```bash
+flutter emulators --launch Pixel_3a_XL_API_35
+flutter run --dart-define=CAQU_API_BASE_URL=http://10.0.2.2:8000
+```
+
+Tiga hal yang harus benar:
+
+- `10.0.2.2` adalah alias emulator untuk localhost laptop. HP nyata tidak bisa memakainya —
+  gunakan IP LAN laptop sebagai gantinya, dalam Wi-Fi yang sama.
+- Base URL tidak membawa akhiran `/api/v1` dan tanpa trailing slash; aplikasi menambahkan
+  path endpoint-nya sendiri.
+- Build tanpa define tersebut berperilaku persis seperti v1: aksi scan tetap nonaktif.
+
+HTTP polos diizinkan untuk build debug saja, via
+`android/app/src/debug/AndroidManifest.xml`. Produksi harus HTTPS.
+
+## Build
 
 ```bash
 flutter build apk --debug        # build/app/outputs/flutter-apk/app-debug.apk
 ```
 
-Debug builds are ~190 MB because they carry every ABI. That is expected, not a packaging bug.
+Build debug berukuran ~190 MB karena membawa semua ABI. Itu wajar, bukan bug packaging.
 
-## Machine-specific settings
+## Pengaturan khusus mesin
 
-Three things in `android/` will break a build if they are "cleaned up". They are deliberate.
+Tiga hal di `android/` akan merusak build jika "dibersihkan". Semuanya disengaja.
 
-- **`ndkVersion = "28.0.13004108"`** is pinned in `android/app/build.gradle.kts`. Flutter's
-  `flutter.ndkVersion` resolves to 28.2.13676358, which the local `android sdk list` does not
-  offer, so AGP cannot provision it and configuration fails outright. The build prints a warning
-  that two plugins ask for 28.2; it is only a warning, and the build completes.
-- **`kotlin.incremental=false`** in `android/gradle.properties`. The pub cache is on `C:` and this
-  project is on `D:`; Kotlin's incremental compiler stores relative paths and dies with "this and
-  base files have different roots".
-- **`path_provider` is deliberately not a dependency.** Nothing used it, and it dragged in
-  `path_provider_android` → `jni` → a CMake native build, which is what made an NDK necessary at
-  all. Adding it back re-introduces all three problems above.
+- **`ndkVersion = "28.0.13004108"`** di-pin di `android/app/build.gradle.kts`. `flutter.ndkVersion`
+  milik Flutter me-resolve ke 28.2.13676358, yang tidak ditawarkan `android sdk list` lokal,
+  sehingga AGP tidak bisa menyediakannya dan konfigurasi gagal total. Build mencetak warning
+  bahwa dua plugin meminta 28.2; itu hanya warning, dan build selesai.
+- **`kotlin.incremental=false`** di `android/gradle.properties`. Pub cache ada di `C:` dan proyek
+  ini ada di `D:`; compiler incremental Kotlin menyimpan relative path dan mati dengan error "this
+  and base files have different roots".
+- **`path_provider` sengaja bukan dependensi.** Tidak ada yang memakainya, dan ia menyeret
+  `path_provider_android` → `jni` → native build CMake, yang menjadi alasan NDK dibutuhkan.
+  Menambahkannya kembali menghidupkan ketiga masalah di atas.
 
-## Tests
+## Tes
 
 ```bash
-flutter test                                        # 175 tests
-flutter test test/data/                             # sqflite_common_ffi, real SQL
-flutter test test/widget/create_transaction_flow_test.dart   # one end-to-end flow
+flutter test                                        # 175 tes
+flutter test test/data/                             # sqflite_common_ffi, SQL asli
+flutter test test/widget/create_transaction_flow_test.dart   # satu alur end-to-end
 ```
 
-`test/support/in_memory_db.dart` is the shared FFI setup. Widget tests use
-`databaseFactoryFfiNoIsolate` inside `tester.runAsync` — the isolate-backed factory deadlocks the
-fake clock that `pump` drives.
+`test/support/in_memory_db.dart` adalah setup FFI bersama. Widget test memakai
+`databaseFactoryFfiNoIsolate` di dalam `tester.runAsync` — factory yang berbasis isolate
+men-deadlock fake clock yang digerakkan `pump`.
 
-## Known limitation
+## Keterbatasan
 
-There is no PIN recovery. A forgotten PIN means clearing app data and losing the entire history.
-The other two limitations are in [`docs/LAPORAN.md`](docs/LAPORAN.md) §5.2.
+Tidak ada pemulihan PIN. PIN yang terlupa berarti menghapus data aplikasi dan kehilangan seluruh
+riwayat. Dua keterbatasan lainnya ada di [`docs/LAPORAN.md`](docs/LAPORAN.md) §5.2.
