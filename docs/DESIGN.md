@@ -569,15 +569,18 @@ left-aligning a label in a fixed-width segment reads as a misaligned pair rather
 appears below the note field: `Rincian Struk` with `N baris • Rp …` and a chevron, built from
 the same row component as the category and wallet rows. Tapping it pushes a full page with one
 editable row per item (name field, quantity, unit price, delete affordance) plus the
-`Jumlah rincian Rp …` info line the detail page shows. The page edits a working copy: `Simpan`
-validates the rows, returns them, and the form writes the sum into its amount field — a zero
-sum leaves the amount alone, so clearing every row can never blank a nominal the scan read
-correctly. Closing with unsaved edits, by the close button or the system back, asks first via
-`ConfirmDialog` (`Perubahan belum disimpan?` / `Simpan perubahan` + `Batal`): saving commits,
-`Batal` stays on the page. There is deliberately no discard path — leaving a dirty page always
-passes through saving. A row whose name is emptied is dropped on save, not saved as a blank
-line. The manual form has no such row — the trigger appears only as a scan result, and only
-when the scan returned at least one valid row.
+`Jumlah rincian Rp …` info line the detail page shows. Rows are separated by a `hairline`
+`Divider`: padding alone let adjacent rows read as one block. Each editable row carries its
+own read-only `Total Rp …` (`bodySmall`, right-aligned, `Qty × harga`, a dash until the row
+parses) so a row's contribution is visible where it is edited; the section sum stays the
+closer. The page edits a working copy: `Simpan` validates the rows, returns them, and the
+form writes the sum into its amount field — a zero sum leaves the amount alone, so clearing
+every row can never blank a nominal the scan read correctly. Closing with unsaved edits, by
+the close button or the system back, asks first via `ConfirmDialog` (`Perubahan belum
+disimpan?`): `Batal` discards the edits and returns to the form, `Tetap disini` keeps the
+page open. The dialog never saves; `Simpan` is the only commit path. A row whose name is
+emptied is dropped on save, not saved as a blank line. The manual form has no such row — the
+trigger appears only as a scan result, and only when the scan returned at least one valid row.
 
 ### 5.7 Dompet (Mode B)
 

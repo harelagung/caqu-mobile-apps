@@ -592,6 +592,9 @@ void main() {
       expect(find.text('2 baris • Rp 12.000'), findsOneWidget);
       await openItemsPage(tester, '2 baris • Rp 12.000');
 
+      expect(find.text('Total Rp 7.000'), findsOneWidget);
+      expect(find.text('Total Rp 5.000'), findsOneWidget);
+
       final nameField = find.byWidgetPredicate(
         (widget) => widget is TextFormField && widget.controller?.text == 'Indomie',
       );
@@ -599,10 +602,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Jumlah rincian Rp 12.000'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Tutup'));
-      await tester.pumpAndSettle();
-      expect(find.text('Perubahan belum disimpan?'), findsOneWidget);
-      await tester.tap(find.text('Simpan perubahan'));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(TransactionItemsPage),
+          matching: find.text('Simpan'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Tambah Transaksi'), findsOneWidget);
 
@@ -697,6 +702,8 @@ void main() {
       await tester.tap(find.byTooltip('Hapus baris').last);
       await tester.pumpAndSettle();
       expect(find.text('Jumlah rincian Rp 7.000'), findsOneWidget);
+      expect(find.text('Total Rp 7.000'), findsOneWidget);
+      expect(find.text('Total Rp 5.000'), findsNothing);
 
       await tester.tap(
         find.descendant(
@@ -813,7 +820,9 @@ void main() {
       expect(await transactions.itemsFor(saved.single.id), isEmpty);
     }, timeout: const Timeout(Duration(seconds: 120)));
 
-    testWidgets('closing dirty asks first and Batal stays on the page', (tester) async {
+    testWidgets('closing dirty: Tetap disini stays, Batal discards and returns', (
+      tester,
+    ) async {
       final fakeRepo = FakeReceiptScanRepository(
         receipt: const ScannedReceipt(
           total: 12000,
@@ -843,7 +852,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Perubahan belum disimpan?'), findsOneWidget);
 
-      await tester.tap(find.text('Batal'));
+      await tester.tap(find.text('Tetap disini'));
       await tester.pumpAndSettle();
       expect(find.byType(TransactionItemsPage), findsOneWidget);
       expect(find.text('Perubahan belum disimpan?'), findsNothing);
@@ -851,11 +860,18 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('Perubahan belum disimpan?'), findsOneWidget);
-      await tester.tap(find.text('Simpan perubahan'));
+      await tester.tap(find.text('Batal'));
       await tester.pumpAndSettle();
 
       expect(find.text('Tambah Transaksi'), findsOneWidget);
       expect(find.text('1 baris • Rp 7.000'), findsOneWidget);
+
+      await openItemsPage(tester, '1 baris • Rp 7.000');
+      final reopened = find.byWidgetPredicate(
+        (widget) => widget is TextFormField && widget.controller?.text == 'Indomie',
+      );
+      expect(reopened, findsOneWidget);
+      expect(find.text('Total Rp 7.000'), findsOneWidget);
     }, timeout: const Timeout(Duration(seconds: 120)));
 
     testWidgets('saving with an invalid row is blocked on the page', (tester) async {
@@ -883,6 +899,7 @@ void main() {
       );
       await tester.enterText(priceField, '');
       await tester.pumpAndSettle();
+      expect(find.text('Total —'), findsOneWidget);
 
       await tester.tap(
         find.descendant(

@@ -86,22 +86,24 @@ class _TransactionItemsPageState extends State<TransactionItemsPage> {
     Navigator.of(context).pop(valid);
   }
 
-  /// A clean page closes silently. A dirty one must pass through the dialog: leaving
-  /// without saving is the one silent data loss this page allows, so it asks.
+  /// A clean page closes silently. A dirty one asks first: `Batal` discards the edits and
+  /// returns to the form, `Tetap disini` (and a tap outside) keeps the page open. Saving is
+  /// the `Simpan` button alone, so the dialog never commits.
   Future<void> _maybeClose() async {
     if (widget.readOnly || !_isDirty) {
       if (mounted) Navigator.of(context).pop();
       return;
     }
-    final save = await showConfirmDialog(
+    final stay = await showConfirmDialog(
       context: context,
       title: 'Perubahan belum disimpan?',
-      body: 'Rincian yang diubah akan ikut tersimpan dan nominal form menyesuaikan jumlahnya.',
-      confirmLabel: 'Simpan perubahan',
+      body: 'Batal akan membuang perubahan rincian. Ketuk Tetap disini untuk kembali ke halaman.',
+      confirmLabel: 'Tetap disini',
       destructiveColor: AppColors.peachBackground,
     );
-    if (save != true || !mounted) return;
-    await _save();
+    if (stay == false && mounted) {
+      Navigator.of(context).pop();
+    }
   }
 
   void _remove(int id) => setState(() => _rows.removeWhere((row) => row.id == id));
@@ -132,7 +134,10 @@ class _TransactionItemsPageState extends State<TransactionItemsPage> {
             ),
             children: [
               if (widget.readOnly)
-                for (final row in _rows) _ViewRow(row: row)
+                for (final row in _rows) ...[
+                  _ViewRow(row: row),
+                  const Divider(height: AppSpacing.md, color: AppColors.hairline),
+                ]
               else
                 for (final row in _rows)
                   _ItemRow(
@@ -262,54 +267,77 @@ class _ItemRowState extends State<_ItemRow> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  controller: _nama,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(labelText: 'Barang'),
-                  onChanged: (_) => _update(),
-                ),
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: TextFormField(
+                controller: _nama,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(labelText: 'Barang'),
+                onChanged: (_) => _update(),
               ),
-              IconButton(
-                tooltip: 'Hapus baris',
-                icon: const Icon(Icons.delete_outline),
-                color: AppColors.expenseNegative,
-                onPressed: widget.onDelete,
+            ),
+            IconButton(
+              tooltip: 'Hapus baris',
+              icon: const Icon(Icons.delete_outline),
+              color: AppColors.expenseNegative,
+              onPressed: widget.onDelete,
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Row(
+          children: [
+            Expanded(
+              child: TextFormField(
+                controller: _qty,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: const InputDecoration(labelText: 'Jumlah'),
+                onChanged: (_) => _update(),
               ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Row(
-            children: [
-              Expanded(
-                child: TextFormField(
-                  controller: _qty,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: const InputDecoration(labelText: 'Jumlah'),
-                  onChanged: (_) => _update(),
-                ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              flex: 2,
+              child: TextFormField(
+                controller: _harga,
+                keyboardType: TextInputType.number,
+                inputFormatters: [thousandSeparatorFormatter],
+                decoration: const InputDecoration(labelText: 'Harga satuan'),
+                onChanged: (_) => _update(),
               ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                flex: 2,
-                child: TextFormField(
-                  controller: _harga,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [thousandSeparatorFormatter],
-                  decoration: const InputDecoration(labelText: 'Harga satuan'),
-                  onChanged: (_) => _update(),
-                ),
-              ),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        _RowTotal(nama: _nama.text, qty: _qty.text, harga: _harga.text),
+        const Divider(height: AppSpacing.lg, color: AppColors.hairline),
+      ],
+    );
+  }
+}
+
+/// The row's own total, display only: quantity times unit price, following every keystroke
+/// through the parent's rebuild. A dash when the row cannot parse yet — zero would read
+/// as a priced row rather than an unfinished one.
+class _RowTotal extends StatelessWidget {
+  const _RowTotal({required this.nama, required this.qty, required this.harga});
+
+  final String nama;
+  final String qty;
+  final String harga;
+
+  @override
+  Widget build(BuildContext context) {
+    final item = TransactionItem.tryParse(nama, int.tryParse(qty), harga);
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Text(
+        item == null ? 'Total —' : 'Total ${formatRupiah(item.lineTotal)}',
+        style: AppTextStyles.bodySmall.copyWith(color: AppColors.textOnDarkSecondary),
       ),
     );
   }
