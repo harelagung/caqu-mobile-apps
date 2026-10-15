@@ -5,6 +5,8 @@ import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/design/category_style.dart';
 import 'package:caqu/features/transaction/domain/transaction.dart';
+import 'package:caqu/features/transaction/domain/transaction_item.dart';
+import 'package:caqu/features/transaction/presentation/transaction_items_page.dart';
 import 'package:caqu/features/transaction/presentation/transaction_providers.dart';
 import 'package:caqu/widgets/confirm_dialog.dart';
 import 'package:flutter/material.dart';
@@ -14,6 +16,14 @@ import 'transaction_form_screen.dart';
 
 final transactionDetailProvider = FutureProvider.family<Transaction?, int>(
   (ref, id) => ref.watch(transactionRepositoryProvider).getById(id),
+  retry: (count, error) => null,
+);
+
+/// Q_ITEMS. A transaction with no items renders no section, not an error: most rows
+/// have no items and a permanent empty box would tax every detail view for the few
+/// that do. See `DESIGN.md` §5.5.
+final transactionItemsProvider = FutureProvider.family<List<TransactionItem>, int>(
+  (ref, id) => ref.watch(transactionRepositoryProvider).itemsFor(id),
   retry: (count, error) => null,
 );
 
@@ -47,8 +57,9 @@ class TransactionDetailScreen extends ConsumerWidget {
       body: detail.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stack) => const _DetailError(),
-        data: (transaction) =>
-            transaction == null ? const _DetailMissing() : _Body(transaction),
+        data: (transaction) => transaction == null
+            ? const _DetailMissing()
+            : _Body(transaction: transaction, transactionId: transactionId),
       ),
     );
   }
@@ -67,7 +78,7 @@ class TransactionDetailScreen extends ConsumerWidget {
     if (confirmed != true || !context.mounted) return;
     final deleted = await ref.read(transactionListProvider.notifier).softDelete(t);
     if (!context.mounted) return;
-    if (!deleted) {
+    if (deleted == null) {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Transaksi gagal dihapus')));
       return;
@@ -76,13 +87,14 @@ class TransactionDetailScreen extends ConsumerWidget {
   }
 }
 
-class _Body extends StatelessWidget {
-  const _Body(this.transaction);
+class _Body extends ConsumerWidget {
+  const _Body({required this.transaction, required this.transactionId});
 
   final Transaction transaction;
+  final int transactionId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final isIncome = transaction.tipe.isIncome;
     final accent = isIncome ? AppColors.incomePositive : AppColors.expenseNegative;
     final style = styleFor(
@@ -132,6 +144,7 @@ class _Body extends StatelessWidget {
         _Row(label: 'Tipe', value: isIncome ? 'Pemasukan' : 'Pengeluaran'),
         if (transaction.catatan case final note? when note.trim().isNotEmpty)
           _Row(label: 'Catatan', value: note),
+        _ItemsTrigger(transactionId: transactionId),
         const SizedBox(height: AppSpacing.xl),
         FilledButton(
           onPressed: () => Navigator.of(context).push(
@@ -215,6 +228,64 @@ class _DetailError extends StatelessWidget {
         'Gagal memuat transaksi',
         style: AppTextStyles.bodyMedium.copyWith(color: AppColors.expenseNegative),
       ),
+    );
+  }
+}
+
+class _ItemsTrigger extends ConsumerWidget {
+  const _ItemsTrigger({required this.transactionId});
+
+  final int transactionId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = ref.watch(transactionItemsProvider(transactionId));
+    return items.when(
+      loading: () => const SizedBox.shrink(),
+      error: (_, _) => const SizedBox.shrink(),
+      data: (rows) {
+        if (rows.isEmpty) return const SizedBox.shrink();
+        final sum = formatRupiah(TransactionItem.sum(rows));
+        return InkWell(
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => TransactionItemsPage.view(initialItems: rows),
+            ),
+          ),
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Rincian (${rows.length})',
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          color: AppColors.textOnDarkPrimary,
+                        ),
+                      ),
+                      Text(
+                        'Jumlah rincian $sum',
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: AppColors.textOnDarkSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right,
+                  size: 20,
+                  color: AppColors.textOnDarkSecondary,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

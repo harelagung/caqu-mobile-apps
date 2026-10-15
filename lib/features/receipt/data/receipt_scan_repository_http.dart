@@ -6,6 +6,8 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
+import 'package:caqu/features/transaction/domain/transaction_item.dart';
+
 import '../domain/receipt_scan_repository.dart';
 import '../domain/scan_failure.dart';
 import '../domain/scan_settings_repository.dart';
@@ -171,7 +173,25 @@ class ReceiptScanRepositoryHttp implements ReceiptScanRepository {
       date: _parseDate(map['date']),
       total: _parseTotal(map['total']),
       categorySuggestion: _parseSuggestion(map['category_suggestion'], categories),
+      items: _parseItems(map['items']),
     );
+  }
+
+  List<TransactionItem> _parseItems(Object? value) {
+    if (value is! List) {
+      return const [];
+    }
+    final items = <TransactionItem>[];
+    for (final row in value) {
+      if (row is! Map) {
+        continue;
+      }
+      final item = TransactionItem.tryParse(row['name'], row['qty'], row['price']);
+      if (item != null) {
+        items.add(item);
+      }
+    }
+    return items;
   }
 
   Map<String, Object?>? _body(String body) {

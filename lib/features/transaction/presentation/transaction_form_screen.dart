@@ -15,6 +15,8 @@ import 'package:caqu/features/receipt/presentation/scan_consent_dialog.dart';
 import 'package:caqu/features/receipt/presentation/scan_source_sheet.dart';
 import 'package:caqu/features/transaction/domain/transaction.dart';
 import 'package:caqu/features/transaction/domain/transaction_draft.dart';
+import 'package:caqu/features/transaction/domain/transaction_item.dart';
+import 'package:caqu/features/transaction/presentation/transaction_items_page.dart';
 import 'package:caqu/features/transaction/presentation/transaction_providers.dart';
 import 'package:caqu/features/wallet/domain/wallet.dart';
 import 'package:caqu/features/wallet/presentation/wallet_name_dialog.dart';
@@ -49,6 +51,10 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   late DateTime _tanggal;
   bool _saving = false;
   bool _scanning = false;
+
+  /// Scan result rows, as the user edits them. Create mode and expense only, like the scan
+  /// itself; empty means no scan has seeded this form yet.
+  List<TransactionItem> _scanItems = const [];
 
   /// Both rules are checked on submit rather than on change, so the form does not shout at
   /// someone who has not finished typing.
@@ -142,6 +148,10 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
               const SizedBox(height: AppSpacing.lg),
               _catatanField(),
               const SizedBox(height: AppSpacing.xl),
+              if (!_isEditing && _scanItems.isNotEmpty) ...[
+                _itemsRow(),
+                const SizedBox(height: AppSpacing.xl),
+              ],
               _saveButton(),
             ],
           ),
@@ -323,6 +333,11 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     if (date != null) {
       _tanggal = dayStart(date);
     }
+    // Like every other field the scan fills: only when the form holds nothing yet, so a
+    // second scan never discards the user's row edits.
+    if (_scanItems.isEmpty && receipt.items.isNotEmpty) {
+      _scanItems = receipt.items;
+    }
     final partial =
         receipt.merchant == null ||
         receipt.date == null ||
@@ -352,6 +367,35 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
         'Format foto tidak didukung. Pilih foto JPEG, PNG, atau WebP.',
       _ => 'Gagal memproses struk. Isi manual atau coba lagi.',
     };
+  }
+
+  /// One row that opens the items page. An inline section pushed the save button out of
+  /// the viewport; a trigger row keeps the form its old height. See `DESIGN.md` §5.6.
+  Widget _itemsRow() {
+    final count = _scanItems.length;
+    final sum = formatRupiah(TransactionItem.sum(_scanItems));
+    return _FieldRow(
+      label: 'Rincian Struk',
+      value: '$count baris • $sum',
+      onTap: _openItemsPage,
+    );
+  }
+
+  /// The items page returns the validated rows, or null when the user left without
+  /// saving. A zero sum never touches the amount: it would blank a nominal the scan
+  /// read correctly.
+  Future<void> _openItemsPage() async {
+    final saved = await Navigator.of(context).push<List<TransactionItem>>(
+      MaterialPageRoute(
+        builder: (_) => TransactionItemsPage.edit(initialItems: _scanItems),
+      ),
+    );
+    if (saved == null || !mounted) return;
+    setState(() {
+      _scanItems = saved;
+      final sum = TransactionItem.sum(saved);
+      if (sum > 0) _amount.text = formatRupiahDigits(sum);
+    });
   }
 
   Widget _judulField() {
@@ -572,7 +616,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     final failure = await AsyncValue.guard(() async {
       final repo = ref.read(transactionRepositoryProvider);
       if (existing == null) {
-        await repo.insert(draft);
+        await repo.insertWithItems(draft, _scanItems);
       } else {
         await repo.update(draft);
       }

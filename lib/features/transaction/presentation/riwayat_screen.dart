@@ -255,11 +255,10 @@ class _GroupedList extends ConsumerWidget {
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref, Transaction row) async {
-    final snapshot = row;
     final notifier = ref.read(transactionListProvider.notifier);
-    final ok = await notifier.softDelete(snapshot);
+    final deleted = await notifier.softDelete(row);
     if (!context.mounted) return;
-    if (!ok) {
+    if (deleted == null) {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Transaksi gagal dihapus')));
       return;
@@ -268,7 +267,7 @@ class _GroupedList extends ConsumerWidget {
       context,
       message: 'Transaksi dihapus',
       onUndo: () {
-        notifier.restore(snapshot);
+        notifier.restore(deleted);
       },
     );
   }

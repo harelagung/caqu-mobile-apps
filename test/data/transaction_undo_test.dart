@@ -3,6 +3,7 @@ import 'package:caqu/core/utils/date_format.dart';
 import 'package:caqu/features/transaction/data/transaction_repository_sqflite.dart';
 import 'package:caqu/features/transaction/domain/transaction.dart';
 import 'package:caqu/features/transaction/domain/transaction_filter.dart';
+import 'package:caqu/features/transaction/domain/deleted_transaction.dart';
 import 'package:caqu/features/transaction/domain/transaction_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -61,7 +62,7 @@ void main() {
       final row = await add(judul: 'Kopi', nominal: 15000, tipe: TransactionType.expense);
       final snapshot = await transactions.getById(row.id);
       await transactions.delete(row.id);
-      await transactions.restore(snapshot!);
+      await transactions.restore(DeletedTransaction(transaction: snapshot!));
 
       final restored = await transactions.getById(row.id);
       expect(restored, isNotNull);
@@ -79,7 +80,7 @@ void main() {
       );
       final snapshot = await transactions.getById(row.id);
       await transactions.delete(row.id);
-      await transactions.restore(snapshot!);
+      await transactions.restore(DeletedTransaction(transaction: snapshot!));
       final restored = (await transactions.getById(row.id))!;
 
       expect(restored.judul, 'Nasi goreng');
@@ -117,7 +118,7 @@ void main() {
 
       final snapshot = await transactions.getById(newest.id);
       await transactions.delete(newest.id);
-      await transactions.restore(snapshot!);
+      await transactions.restore(DeletedTransaction(transaction: snapshot!));
 
       final after = await transactions.list(TransactionFilter(from: from, to: to));
       expect(after.map((r) => r.judul), ['Baru', 'Tengah', 'Lama']);
@@ -135,7 +136,7 @@ void main() {
       expect(await count(), 1);
       await transactions.delete(row.id);
       expect(await count(), 0);
-      await transactions.restore(snapshot!);
+      await transactions.restore(DeletedTransaction(transaction: snapshot!));
       expect(await count(), 1);
     });
   });

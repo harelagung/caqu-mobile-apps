@@ -63,7 +63,11 @@ Default categories: `Makanan`, `Belanja`, `Transport`, `Hiburan`, `Tagihan`, `Ke
   "date": "2026-10-14",
   "total": 47500,
   "category_suggestion": "Makanan",
-  "currency": "IDR"
+  "currency": "IDR",
+  "items": [
+    {"name": "Indomie Goreng", "qty": 2, "price": 3500},
+    {"name": "Teh Botol", "qty": 1, "price": 5000}
+  ]
 }
 ```
 
@@ -74,9 +78,11 @@ Default categories: `Makanan`, `Belanja`, `Transport`, `Hiburan`, `Tagihan`, `Ke
 | `total` | integer or null | Final amount paid, `1` to the server's configured maximum; never `0` |
 | `category_suggestion` | string or null | Exactly one of the allowed names, or null |
 | `currency` | string | `"IDR"` |
+| `items` | array or null | Line items; null when none could be read. Each entry is `{"name", "qty", "price"}` with `price` the per-unit integer rupiah. The app treats the list as informational: it never recomputes `total` from it |
 
 **A partial result is a success.** `200` with some `null` fields is normal. The app prefills what it
-got and the user completes the rest.
+got and the user completes the rest. An `items` entry with an unreadable field is dropped, not
+failed: a bad row costs one row, never the whole result.
 
 ---
 
@@ -121,12 +127,14 @@ The app must not trust the response. Before building a draft it checks:
 | `date` | parses as a real calendar date, not after today | treat as missing |
 | `merchant` | string, trimmed, at most 100 chars after truncation | treat as missing if empty |
 | `category_suggestion` | equals (case-insensitive) one of the user's category names | treat as missing |
+| `items[i]` | `name` trimmed, 1–100 chars; `qty` integer `>= 1`; `price` integer `> 0` | drop the row; null when no row survives |
 
 ## 7. Limits (defaults, all configurable on the server)
 
 | Limit | Default |
 |---|---|
 | Image size | 4 MB |
+| Items per scan | 50 rows; extras are dropped, never failed |
 | `categories[]` | 20 items, 40 chars each |
 | Device registration | 5 / hour / IP |
 | Scan, burst | 5 / minute / device |

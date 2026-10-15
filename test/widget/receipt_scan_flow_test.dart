@@ -12,8 +12,11 @@ import 'package:caqu/features/receipt/presentation/receipt_providers.dart';
 import 'package:caqu/features/transaction/data/transaction_repository_sqflite.dart';
 import 'package:caqu/features/transaction/domain/transaction.dart';
 import 'package:caqu/features/transaction/domain/transaction_filter.dart';
+import 'package:caqu/features/transaction/domain/transaction_item.dart';
+import 'package:caqu/features/transaction/presentation/transaction_items_page.dart';
 import 'package:caqu/features/wallet/presentation/wallet_providers.dart';
 import 'package:caqu/widgets/category_tile.dart';
+import 'package:caqu/widgets/transaction_list_item.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -150,6 +153,23 @@ Future<void> settleScanResult(WidgetTester tester) async {
 
 Future<void> dismissMessage(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 5));
+}
+
+Future<void> openItemsPage(WidgetTester tester, String triggerText) async {
+  ScaffoldMessenger.of(tester.element(find.text('Tambah Transaksi')))
+      .hideCurrentSnackBar();
+  await tester.pumpAndSettle();
+  final trigger = find.text(triggerText);
+  final states = tester.stateList<ScrollableState>(find.byType(Scrollable));
+  final formList = states.firstWhere(
+    (state) =>
+        state.position.viewportDimension > 200 && state.position.maxScrollExtent > 0,
+  );
+  formList.position.jumpTo(formList.position.maxScrollExtent);
+  await tester.pumpAndSettle();
+  await tester.tap(trigger);
+  await tester.pumpAndSettle();
+  expect(find.byType(TransactionItemsPage), findsOneWidget);
 }
 
 void main() {
@@ -538,5 +558,342 @@ void main() {
       expect(saved.single.tanggal, scanDay.millisecondsSinceEpoch);
       expect(saved.single.dompetNama, 'Dana darurat');
     }, timeout: const Timeout(Duration(seconds: 90)));
+
+    testWidgets('scan items are edited, saved, and shown on the detail screen', (
+      tester,
+    ) async {
+      final scanDay = dayStart(DateTime.now().subtract(const Duration(days: 2)));
+      final fakeRepo = FakeReceiptScanRepository(
+        receipt: ScannedReceipt(
+          merchant: 'Indomaret',
+          date: scanDay,
+          total: 47500,
+          categorySuggestion: 'Makanan',
+          items: const [
+            TransactionItem(nama: 'Indomie', qty: 2, harga: 3500),
+            TransactionItem(nama: 'Teh', qty: 1, harga: 5000),
+          ],
+        ),
+      );
+      final appDatabase = await pumpScanApp(
+        tester,
+        fakeRepo: fakeRepo,
+        fakePicker: FakeImagePicker(bytes: jpegBytes),
+        available: true,
+      );
+      final transactions = TransactionRepositorySqflite(appDatabase);
+      await openExpenseForm(tester);
+
+      await acceptConsentAndPickGallery(tester);
+      await settleScanResult(tester);
+      await dismissMessage(tester);
+
+      expect(find.text('Rincian Struk'), findsOneWidget);
+      expect(find.text('2 baris • Rp 12.000'), findsOneWidget);
+      await openItemsPage(tester, '2 baris • Rp 12.000');
+
+      final nameField = find.byWidgetPredicate(
+        (widget) => widget is TextFormField && widget.controller?.text == 'Indomie',
+      );
+      await tester.enterText(nameField, 'Indomie Goreng');
+      await tester.pumpAndSettle();
+      expect(find.text('Jumlah rincian Rp 12.000'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Tutup'));
+      await tester.pumpAndSettle();
+      expect(find.text('Perubahan belum disimpan?'), findsOneWidget);
+      await tester.tap(find.text('Simpan perubahan'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tambah Transaksi'), findsOneWidget);
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.text('Tambah Transaksi')),
+      );
+      await (await appDatabase.database).insert('dompet', {
+        'nama': 'Dana darurat',
+        'saldo': 0,
+        'created_at': DateTime.now().millisecondsSinceEpoch,
+      });
+      container.invalidate(walletListProvider);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Pilih dompet'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dana darurat'));
+      await tester.pumpAndSettle();
+
+      // The trigger row adds one row to the form, so the save button sits just
+      // below the fold and needs the same scroll the trigger needed.
+      final saveScrollers = tester.stateList<ScrollableState>(find.byType(Scrollable));
+      final saveList = saveScrollers.firstWhere(
+        (state) =>
+            state.position.viewportDimension > 200 && state.position.maxScrollExtent > 0,
+      );
+      saveList.position.jumpTo(saveList.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Simpan'));
+      await pumpUntil(tester, () => find.text('Tambah Transaksi').evaluate().isEmpty);
+      await tester.pumpAndSettle();
+
+      final saved = await transactions.list(const TransactionFilter());
+      expect(saved, hasLength(1));
+      final stored = await transactions.itemsFor(saved.single.id);
+      expect(stored.map((item) => item.nama), ['Indomie Goreng', 'Teh']);
+
+      await tester.tap(find.bySemanticsLabel('Riwayat'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(TransactionListItem));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Rincian (2)'), findsOneWidget);
+      final detailTrigger = find.text('Rincian (2)');
+      final detailScrollers = tester.stateList<ScrollableState>(find.byType(Scrollable));
+      final scrollableDetail = detailScrollers.where(
+        (state) =>
+            state.position.viewportDimension > 200 && state.position.maxScrollExtent > 0,
+      );
+      if (scrollableDetail.isNotEmpty) {
+        scrollableDetail.first.position.jumpTo(
+          scrollableDetail.first.position.maxScrollExtent,
+        );
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(detailTrigger);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Indomie Goreng'), findsOneWidget);
+      expect(find.text('Jumlah rincian Rp 12.000'), findsOneWidget);
+      expect(find.text('\u2212Rp 47.500'), findsNothing);
+    }, timeout: const Timeout(Duration(seconds: 120)));
+
+    testWidgets('deleting a row then saving writes the reduced total', (tester) async {
+      final scanDay = dayStart(DateTime.now().subtract(const Duration(days: 2)));
+      final fakeRepo = FakeReceiptScanRepository(
+        receipt: ScannedReceipt(
+          merchant: 'Indomaret',
+          date: scanDay,
+          total: 47500,
+          categorySuggestion: 'Makanan',
+          items: const [
+            TransactionItem(nama: 'Indomie', qty: 2, harga: 3500),
+            TransactionItem(nama: 'Teh', qty: 1, harga: 5000),
+          ],
+        ),
+      );
+      final appDatabase = await pumpScanApp(
+        tester,
+        fakeRepo: fakeRepo,
+        fakePicker: FakeImagePicker(bytes: jpegBytes),
+        available: true,
+      );
+      final transactions = TransactionRepositorySqflite(appDatabase);
+      await openExpenseForm(tester);
+
+      await acceptConsentAndPickGallery(tester);
+      await settleScanResult(tester);
+      await dismissMessage(tester);
+      await openItemsPage(tester, '2 baris • Rp 12.000');
+
+      await tester.tap(find.byTooltip('Hapus baris').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Jumlah rincian Rp 7.000'), findsOneWidget);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(TransactionItemsPage),
+          matching: find.text('Simpan'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final amountField = find.byWidgetPredicate(
+        (widget) => widget is TextFormField && widget.controller?.text == '7.000',
+      );
+      expect(amountField, findsOneWidget);
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.text('Tambah Transaksi')),
+      );
+      await (await appDatabase.database).insert('dompet', {
+        'nama': 'Dana darurat',
+        'saldo': 0,
+        'created_at': DateTime.now().millisecondsSinceEpoch,
+      });
+      container.invalidate(walletListProvider);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Pilih dompet'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dana darurat'));
+      await tester.pumpAndSettle();
+
+      final saveScrollers = tester.stateList<ScrollableState>(find.byType(Scrollable));
+      final saveList = saveScrollers.firstWhere(
+        (state) =>
+            state.position.viewportDimension > 200 && state.position.maxScrollExtent > 0,
+      );
+      saveList.position.jumpTo(saveList.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Simpan'));
+      await pumpUntil(tester, () => find.text('Tambah Transaksi').evaluate().isEmpty);
+      await tester.pumpAndSettle();
+
+      final saved = await transactions.list(const TransactionFilter());
+      expect(saved, hasLength(1));
+      expect(saved.single.nominal, 7000);
+      expect((await transactions.itemsFor(saved.single.id)).map((item) => item.nama), [
+        'Indomie',
+      ]);
+    }, timeout: const Timeout(Duration(seconds: 120)));
+
+    testWidgets('saving an emptied list keeps the scanned nominal', (tester) async {
+      final fakeRepo = FakeReceiptScanRepository(
+        receipt: const ScannedReceipt(
+          merchant: 'Indomaret',
+          total: 12000,
+          categorySuggestion: 'Makanan',
+          items: [TransactionItem(nama: 'Indomie', qty: 2, harga: 3500)],
+        ),
+      );
+      final appDatabase = await pumpScanApp(
+        tester,
+        fakeRepo: fakeRepo,
+        fakePicker: FakeImagePicker(bytes: jpegBytes),
+        available: true,
+      );
+      final transactions = TransactionRepositorySqflite(appDatabase);
+      await openExpenseForm(tester);
+
+      await acceptConsentAndPickGallery(tester);
+      await settleScanResult(tester);
+      await dismissMessage(tester);
+      await openItemsPage(tester, '1 baris • Rp 7.000');
+
+      await tester.tap(find.byTooltip('Hapus baris'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(TransactionItemsPage),
+          matching: find.text('Simpan'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tambah Transaksi'), findsOneWidget);
+      expect(find.text('Rincian Struk'), findsNothing);
+      final amountField = find.byWidgetPredicate(
+        (widget) => widget is TextFormField && widget.controller?.text == '12.000',
+      );
+      expect(amountField, findsOneWidget);
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.text('Tambah Transaksi')),
+      );
+      await (await appDatabase.database).insert('dompet', {
+        'nama': 'Dana darurat',
+        'saldo': 0,
+        'created_at': DateTime.now().millisecondsSinceEpoch,
+      });
+      container.invalidate(walletListProvider);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Pilih dompet'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dana darurat'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Simpan'));
+      await pumpUntil(tester, () => find.text('Tambah Transaksi').evaluate().isEmpty);
+      await tester.pumpAndSettle();
+
+      final saved = await transactions.list(const TransactionFilter());
+      expect(saved, hasLength(1));
+      expect(saved.single.nominal, 12000);
+      expect(await transactions.itemsFor(saved.single.id), isEmpty);
+    }, timeout: const Timeout(Duration(seconds: 120)));
+
+    testWidgets('closing dirty asks first and Batal stays on the page', (tester) async {
+      final fakeRepo = FakeReceiptScanRepository(
+        receipt: const ScannedReceipt(
+          total: 12000,
+          items: [TransactionItem(nama: 'Indomie', qty: 2, harga: 3500)],
+        ),
+      );
+      await pumpScanApp(
+        tester,
+        fakeRepo: fakeRepo,
+        fakePicker: FakeImagePicker(bytes: jpegBytes),
+        available: true,
+      );
+      await openExpenseForm(tester);
+
+      await acceptConsentAndPickGallery(tester);
+      await settleScanResult(tester);
+      await dismissMessage(tester);
+      await openItemsPage(tester, '1 baris • Rp 7.000');
+
+      final nameField = find.byWidgetPredicate(
+        (widget) => widget is TextFormField && widget.controller?.text == 'Indomie',
+      );
+      await tester.enterText(nameField, 'Indomie Goreng');
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Tutup'));
+      await tester.pumpAndSettle();
+      expect(find.text('Perubahan belum disimpan?'), findsOneWidget);
+
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionItemsPage), findsOneWidget);
+      expect(find.text('Perubahan belum disimpan?'), findsNothing);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Perubahan belum disimpan?'), findsOneWidget);
+      await tester.tap(find.text('Simpan perubahan'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tambah Transaksi'), findsOneWidget);
+      expect(find.text('1 baris • Rp 7.000'), findsOneWidget);
+    }, timeout: const Timeout(Duration(seconds: 120)));
+
+    testWidgets('saving with an invalid row is blocked on the page', (tester) async {
+      final fakeRepo = FakeReceiptScanRepository(
+        receipt: const ScannedReceipt(
+          total: 12000,
+          items: [TransactionItem(nama: 'Indomie', qty: 2, harga: 3500)],
+        ),
+      );
+      await pumpScanApp(
+        tester,
+        fakeRepo: fakeRepo,
+        fakePicker: FakeImagePicker(bytes: jpegBytes),
+        available: true,
+      );
+      await openExpenseForm(tester);
+
+      await acceptConsentAndPickGallery(tester);
+      await settleScanResult(tester);
+      await dismissMessage(tester);
+      await openItemsPage(tester, '1 baris • Rp 7.000');
+
+      final priceField = find.byWidgetPredicate(
+        (widget) => widget is TextFormField && widget.controller?.text == '3.500',
+      );
+      await tester.enterText(priceField, '');
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(TransactionItemsPage),
+          matching: find.text('Simpan'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Periksa kembali rincian belanja'), findsOneWidget);
+      expect(find.byType(TransactionItemsPage), findsOneWidget);
+    }, timeout: const Timeout(Duration(seconds: 120)));
   });
 }

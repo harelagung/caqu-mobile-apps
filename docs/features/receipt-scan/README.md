@@ -39,16 +39,18 @@ Add any of the above later only when a real need appears.
 ### In scope (v1 of the feature)
 
 1. Anonymous device registration returning a token.
-2. Receipt upload returning `merchant`, `date`, `total`, `category_suggestion`.
+2. Receipt upload returning `merchant`, `date`, `total`, `category_suggestion`, and `items`.
 3. Rate limiting and a global spend cap.
 4. Usage logging that contains no receipt content.
 5. Flutter: scan action in the transaction form, consent dialog, offline gating, error states.
+6. Line items: editable on the form after a scan, read-only on the detail screen, stored in
+   `transaksi_item`. The list is informational; `nominal` stays the authority.
 
 ### Out of scope
 
 - Accounts, login, sync of any Caqu data to a server.
-- Storing receipt images or extracted fields anywhere.
-- Line items per receipt (would need a `detail_transaksi` table in the app; a v2 idea).
+- Storing receipt images anywhere. Extracted fields live in the app database, which is the
+  point of the feature.
 - Local on-device OCR as an offline fallback.
 - Scanning income. A receipt is always an expense.
 - Play Integrity attestation.

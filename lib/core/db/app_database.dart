@@ -5,11 +5,12 @@ import 'seed_data.dart';
 
 /// Schema version. Bump when `DATABASE.md` gains a version, and add the matching `case` to
 /// `_migrate` at the same time.
-const schemaVersion = 2;
+const schemaVersion = 3;
 
 const _kategoriTable = 'kategori';
 const _dompetTable = 'dompet';
 const _transaksiTable = 'transaksi';
+const _transaksiItemTable = 'transaksi_item';
 
 const createKategoriTable =
     '''
@@ -36,12 +37,22 @@ CREATE TABLE $_transaksiTable (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   judul       TEXT    NOT NULL,
   nominal     INTEGER NOT NULL CHECK (nominal > 0),
-  tipe        TEXT    NOT NULL CHECK (tipe IN ('expense', 'income')),
+  tipe        TEXT    NOT NULL CHECK (tipe IN ('expense','income')),
   kategori_id INTEGER NULL REFERENCES $_kategoriTable(id) ON DELETE SET NULL,
   dompet_id   INTEGER NULL REFERENCES $_dompetTable(id)   ON DELETE SET NULL,
   tanggal     INTEGER NOT NULL,
   catatan     TEXT    NULL,
   created_at  INTEGER NOT NULL
+)''';
+
+const createTransaksiItemTable =
+    '''
+CREATE TABLE $_transaksiItemTable (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  transaksi_id INTEGER NOT NULL REFERENCES $_transaksiTable(id) ON DELETE CASCADE,
+  nama         TEXT    NOT NULL,
+  qty          INTEGER NOT NULL CHECK (qty > 0),
+  harga        INTEGER NOT NULL CHECK (harga > 0)
 )''';
 
 const _indexTanggal =
@@ -53,6 +64,8 @@ const _indexKategori =
 const _indexDompet =
     'CREATE INDEX IF NOT EXISTS idx_transaksi_dompet   ON $_transaksiTable(dompet_id)';
 const _indexTipe = 'CREATE INDEX idx_transaksi_tipe     ON $_transaksiTable(tipe)';
+const _indexItem =
+    'CREATE INDEX idx_item_transaksi ON $_transaksiItemTable(transaksi_id)';
 
 const createIndexes = [_indexTanggal, _indexKategori, _indexDompet, _indexTipe];
 
@@ -88,9 +101,11 @@ class AppDatabase {
           await db.execute(createKategoriTable);
           await db.execute(createDompetTable);
           await db.execute(createTransaksiTable);
+          await db.execute(createTransaksiItemTable);
           for (final statement in createIndexes) {
             await db.execute(statement);
           }
+          await db.execute(_indexItem);
           await db.transaction((txn) => seedDatabase(txn));
         },
         onUpgrade: _migrate,
@@ -126,6 +141,11 @@ class AppDatabase {
     switch (oldVersion) {
       case 1:
         await db.execute(_indexDompet);
+        continue v2;
+      v2:
+      case 2:
+        await db.execute(createTransaksiItemTable);
+        await db.execute(_indexItem);
         break;
     }
   }

@@ -101,6 +101,30 @@ void main() {
       expect(receipt.date, isNull);
       expect(receipt.total, isNull);
       expect(receipt.categorySuggestion, isNull);
+      expect(receipt.items, isEmpty);
+    });
+
+    test('parses items and drops bad rows', () async {
+      await settings.setToken('token-abc');
+      final client = MockClient(
+        (_) async => _ok({
+          ..._full,
+          'items': [
+            {'name': 'Indomie', 'qty': 2, 'price': 3500},
+            {'name': '   ', 'qty': 1, 'price': 1000},
+            {'name': 'NoQty', 'qty': 0, 'price': 1000},
+            {'name': 'NoPrice', 'qty': 1, 'price': 0},
+            'not-an-object',
+          ],
+        }),
+      );
+
+      final receipt = await scanWith(client);
+
+      expect(receipt.items.length, 1);
+      expect(receipt.items.single.nama, 'Indomie');
+      expect(receipt.items.single.qty, 2);
+      expect(receipt.items.single.harga, 3500);
     });
 
     test('registers a device when no token is stored', () async {

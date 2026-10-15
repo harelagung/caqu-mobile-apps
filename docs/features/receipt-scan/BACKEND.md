@@ -12,8 +12,8 @@ No Blade or Inertia, no admin panel, no queue, no Redis. See `README.md` §2.
 
 ## 1. Scope
 
-In: device registration, receipt scan, rate limits, usage logging without content, health check,
-tests, deployment. Out: accounts, storing images or extracted fields, line items, any write to the
+In: device registration, receipt scan with line items, rate limits, usage logging without content, health check,
+tests, deployment. Out: accounts, storing images, any write to the
 Caqu SQLite database, syncing any Caqu data.
 
 ## 2. Constraints inherited from the Caqu repo

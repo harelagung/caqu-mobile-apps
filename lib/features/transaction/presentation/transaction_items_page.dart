@@ -1,0 +1,337 @@
+import 'package:caqu/core/utils/currency_format.dart';
+import 'package:caqu/core/utils/thousand_separator_formatter.dart';
+import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_spacing.dart';
+import 'package:caqu/design/app_text_styles.dart';
+import 'package:caqu/features/transaction/domain/transaction_item.dart';
+import 'package:caqu/widgets/confirm_dialog.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+/// The receipt line items on their own page, opened from a trigger row. Two modes:
+///
+/// - Edit, from the form after a scan. Rows edit a working copy; `Simpan` validates,
+///   returns the valid rows, and the form writes the sum into its amount field.
+///   Closing with unsaved edits asks first. Editing never touches `nominal` on its own.
+/// - View, from the detail screen. Read-only rows plus the informational sum.
+///
+/// A page rather than an inline section: the rows pushed the form's save button out of
+/// the viewport. See `DESIGN.md` §5.5 and §5.6.
+class TransactionItemsPage extends StatefulWidget {
+  const TransactionItemsPage.edit({required this.initialItems, super.key})
+    : readOnly = false;
+
+  const TransactionItemsPage.view({required this.initialItems, super.key})
+    : readOnly = true;
+
+  final bool readOnly;
+  final List<TransactionItem> initialItems;
+
+  @override
+  State<TransactionItemsPage> createState() => _TransactionItemsPageState();
+}
+
+class _TransactionItemsPageState extends State<TransactionItemsPage> {
+  late List<_RowState> _rows;
+  late final List<_RowState> _initial;
+  var _nextId = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _RowState seed(TransactionItem item) => _RowState(
+      id: _nextId++,
+      nama: item.nama,
+      qty: item.qty.toString(),
+      harga: formatRupiahDigits(item.harga),
+    );
+    _initial = [for (final item in widget.initialItems) seed(item)];
+    _rows = [for (final item in widget.initialItems) seed(item)];
+  }
+
+  bool get _isDirty {
+    if (_rows.length != _initial.length) return true;
+    for (var i = 0; i < _rows.length; i++) {
+      final current = _rows[i];
+      final first = _initial[i];
+      if (current.nama != first.nama ||
+          current.qty != first.qty ||
+          current.harga != first.harga) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  List<TransactionItem>? _validOrNull() {
+    final valid = <TransactionItem>[];
+    for (final row in _rows) {
+      if (row.nama.trim().isEmpty) continue;
+      final item = TransactionItem.tryParse(row.nama, int.tryParse(row.qty), row.harga);
+      if (item == null) return null;
+      valid.add(item);
+    }
+    return valid;
+  }
+
+  Future<void> _save() async {
+    final valid = _validOrNull();
+    if (valid == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Periksa kembali rincian belanja')));
+      return;
+    }
+    if (!mounted) return;
+    Navigator.of(context).pop(valid);
+  }
+
+  /// A clean page closes silently. A dirty one must pass through the dialog: leaving
+  /// without saving is the one silent data loss this page allows, so it asks.
+  Future<void> _maybeClose() async {
+    if (widget.readOnly || !_isDirty) {
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
+    final save = await showConfirmDialog(
+      context: context,
+      title: 'Perubahan belum disimpan?',
+      body: 'Rincian yang diubah akan ikut tersimpan dan nominal form menyesuaikan jumlahnya.',
+      confirmLabel: 'Simpan perubahan',
+      destructiveColor: AppColors.peachBackground,
+    );
+    if (save != true || !mounted) return;
+    await _save();
+  }
+
+  void _remove(int id) => setState(() => _rows.removeWhere((row) => row.id == id));
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: widget.readOnly || !_isDirty,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (!didPop) await _maybeClose();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Rincian Struk'),
+          leading: IconButton(
+            tooltip: 'Tutup',
+            icon: const Icon(Icons.close),
+            onPressed: _maybeClose,
+          ),
+        ),
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSizes.screenPadding,
+              AppSpacing.sm,
+              AppSizes.screenPadding,
+              AppSpacing.xl,
+            ),
+            children: [
+              if (widget.readOnly)
+                for (final row in _rows) _ViewRow(row: row)
+              else
+                for (final row in _rows)
+                  _ItemRow(
+                    key: ValueKey(row.id),
+                    row: row,
+                    onChanged: (_) => setState(() {}),
+                    onDelete: () => _remove(row.id),
+                  ),
+              const SizedBox(height: AppSpacing.sm),
+              _SumLine(rows: _rows),
+              if (!widget.readOnly) ...[
+                const SizedBox(height: AppSpacing.sm),
+                FilledButton(
+                  onPressed: _save,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.peachBackground,
+                    foregroundColor: AppColors.textOnPeachPrimary,
+                    minimumSize: const Size.fromHeight(AppSizes.minTouchTarget),
+                    textStyle: AppTextStyles.titleMedium,
+                  ),
+                  child: const Text('Simpan'),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'Menyimpan juga menyesuaikan nominal form dengan jumlah rincian.',
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.textOnDarkSecondary,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RowState {
+  _RowState({required this.id, this.nama = '', this.qty = '1', this.harga = ''});
+
+  final int id;
+  String nama;
+  String qty;
+  String harga;
+}
+
+class _ViewRow extends StatelessWidget {
+  const _ViewRow({required this.row});
+
+  final _RowState row;
+
+  @override
+  Widget build(BuildContext context) {
+    final item = TransactionItem.tryParse(row.nama, int.tryParse(row.qty), row.harga);
+    if (item == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              item.nama,
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.textOnDarkPrimary,
+              ),
+            ),
+          ),
+          Text(
+            '×${item.qty}',
+            style: AppTextStyles.bodySmall.copyWith(color: AppColors.textOnDarkSecondary),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Text(
+            formatRupiah(item.lineTotal),
+            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textOnDarkPrimary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ItemRow extends StatefulWidget {
+  const _ItemRow({
+    required this.row,
+    required this.onChanged,
+    required this.onDelete,
+    super.key,
+  });
+
+  final _RowState row;
+  final ValueChanged<_RowState> onChanged;
+  final VoidCallback onDelete;
+
+  @override
+  State<_ItemRow> createState() => _ItemRowState();
+}
+
+class _ItemRowState extends State<_ItemRow> {
+  late final TextEditingController _nama;
+  late final TextEditingController _qty;
+  late final TextEditingController _harga;
+
+  @override
+  void initState() {
+    super.initState();
+    _nama = TextEditingController(text: widget.row.nama);
+    _qty = TextEditingController(text: widget.row.qty);
+    _harga = TextEditingController(text: widget.row.harga);
+  }
+
+  @override
+  void dispose() {
+    _nama.dispose();
+    _qty.dispose();
+    _harga.dispose();
+    super.dispose();
+  }
+
+  void _update() {
+    widget.row.nama = _nama.text;
+    widget.row.qty = _qty.text;
+    widget.row.harga = _harga.text;
+    widget.onChanged(widget.row);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  controller: _nama,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(labelText: 'Barang'),
+                  onChanged: (_) => _update(),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Hapus baris',
+                icon: const Icon(Icons.delete_outline),
+                color: AppColors.expenseNegative,
+                onPressed: widget.onDelete,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  controller: _qty,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(labelText: 'Jumlah'),
+                  onChanged: (_) => _update(),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                flex: 2,
+                child: TextFormField(
+                  controller: _harga,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [thousandSeparatorFormatter],
+                  decoration: const InputDecoration(labelText: 'Harga satuan'),
+                  onChanged: (_) => _update(),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SumLine extends StatelessWidget {
+  const _SumLine({required this.rows});
+
+  final List<_RowState> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    var sum = 0;
+    for (final row in rows) {
+      if (row.nama.trim().isEmpty) continue;
+      final item = TransactionItem.tryParse(row.nama, int.tryParse(row.qty), row.harga);
+      if (item == null) continue;
+      sum += item.lineTotal;
+    }
+    return Text(
+      'Jumlah rincian ${formatRupiah(sum)}',
+      style: AppTextStyles.bodySmall.copyWith(color: AppColors.textOnDarkSecondary),
+    );
+  }
+}

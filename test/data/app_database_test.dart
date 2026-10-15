@@ -392,6 +392,61 @@ void main() {
         reason: 'the upgrade must not leave a duplicate behind',
       );
     });
+
+    test('a version 2 database gains transaksi_item and keeps its rows', () async {
+      final dir = await Directory.systemTemp.createTemp('caqu_migrate_test');
+      final path = '${dir.path}/v2.db';
+      addTearDown(() async {
+        await dir.delete(recursive: true);
+      });
+
+      // Written by hand at version 2: the item table and its index did not exist yet.
+      final legacy = await databaseFactoryFfi.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: 2,
+          onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+          onCreate: (db, version) async {
+            await db.execute(createKategoriTable);
+            await db.execute(createDompetTable);
+            await db.execute(createTransaksiTable);
+            for (final statement in createIndexes) {
+              await db.execute(statement);
+            }
+          },
+        ),
+      );
+      await legacy.insert('transaksi', {
+        'judul': 'row lama',
+        'nominal': 1000,
+        'tipe': 'expense',
+        'kategori_id': null,
+        'dompet_id': null,
+        'tanggal': 1,
+        'created_at': 1,
+      });
+      await legacy.close();
+
+      final migrated = AppDatabase(
+        databaseFactoryOverride: databaseFactoryFfi,
+        pathOverride: path,
+      );
+      final db = await migrated.database;
+      addTearDown(migrated.close);
+
+      final tables = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'transaksi_item'",
+      );
+      expect(tables, hasLength(1));
+      final indexes = await db.rawQuery('PRAGMA index_list(transaksi_item)');
+      expect(indexes.map((r) => r['name'] as String), contains('idx_item_transaksi'));
+      expect(
+        await _count(db, 'transaksi', where: 'judul = ?', whereArgs: ['row lama']),
+        1,
+        reason: 'an additive table must not cost a row',
+      );
+      expect(await _count(db, 'transaksi_item'), 0);
+    });
   });
 
   group('reopening', () {

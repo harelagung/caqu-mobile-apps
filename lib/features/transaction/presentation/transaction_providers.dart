@@ -1,5 +1,6 @@
 import 'package:caqu/core/db/database_providers.dart';
 import 'package:caqu/features/transaction/data/transaction_repository_sqflite.dart';
+import 'package:caqu/features/transaction/domain/deleted_transaction.dart';
 import 'package:caqu/features/transaction/domain/transaction.dart';
 import 'package:caqu/features/transaction/domain/transaction_filter.dart';
 import 'package:caqu/features/transaction/domain/transaction_repository.dart';
@@ -71,23 +72,26 @@ class TransactionListNotifier extends AsyncNotifier<List<Transaction>> {
   /// list untouched, whereas removing first and hoping the write lands shows a row as deleted
   /// when it is not.
   ///
-  /// The caller keeps the snapshot it passed in. This notifier does not retain it, because a
+  /// Returns the snapshot undo restores, or null when the delete failed. The snapshot carries
+  /// the item rows, taken before the delete: `ON DELETE CASCADE` leaves nothing to re-attach
+  /// afterwards. The caller keeps it — this notifier does not retain it, because a
   /// notifier that remembers the last delete is a notifier holding a deleted row alive.
-  Future<bool> softDelete(Transaction snapshot) async {
-    final failure = await AsyncValue.guard(
-      () => ref.read(transactionRepositoryProvider).delete(snapshot.id),
-    );
-    if (failure.hasError || !ref.mounted) return false;
+  Future<DeletedTransaction?> softDelete(Transaction snapshot) async {
+    final repository = ref.read(transactionRepositoryProvider);
+    final items = await AsyncValue.guard(() => repository.itemsFor(snapshot.id));
+    if (items.hasError || !ref.mounted) return null;
+    final failure = await AsyncValue.guard(() => repository.delete(snapshot.id));
+    if (failure.hasError || !ref.mounted) return null;
     final current = state.value;
     if (current != null) {
       state = AsyncData(current.where((row) => row.id != snapshot.id).toList());
     }
-    return true;
+    return DeletedTransaction(transaction: snapshot, items: items.value ?? const []);
   }
 
   /// Re-inserts the original row, id included, which is what puts it back in its old position
   /// rather than at the end. `AUTOINCREMENT` is what makes that id available again.
-  Future<bool> restore(Transaction snapshot) async {
+  Future<bool> restore(DeletedTransaction snapshot) async {
     final failure = await AsyncValue.guard(
       () => ref.read(transactionRepositoryProvider).restore(snapshot),
     );

@@ -40,7 +40,22 @@
    │ tanggal        INTEGER       NOT NULL                     │
    │ catatan        TEXT    NULL                               │
    │ created_at     INTEGER       NOT NULL                     │
-   └───────────────────────────────────────────────────────────┘
+   └───────────────────────────┬───────────────────────────────┘
+                               │
+                               │ 1
+                               │
+                               │ 0..N
+                               │ ON DELETE CASCADE
+                               │
+                      ┌────────┴────────┐
+                      │ transaksi_item  │
+                      ├─────────────────┤
+                      │ id         PK AI│
+                      │ transaksi_id FK│
+                      │ nama  NOT NULL  │
+                      │ qty   CHECK (>0)│
+                      │ harga CHECK (>0)│
+                      └─────────────────┘
 
    legend:  PK = primary key · AI = AUTOINCREMENT · FK = foreign key
            "0..N" on the child side = optional, many
@@ -55,6 +70,12 @@ Both foreign keys are drawn as optional because both are nullable in the schema,
 that is the honest reading: a wallet delete and a pre-picker transaction both leave a null. The
 form requires one anyway (§3), and the difference between the two is where the correctness rules
 are written.
+
+`transaksi_item` is the receipt line-item list: one row per `{"name", "qty", "price"}` the scan
+read, edited by the user before save, shown read-only on the detail screen. Its foreign key is
+`ON DELETE CASCADE`, not `SET NULL` like the other two: an item without its transaction is
+meaningless, so deleting the transaction deletes its items in the same statement. The undo
+snapshot therefore carries the items as well as the row (§5.7).
 
 ---
 
@@ -92,6 +113,16 @@ CREATE INDEX idx_transaksi_tanggal  ON transaksi(tanggal DESC);
 CREATE INDEX idx_transaksi_kategori ON transaksi(kategori_id);
 CREATE INDEX idx_transaksi_dompet   ON transaksi(dompet_id);
 CREATE INDEX idx_transaksi_tipe     ON transaksi(tipe);
+
+CREATE TABLE transaksi_item (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  transaksi_id INTEGER NOT NULL REFERENCES transaksi(id) ON DELETE CASCADE,
+  nama         TEXT    NOT NULL,
+  qty          INTEGER NOT NULL CHECK (qty > 0),
+  harga        INTEGER NOT NULL CHECK (harga > 0)
+);
+
+CREATE INDEX idx_item_transaksi ON transaksi_item(transaksi_id);
 ```
 
 Written in the order above: parents first, child second, indexes last. `AUTOINCREMENT` rather
@@ -206,6 +237,20 @@ Indonesia has no DST, so this is belt-and-braces rather than a live bug here.
 The only genuinely optional text field. `judul` is `NOT NULL` because every transaction needs a
 label — a list row with no title is unreadable and untappable.
 
+### `transaksi_item`: `nama`, `qty`, `harga`
+
+One row per line item the receipt scan read, as the user edited it before saving. `nama` is
+`NOT NULL` with no `UNIQUE`: two rows may share a name and a row is identified by its id.
+`qty` and `harga` are positive integers with schema-level `CHECK`s, the same trust boundary
+`nominal` has — `harga` is the per-unit rupiah, never a computed line total, so the stored
+values are independent facts rather than arithmetic that can disagree with itself.
+
+The foreign key is `ON DELETE CASCADE`, unlike the two `SET NULL` keys on `transaksi`. A
+category or wallet outlives any transaction that points at it; an item outlives nothing. There
+is no "item without a transaction" state to render, so there is no null to leave behind. The
+consequence is that undo must snapshot the items before the delete (§5.7): after the delete
+there is nothing left to re-attach.
+
 ### `created_at`, and no `updated_at`
 
 `created_at` is present because undo and audit need it. `updated_at` is **deliberately absent**:
@@ -240,7 +285,7 @@ constraint to violate.
 
 ## 4. Index rationale
 
-Four indexes, each traceable to a query. An index that cannot be traced to a query is a write
+Five indexes, each traceable to a query. An index that cannot be traced to a query is a write
 cost with no return.
 
 | Index | Serves | Why this column |
@@ -249,6 +294,7 @@ cost with no return.
 | `idx_transaksi_kategori (kategori_id)` | The category filter (US-7) and the `LEFT JOIN` to `kategori` for name, icon, and colour | The join and the filter are the same traversal, so one index serves both. |
 | `idx_transaksi_dompet (dompet_id)` | The `LEFT JOIN` to `dompet` in `Q_WALLET_BALANCES` (§5.5) and the wallet name in `Q_LIST` | Same shape as the category index: the join key and the grouping key are the same column, so the index serves the traversal and the aggregation. |
 | `idx_transaksi_tipe (tipe)` | The type filter (US-7) and the `CASE WHEN tipe` split in the summary and breakdown | Lowest cardinality of the four, but it is the one that cannot be derived from the date index. |
+| `idx_item_transaksi (transaksi_id)` | `Q_ITEMS` (§5.9): the item list per transaction | The detail screen reads items by parent id; without the index that read scans the whole item table. |
 
 `DESC` on the date index is not decoration. The default sort is newest first, so an ascending
 index would let SQLite walk the range and then sort it. `DESC` lets the walk produce the final
@@ -448,6 +494,35 @@ is what puts the row back where it was rather than at the end of the list. It is
 snapshot must be taken *before* the delete — after the delete, the id is gone and the category
 reference is gone with it.
 
+The snapshot carries the item rows too. `transaksi_item` is `ON DELETE CASCADE`, so the delete
+above removes the items in the same statement and there is nothing left to re-attach. Restore
+re-inserts the transaction first, then its items with the same `transaksi_id`, in one
+`db.transaction(...)`:
+
+```sql
+INSERT INTO transaksi_item (transaksi_id, nama, qty, harga)
+VALUES (:transaksi_id, :nama, :qty, :harga);
+```
+
+A restore that forgot the items would return a row whose detail screen claims an empty list —
+a quieter data loss than a missing row, and harder to notice.
+
+### 5.9 Item list per transaction
+
+`Q_ITEMS`. Drives the item section on the detail screen and the editable rows on the form
+after a scan:
+
+```sql
+SELECT id, transaksi_id, nama, qty, harga FROM transaksi_item
+WHERE transaksi_id = :id
+ORDER BY id ASC;
+```
+
+Ordered by `id ASC` so the list reads in the order the rows were written — the scan order,
+then the user's edits. The item sum (`SUM(qty * harga)`) is computed in Dart at the UI edge,
+not in SQL: it is displayed next to `nominal`, never stored, and never part of any
+aggregation. Storing it would be a second source of truth beside `nominal` (§6).
+
 ### 5.8 Wipe everything
 
 `Q_WIPE`. Backs "Hapus Semua Data". Three deletes, one transaction, in FK-safe order:
@@ -460,7 +535,9 @@ DELETE FROM dompet;
 
 `:seed_n` are the eight `seedCategories` names. The transactions go first so the `kategori` and
 `dompet` deletes meet an already-empty child table, and `ON DELETE SET NULL` never fires — there is
-nothing left to detach. The seeded categories stay, matched by name rather than by id, so the
+nothing left to detach. Deleting `transaksi` cascades to `transaksi_item` in the same statement,
+so the wipe needs no fourth delete and no new order: the items cannot outlive their parent by
+construction. The seeded categories stay, matched by name rather than by id, so the
 delete cannot drift from the list that seeded them. Nothing re-seeds afterwards.
 
 ---
@@ -498,13 +575,14 @@ against `seedCategories`, not by id: an id range is only correct while the seed 
 1..8, and a deleted seeded row leaves a hole. `AppDatabase.clearAllData` is the only caller and
 runs all three deletes in one `db.transaction(...)`.
 
-The receipt scan feature (`docs/features/receipt-scan/`) adds no table, column, or index.
+The receipt scan feature (`docs/features/receipt-scan/`) adds one table, `transaksi_item`,
+plus its index. No column is added to any existing table, and no existing query changes.
 
 ---
 
 ## 7. Migration strategy
 
-Schema version is 2. `onUpgrade` is a switch on the old version because the order the versions
+Schema version is 3. `onUpgrade` is a switch on the old version because the order the versions
 were introduced has to stay readable; with one version that is a shape rather than a necessity, and
 this is the case it was written for.
 
@@ -515,6 +593,11 @@ onUpgrade: (db, oldVersion, newVersion) async {
       await db.execute(
         'CREATE INDEX IF NOT EXISTS idx_transaksi_dompet ON transaksi(dompet_id)',
       );
+      continue v2;
+    v2:
+    case 2:
+      await db.execute(createTransaksiItemTable);
+      await db.execute('CREATE INDEX idx_item_transaksi ON transaksi_item(transaksi_id)');
       break;
   }
 }
@@ -538,6 +621,14 @@ No data migration accompanies it. Every row already holds a valid `dompet_id` or
 are legal stored states (§3), so there is nothing to backfill. The rows that read `NULL` are
 correct as they are and are shown to the user as the "Tanpa dompet" bucket rather than being
 silently reassigned to a wallet the user never chose.
+
+**Version 3 is one table and its index.** `transaksi_item` plus `idx_item_transaksi` are
+additive: no existing table is touched, no row moves, and an install that never scans holds an
+empty child table, which is a legal state — the detail screen renders "no items" rather than an
+error. A v1 database upgrades straight to 3, so it must run *both* steps: `case 1` flows into
+`case 2` with a labelled `continue`, not a `break`. A `break` after `case 1` would leave a v1
+database without the item table while reporting version 3. This is the second case the
+switch shape was written for.
 
 ### The three kinds of change
 

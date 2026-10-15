@@ -1,9 +1,12 @@
 import 'package:caqu/core/db/app_database.dart';
+import 'package:caqu/features/transaction/domain/deleted_transaction.dart';
 import 'package:caqu/features/transaction/domain/transaction.dart';
 import 'package:caqu/features/transaction/domain/transaction_filter.dart';
+import 'package:caqu/features/transaction/domain/transaction_item.dart';
 import 'package:caqu/features/transaction/domain/transaction_repository.dart';
 
 const _transaksi = 'transaksi';
+const _transaksiItem = 'transaksi_item';
 
 const _selectColumns = '''
 t.id, t.judul, t.nominal, t.tipe, t.kategori_id, t.dompet_id,
@@ -78,6 +81,33 @@ class TransactionRepositorySqflite implements TransactionRepository {
   }
 
   @override
+  Future<int> insertWithItems(
+    Transaction transaction,
+    List<TransactionItem> items,
+  ) async {
+    final db = await _appDatabase.database;
+    return db.transaction((txn) async {
+      final id = await txn.insert(_transaksi, transaction.toDb());
+      for (final item in items) {
+        await txn.insert(_transaksiItem, item.toDb(id));
+      }
+      return id;
+    });
+  }
+
+  @override
+  Future<List<TransactionItem>> itemsFor(int transaksiId) async {
+    final db = await _appDatabase.database;
+    final rows = await db.query(
+      _transaksiItem,
+      where: 'transaksi_id = ?',
+      whereArgs: [transaksiId],
+      orderBy: 'id ASC',
+    );
+    return rows.map(TransactionItem.fromDb).toList();
+  }
+
+  @override
   Future<void> update(Transaction transaction) async {
     final db = await _appDatabase.database;
     await db.update(
@@ -95,9 +125,14 @@ class TransactionRepositorySqflite implements TransactionRepository {
   }
 
   @override
-  Future<void> restore(Transaction transaction) async {
+  Future<void> restore(DeletedTransaction snapshot) async {
     final db = await _appDatabase.database;
-    await db.transaction((txn) async => txn.insert(_transaksi, transaction.toDb()));
+    await db.transaction((txn) async {
+      await txn.insert(_transaksi, snapshot.transaction.toDb());
+      for (final item in snapshot.items) {
+        await txn.insert(_transaksiItem, item.toDb(snapshot.transaction.id));
+      }
+    });
   }
 
   static String _orderBy(TransactionSort sort) => switch (sort) {
