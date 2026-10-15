@@ -536,6 +536,25 @@ non-interactive there, the state is a recorded fact.
 The label is centred inside its half, next to its arrow. The half is wider than its content, and
 left-aligning a label in a fixed-width segment reads as a misaligned pair rather than two choices.
 
+**Scan Struk (receipt scan, expense create only).**
+
+- The "Scan Struk" action appears on "Tambah Transaksi" in create mode and expense type only;
+  hidden when editing or on income.
+- Disabled state: when the API URL is unconfigured or the device reports no connection, the action
+  is disabled with the helper text "Butuh koneksi internet" in `bodySmall`; the rest of the form
+  is unchanged.
+- Progress state: `LoadingState` with the text "Membaca struk..."; the form beneath stays mounted
+  but is not submitted until the request settles.
+- Consent dialog: a `ConfirmDialog` titled "Kirim foto struk?" with the AI-service wording and
+  the actions "Batal" / "Lanjutkan"; shown only until accepted once under `scan_consent_v1`.
+- Source sheet: a bottom sheet with exactly two rows, "Ambil Foto" and "Pilih dari Galeri" for one
+  photo only, in `bodyMedium` with `spacingMd` padding and `radiusCard`; dismissing the sheet or
+  cancelling the picker ends the flow silently with no message and no network call.
+- Prefill leaves `dompet` untouched and never saves; result notices use `bodySmall`: "Periksa hasil
+  scan sebelum menyimpan." on full results, "Sebagian data tidak terbaca. Lengkapi sendiri." on
+  partial results; failure messages follow the copy table and never contain a status code, a URL,
+  a token, or a stack trace.
+
 ### 5.7 Dompet (Mode B)
 
 ```

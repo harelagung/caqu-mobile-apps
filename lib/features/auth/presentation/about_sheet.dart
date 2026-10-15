@@ -43,6 +43,12 @@ Future<void> showTentangCaquSheet(BuildContext context) => showModalBottomSheet<
                 'dan tidak ada sinkronisasi antar perangkat.',
           ),
           const IconTextRow(
+            icon: Icons.document_scanner_outlined,
+            text:
+                'Pindai struk opsional mengirim foto ke layanan AI untuk dibaca; '
+                'data lain tetap di perangkat ini.',
+          ),
+          const IconTextRow(
             icon: Icons.phonelink_lock_outlined,
             text:
                 'PIN hanya mengunci akses ke aplikasi. Data di perangkat ini tetap bisa dibaca '

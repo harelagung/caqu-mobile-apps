@@ -360,12 +360,12 @@ On the emulator against the deployed API:
 
 ### Progress
 
-- [ ] R00 Amend the project docs
-- [ ] R01 Dependencies and Android configuration
-- [ ] R02 Domain: models, failures, interfaces, mapper
-- [ ] R03 Data: HTTP repository and settings
-- [ ] R04 Providers
-- [ ] R05 UI: the scan action and the apply rules
-- [ ] R06 Consent dialog and source sheet
-- [ ] R07 Tests
+- [x] R00 Amend the project docs
+- [x] R01 Dependencies and Android configuration
+- [x] R02 Domain: models, failures, interfaces, mapper
+- [x] R03 Data: HTTP repository and settings
+- [x] R04 Providers
+- [x] R05 UI: the scan action and the apply rules
+- [x] R06 Consent dialog and source sheet
+- [x] R07 Tests
 - [ ] R08 Device verification and docs

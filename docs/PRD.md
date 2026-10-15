@@ -171,6 +171,21 @@ As a user, I manage my identity in the app and reset it when needed.
 - "Hapus Semua Data" asks for confirmation, states exactly what is deleted, and does not restore the seeded sample data afterwards. It asks for the PIN only while the lock is on; with the lock off it says why there is no PIN rather than showing a field that would reject everything.
 - The app version is displayed from the package metadata, not hard-coded.
 
+### US-12 Scan a receipt
+As a user, I photograph a shopping receipt so the expense form is prefilled and I only review and save.
+
+- Given I open "Tambah Transaksi" in expense mode, then a "Scan Struk" action is offered; the scan never saves anything on its own and I always tap "Simpan".
+- Given the build has no API URL or the device reports no connection, then the action is disabled with the hint "Butuh koneksi internet" and the rest of the form still works by hand.
+- Given it is the first scan, then a consent dialog titled "Kirim foto struk?" explains the photo is sent to an AI service and not stored by Caqu, with actions "Batal" / "Lanjutkan"; nothing leaves the device before "Lanjutkan".
+- Given consent was accepted once, then the next scan skips the dialog; given I tap "Batal", then nothing is stored and nothing starts.
+- Given I continue, then a source sheet offers exactly "Ambil Foto" and "Pilih dari Galeri" for one photo, with progress text "Membaca struk..." while the photo is processed.
+- Given I cancel the picker, then the flow ends silently with no message and no network call.
+- Given the photo is not JPEG, PNG, or WebP, then the app stops before upload with the unsupported-format message and makes no network call.
+- Given the scan returns merchant, date, total, and a category suggestion, then judul is set from merchant only if empty, nominal from total only if empty, kategori from the suggestion only if none is chosen, tanggal is set when the scan returned a valid date, dompet is never set, and tipe is unchanged.
+- Given all fields were read, then I see "Periksa hasil scan sebelum menyimpan."; given some fields are null, then I see "Sebagian data tidak terbaca. Lengkapi sendiri.".
+- Given any failure, then the form stays usable by hand and shows the matching message for offline, timeout, not-a-receipt, rate limit, too large, unsupported format, or generic failure; no message contains a status code, a URL, a token, or a stack trace.
+- Given I tap "Simpan" after a scan, then a normal transaction row is written through the existing save path.
+
 ## 6. Data model
 
 Three tables: `kategori`, `dompet`, `transaksi`. A transaction belongs to at most one category

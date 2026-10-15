@@ -498,6 +498,8 @@ against `seedCategories`, not by id: an id range is only correct while the seed 
 1..8, and a deleted seeded row leaves a hole. `AppDatabase.clearAllData` is the only caller and
 runs all three deletes in one `db.transaction(...)`.
 
+The receipt scan feature (`docs/features/receipt-scan/`) adds no table, column, or index.
+
 ---
 
 ## 7. Migration strategy

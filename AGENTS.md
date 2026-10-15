@@ -5,7 +5,8 @@ Operating rules for any agent working in this repository. Read this before writi
 ## 1. Project
 
 **Caqu** (Catatan Saku) — offline personal expense tracker for Android.
-Local SQLite storage, 4-digit PIN lock. No backend, no network calls at runtime.
+Local SQLite storage, 4-digit PIN lock. Offline by default; the only sanctioned network use
+is the optional receipt scan, off in builds without `CAQU_API_BASE_URL`.
 
 | | |
 |---|---|
@@ -213,7 +214,9 @@ Do not implement any of these. They were deliberately cut, not forgotten.
 - Push notifications
 - Search history
 - The `transfer` transaction type — only `expense` and `income`
-- Cloud sync, auth, backend
+- Cloud sync and auth
+
+The optional receipt scan is in scope; see `docs/features/receipt-scan/`.
 
 ## 10. Known external issue
 

@@ -7,12 +7,19 @@ import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/design/category_style.dart';
 import 'package:caqu/features/category/domain/category.dart';
 import 'package:caqu/features/category/presentation/category_providers.dart';
+import 'package:caqu/features/receipt/domain/image_format.dart';
+import 'package:caqu/features/receipt/domain/scan_failure.dart';
+import 'package:caqu/features/receipt/domain/scanned_receipt.dart';
+import 'package:caqu/features/receipt/presentation/receipt_providers.dart';
+import 'package:caqu/features/receipt/presentation/scan_consent_dialog.dart';
+import 'package:caqu/features/receipt/presentation/scan_source_sheet.dart';
 import 'package:caqu/features/transaction/domain/transaction.dart';
 import 'package:caqu/features/transaction/domain/transaction_draft.dart';
 import 'package:caqu/features/transaction/presentation/transaction_providers.dart';
 import 'package:caqu/features/wallet/domain/wallet.dart';
 import 'package:caqu/features/wallet/presentation/wallet_name_dialog.dart';
 import 'package:caqu/features/wallet/presentation/wallet_providers.dart';
+import 'package:caqu/widgets/loading_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -41,6 +48,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   int? _dompetId;
   late DateTime _tanggal;
   bool _saving = false;
+  bool _scanning = false;
 
   /// Both rules are checked on submit rather than on change, so the form does not shout at
   /// someone who has not finished typing.
@@ -118,6 +126,10 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
               const SizedBox(height: AppSpacing.xl),
               _typeControl(),
               const SizedBox(height: AppSpacing.lg),
+              if (!_isEditing && _wantsKategori) ...[
+                _scanAction(),
+                const SizedBox(height: AppSpacing.lg),
+              ],
               _judulField(),
               const SizedBox(height: AppSpacing.lg),
               if (_wantsKategori) ...[
@@ -201,6 +213,145 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
         ],
       ],
     );
+  }
+
+  Widget _scanAction() {
+    if (_scanning) {
+      return const _ScanProgress();
+    }
+    final available = ref.watch(scanAvailableProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OutlinedButton.icon(
+          onPressed: available ? _startScan : null,
+          icon: const Icon(Icons.document_scanner_outlined),
+          label: const Text('Scan Struk'),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(AppSizes.minTouchTarget),
+            textStyle: AppTextStyles.titleMedium,
+          ),
+        ),
+        if (!available)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.sm),
+            child: Text(
+              'Butuh koneksi internet',
+              style: AppTextStyles.bodySmall.copyWith(
+                color: AppColors.textOnDarkSecondary,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _startScan() async {
+    final settings = ref.read(scanSettingsRepositoryProvider);
+    if (!await settings.hasConsented()) {
+      if (!mounted) {
+        return;
+      }
+      final accepted = await showScanConsentDialog(context);
+      if (accepted != true) {
+        return;
+      }
+      await settings.setConsented();
+      if (!mounted) {
+        return;
+      }
+    }
+    if (!mounted) {
+      return;
+    }
+    final picked = await showScanSourceSheet(
+      context,
+      imagePicker: ref.read(scanImagePickerProvider),
+    );
+    if (picked == null) {
+      return;
+    }
+    final bytes = await picked.readAsBytes();
+    if (!mounted) {
+      return;
+    }
+    final mimeType = detectImageMimeType(bytes);
+    if (mimeType == null) {
+      _showScanMessage('Format foto tidak didukung. Pilih foto JPEG, PNG, atau WebP.');
+      return;
+    }
+    setState(() => _scanning = true);
+    await ref
+        .read(scanControllerProvider.notifier)
+        .scan(bytes: bytes, mimeType: mimeType);
+    if (!mounted) {
+      return;
+    }
+    setState(() => _scanning = false);
+    final result = ref.read(scanControllerProvider);
+    final receipt = result.value;
+    if (receipt == null) {
+      _showScanMessage(_scanFailureMessage(result.error));
+      return;
+    }
+    _applyScanResult(receipt);
+  }
+
+  void _applyScanResult(ScannedReceipt receipt) {
+    final merchant = receipt.merchant;
+    if (_judul.text.isEmpty && merchant != null && merchant.isNotEmpty) {
+      _judul.text = merchant;
+    }
+    final total = receipt.total;
+    if (_amount.text.isEmpty && total != null) {
+      _amount.text = formatRupiahDigits(total);
+    }
+    final suggestion = receipt.categorySuggestion;
+    if (_kategoriId == null && suggestion != null) {
+      final categories = ref.read(categoryListProvider).value;
+      if (categories != null) {
+        final wanted = suggestion.trim().toLowerCase();
+        for (final category in categories) {
+          if (category.nama.trim().toLowerCase() == wanted) {
+            _kategoriId = category.id;
+            break;
+          }
+        }
+      }
+    }
+    final date = receipt.date;
+    if (date != null) {
+      _tanggal = dayStart(date);
+    }
+    final partial =
+        receipt.merchant == null ||
+        receipt.date == null ||
+        receipt.total == null ||
+        receipt.categorySuggestion == null;
+    setState(() {});
+    _showScanMessage(
+      partial
+          ? 'Sebagian data tidak terbaca. Lengkapi sendiri.'
+          : 'Periksa hasil scan sebelum menyimpan.',
+    );
+  }
+
+  void _showScanMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  String _scanFailureMessage(Object? error) {
+    return switch (error) {
+      ScanOffline() => 'Butuh koneksi internet untuk scan struk.',
+      ScanTimeout() => 'Pemrosesan terlalu lama. Coba lagi atau isi manual.',
+      ScanNotAReceipt() =>
+        'Foto tidak terbaca sebagai struk. Coba foto yang lebih jelas.',
+      ScanRateLimited() => 'Batas scan tercapai. Coba lagi nanti atau isi manual.',
+      ScanImageTooLarge() => 'Foto terlalu besar. Pilih foto lain.',
+      ScanUnsupportedFormat() =>
+        'Format foto tidak didukung. Pilih foto JPEG, PNG, atau WebP.',
+      _ => 'Gagal memproses struk. Isi manual atau coba lagi.',
+    };
   }
 
   Widget _judulField() {
@@ -308,7 +459,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
 
   Widget _saveButton() {
     return FilledButton(
-      onPressed: _saving ? null : _save,
+      onPressed: (_saving || _scanning) ? null : _save,
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.peachBackground,
         foregroundColor: AppColors.textOnPeachPrimary,
@@ -390,6 +541,9 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   }
 
   Future<void> _save() async {
+    if (_scanning) {
+      return;
+    }
     setState(() => _submitted = true);
     // Fail closed. An unresolved or failed wallet list leaves `_dompetId` null, so the worst case
     // here is a blocked save rather than a row written into no wallet.
@@ -450,6 +604,24 @@ abstract final class AppThemeOverrides {
         primary: AppColors.peachBackground,
         onPrimary: AppColors.textOnPeachPrimary,
       ),
+    );
+  }
+}
+
+class _ScanProgress extends StatelessWidget {
+  const _ScanProgress();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        const LoadingState(label: 'Membaca struk...'),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          'Membaca struk...',
+          style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textOnDarkPrimary),
+        ),
+      ],
     );
   }
 }
