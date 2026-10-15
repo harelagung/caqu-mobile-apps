@@ -45,4 +45,34 @@ void main() {
 
     semantics.dispose();
   }, timeout: const Timeout(Duration(seconds: 90)));
+
+  testWidgets('Sisa Uang is the all-time balance, so it holds while the period moves', (
+    tester,
+  ) async {
+    await pumpCaquApp(tester, withSamples: true);
+
+    // The hero's amount is the Text under the 'Sisa Uang' label, and the nearest Column ancestor is
+    // the figure itself. Reading it as a string keeps the assertion independent of which period the
+    // seed data happens to fall in, which the day-offset samples make date-dependent.
+    String heroAmount() {
+      final figure = find
+          .ancestor(of: find.text('Sisa Uang'), matching: find.byType(Column))
+          .first;
+      final amount = find.descendant(of: figure, matching: find.byType(Text)).last;
+      return tester.widget<Text>(amount).data!;
+    }
+
+    final bulanIni = heroAmount();
+
+    await tester.tap(find.text('Bulan Lalu'));
+    await tester.pumpAndSettle();
+    final bulanLalu = heroAmount();
+
+    await tester.tap(find.text('Semua'));
+    await tester.pumpAndSettle();
+    final semua = heroAmount();
+
+    expect(bulanLalu, bulanIni);
+    expect(semua, bulanIni);
+  }, timeout: const Timeout(Duration(seconds: 90)));
 }

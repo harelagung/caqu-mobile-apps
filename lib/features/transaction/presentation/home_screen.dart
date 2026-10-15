@@ -8,6 +8,7 @@ import 'package:caqu/features/transaction/domain/transaction.dart';
 import 'package:caqu/features/transaction/domain/transaction_filter.dart';
 import 'package:caqu/features/transaction/presentation/transaction_providers.dart';
 import 'package:caqu/features/wallet/presentation/dompet_screen.dart';
+import 'package:caqu/features/wallet/presentation/wallet_providers.dart';
 import 'package:caqu/widgets/category_tile.dart';
 import 'package:caqu/widgets/error_state.dart';
 import 'package:flutter/material.dart';
@@ -116,17 +117,19 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-/// The report summary on the peach header, in three vertical slots: the period control flush to
-/// the top, the net in the middle, the two totals at the bottom above the seam.
+/// The summary on the peach header, in three vertical slots: the period control flush to the top,
+/// the balance in the middle, the period's two totals at the bottom above the seam.
 ///
-/// It reads the shared filter rather than a period of its own, so the figure here is the same one
-/// Riwayat and Laporan are describing. Because the period is a control on this screen, moving it
-/// moves all three at once instead of leaving Home a dead end only changeable from another tab.
+/// The balance is the all-time figure from [balanceProvider], so it holds still while the period
+/// moves; only the two totals change. The totals read the shared filter rather than a period of
+/// their own, so the figures here are the same ones Riwayat and Laporan describe. Because the
+/// period is a control on this screen, moving it moves both totals at once instead of leaving Home
+/// a dead end only changeable from another tab.
 ///
 /// Two `Spacer`s put the middle slot at true centre only when the top and bottom blocks are equal
-/// height. They are not (48 against 70), so on a 432 x 864 dp device the net's label lands 22 dp
-/// above centre. A `Stack` with `Alignment.center` would fix that and cost three lines; 22 dp is
-/// not worth a second layout.
+/// height. They are not (48 against 70), so on a 432 x 864 dp device the balance's label lands 22
+/// dp above centre. A `Stack` with `Alignment.center` would fix that and cost three lines; 22 dp
+/// is not worth a second layout.
 class _PeachSummary extends ConsumerWidget {
   const _PeachSummary({required this.filter});
 
@@ -134,7 +137,9 @@ class _PeachSummary extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final balance = ref.watch(balanceProvider);
     final summary = ref.watch(monthlySummaryProvider);
+    final failed = balance.hasError || summary.hasError;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -152,21 +157,28 @@ class _PeachSummary extends ConsumerWidget {
         const Spacer(),
         // Not zeros. A zero that silently means "the read failed" is the one number a person
         // checking their spending cannot afford to be wrong about.
-        summary.when(
-          loading: () => const _SummaryPlaceholder(),
-          error: (error, stack) => ErrorState(
+        if (failed)
+          ErrorState(
             canvas: StateCanvas.peach,
-            message: 'Ringkasan periode ini gagal dimuat dari penyimpanan.',
-            onRetry: () => ref.invalidate(monthlySummaryProvider),
+            message: 'Saldo dan ringkasan gagal dimuat dari penyimpanan.',
+            onRetry: () {
+              ref.invalidate(balanceProvider);
+              ref.invalidate(monthlySummaryProvider);
+            },
+          )
+        else
+          balance.when(
+            loading: () => const _SummaryPlaceholder(),
+            error: (error, stack) => const SizedBox.shrink(),
+            data: (value) => _BalanceFigure(amount: value),
           ),
-          data: (value) => _NetFigure(amount: value.net.abs(), isIncome: value.net >= 0),
-        ),
         const Spacer(),
-        summary.maybeWhen(
-          data: (value) =>
-              _TotalsPair(expense: value.totalExpense, income: value.totalIncome),
-          orElse: () => const SizedBox.shrink(),
-        ),
+        if (!failed)
+          summary.maybeWhen(
+            data: (value) =>
+                _TotalsPair(expense: value.totalExpense, income: value.totalIncome),
+            orElse: () => const SizedBox.shrink(),
+          ),
       ],
     );
   }
@@ -257,20 +269,20 @@ class _Segment extends StatelessWidget {
   }
 }
 
-/// The middle slot: what is left over after this period. The only 44 dp figure in the app, and the
-/// one number the peach half exists to answer.
-class _NetFigure extends StatelessWidget {
-  const _NetFigure({required this.amount, required this.isIncome});
+/// The middle slot: everything left over across all time, not per period. The only 44 dp figure in
+/// the app, and the one number the peach half exists to answer. A negative balance renders as
+/// negative rather than clamped, the same rule the Dompet screen states for the same figure.
+class _BalanceFigure extends StatelessWidget {
+  const _BalanceFigure({required this.amount});
 
   final int amount;
-  final bool isIncome;
 
   @override
   Widget build(BuildContext context) {
     return _Figure(
       label: 'Sisa Uang',
-      amount: formatRupiahSigned(amount, isIncome: isIncome),
-      color: isIncome ? AppColors.incomeOnPeach : AppColors.expenseOnPeach,
+      amount: formatRupiahBalance(amount),
+      color: amount < 0 ? AppColors.expenseOnPeach : AppColors.incomeOnPeach,
       style: AppTextStyles.amountHero,
     );
   }
@@ -354,7 +366,7 @@ class _Figure extends StatelessWidget {
   }
 }
 
-/// Mirrors the two real slots: the net in the middle, the pair below the divider. Sized to the
+/// Mirrors the two real slots: the balance in the middle, the pair below the divider. Sized to the
 /// blocks they replace so the peach half does not jump when the figures arrive.
 class _SummaryPlaceholder extends StatelessWidget {
   const _SummaryPlaceholder();
