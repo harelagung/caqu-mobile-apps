@@ -406,6 +406,30 @@ Shares are computed in Dart as `total / grandTotal`. A period with no expense re
 which is the empty state — there is no division by zero to guard against because there is
 nothing to divide.
 
+### 5.3b Income by wallet
+
+`Q_INCOME_BY_WALLET`. The income half of the Laporan screen. Income carries no category (see
+§5.1), so its only dimension is the wallet it landed in.
+
+```sql
+SELECT
+  d.id                         AS dompet_id,
+  coalesce(d.nama, 'Tanpa dompet') AS nama,
+  COALESCE(SUM(t.nominal), 0)  AS total
+FROM transaksi t
+LEFT JOIN dompet d ON d.id = t.dompet_id
+WHERE t.tipe = 'income'
+  AND t.tanggal >= :from
+  AND t.tanggal <   :to
+GROUP BY d.id
+ORDER BY total DESC;
+```
+
+The shape mirrors `Q_BREAKDOWN`: the `LEFT JOIN` plus the `coalesce` gives the null-wallet group
+a row instead of dropping it, so income written before the picker existed, or left behind by a
+wallet delete, still shows as "Tanpa dompet". Grouping on `d.id` rather than `d.nama` is the same
+rule as the category query. Shares are again computed in Dart.
+
 ### 5.4 Balance
 
 `Q_BALANCE`. The single place a balance is computed.

@@ -31,7 +31,7 @@ wants three things at once: fast capture, a plain answer per category, and no ba
 
 ### Non-goals for v1
 Bank sync, shared/multi-user budgets, receipt photos, recurring transaction rules, export to
-CSV or PDF, push reminders, charts, cloud backup, and any form of account system. See
+CSV or PDF, push reminders, a charting library, cloud backup, and any form of account system. See
 `AGENTS.md` §9 for the full cut list.
 
 ## 4. Persona
@@ -154,13 +154,15 @@ As a user, I say where the money went and which pocket it came from.
 - In the Riwayat list an expense is labelled with its category and an income with its wallet,
   because an income has no category to be labelled with.
 
-### US-10 Report by category
-As a user, I see which category dominated my spending.
+### US-10 Report by category and by wallet
+As a user, I see which category dominated my spending, and where my income came from, for a period I choose.
 
-- The report screen shows the current period's total expense and a proportional bar per category, ordered largest first.
-- Each row shows the category name, the amount, and its share of total expense as a percentage.
-- Given the period has no expense, the screen shows an empty state.
-- No chart library is used; bars are layout, not plotting.
+- A direction control switches the report between Pengeluaran and Pemasukan.
+- Pengeluaran shows the period's total expense, a donut ring of the category shares, and a ranked list of categories, largest first. Each row shows the category name, the amount, and its share of the total as a percentage.
+- Pemasukan shows the period's total income and a ranked list of wallets, largest first, because income carries no category. The ring and bars use one peach hue stepped by rank, since a wallet has no stored colour.
+- Given the period has no expense (or no income), the screen shows an empty state.
+- A period control offers Bulan Ini, Bulan Lalu, Semua, and a custom range the user picks from a date picker. Picking a range writes the one shared filter, so Home and Riwayat describe the same period.
+- No chart library is used; the ring is `CustomPaint` and the bars are layout, not plotting.
 
 ### US-11 Settings
 As a user, I manage my identity in the app and reset it when needed.

@@ -7,6 +7,7 @@ import 'package:caqu/design/app_theme.dart';
 import 'package:caqu/widgets/app_shell.dart';
 import 'package:caqu/widgets/error_state.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class CaquApp extends ConsumerStatefulWidget {
@@ -49,6 +50,12 @@ class _CaquAppState extends ConsumerState<CaquApp> with WidgetsBindingObserver {
       title: 'Caqu',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.build(),
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: const [Locale('id')],
       home: switch ((databaseReady, pinConfigured)) {
         (AsyncData(), AsyncData(value: true)) => _ShellWithLock(locked: locked),
         (AsyncData(), AsyncData()) => const AppShell(),

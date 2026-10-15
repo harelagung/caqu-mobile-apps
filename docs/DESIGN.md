@@ -629,18 +629,47 @@ screen.
 
 ### 5.8 Laporan (Mode B)
 
+Dial: ENERGY 1 / RHYTHM 1 / MOTION 1. Uniform and quiet, like the rest of the sheet screens.
+
 ```
 [peach header: back icon at the left, "Laporan" centred]
 [darkSheet]
-  period label
-  "Total Pengeluaran" + amountLarge
-  per category, largest first:
+  direction segmented control: [Pengeluaran] [Pemasukan]
+  period segmented control: [Bulan Ini] [Bulan Lalu] [Semua]
+  row: custom-range dates (left) + "Pilih tanggal" trigger (right)
+  hero, for the chosen direction:
+    "Total pengeluaran" + amountSubtitle + "N kategori" | ring 132 dp
+    or "Total pemasukan" + amountSubtitle + "N dompet" | ring 132 dp
+  ranked rows, largest first:
     name              amount        share %
-    [proportional bar, FractionallySizedBox]
+    [proportional bar, 10 dp, FractionallySizedBox]
   SubRouteScaffold(active = Home, since Laporan is reached from Home)
 ```
 
-Bars are layout, not a chart. No plotting package. See `AGENTS.md` §9.
+The direction toggle is the report's lens: Pengeluaran groups by category (`Q_BREAKDOWN`),
+Pemasukan groups by wallet (`Q_INCOME_BY_WALLET`), because income carries no category. It is two
+local states, not two screens, and it resets to Pengeluaran on each visit. Both controls are the
+same segmented control, so the screen speaks one vocabulary; the order is what then when.
+
+The period control writes the one shared filter, so a range chosen here is the range Home and
+Riwayat describe too. The three named periods are a segmented control, the same control Home
+already uses, and the custom range is a separate trigger on its own line rather than a fourth
+segment: four pills wrapped to two rows on the target width, and a custom range is a different
+kind of choice, not a fourth state. `Pilih tanggal` delegates to `showDateRangePicker`; the stored
+range is half-open, so the picker is seeded with the exclusive end pulled back one day and clamped
+to today, because the current month ends in the future and the picker rejects an initial range
+past `lastDate`.
+
+The hero makes the total the screen's one focal point and puts the ring beside it as its visual
+explanation, rather than centring a ring with the figure in its hole. There is exactly one chart
+below, the ranked rows, and their proportional track is the bar chart: a second bar chart and a
+mini bar per row would say the same thing three times. The ring is `CustomPaint` and the bars are
+layout (`FractionallySizedBox`); no plotting package. See `AGENTS.md` §9.
+
+A wallet has no stored colour (see §3.1 for categories, which do). The Pemasukan ring and bars
+therefore use one hue stepped by rank: the largest wallet is full peach and each smaller one
+recedes toward the sheet. That is a sequential encoding, honest for an ordered list, and it keeps
+the report on one accent instead of inventing a palette for a table that has none.
 
 ### 5.9 Profile (Mode B)
 
@@ -766,7 +795,7 @@ so rather than trailing off after "di ".
 | Legal | Not a code artefact. Replaced by "Tentang Caqu". |
 | Search | The white search bar was on Home. Reordering Home into a 50:50 summary-and-grid split removed it, and it was the only entry point to a text search, so the feature went with it. Narrowing is by category, type, and period in the filter sheet instead. See `PRD.md` US-7. |
 | `transfer` type | Only `expense` and `income`. |
-| Chart library | Proportional bars only. |
+| Chart library | Not cut any more, but still no plotting package: the Laporan donut and bars are hand-drawn from `CustomPaint` and layout. See §5.8. |
 
 ## 7. Device verification (T27)
 

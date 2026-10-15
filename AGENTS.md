@@ -210,7 +210,7 @@ Do not implement any of these. They were deliberately cut, not forgotten.
 
 - Budget / anggaran feature
 - CSV or PDF export
-- Charts or a charting library — the report screen uses proportional bars built from `FractionallySizedBox`
+- A charting library — the report screen draws its donut from `CustomPaint` and its bars from layout (`FractionallySizedBox` / `Expanded`). Do not add a plotting package for it.
 - Push notifications
 - Search history
 - The `transfer` transaction type — only `expense` and `income`

@@ -1,6 +1,7 @@
 import 'package:caqu/core/db/database_providers.dart';
 import 'package:caqu/features/report/presentation/report_providers.dart';
 import 'package:caqu/features/transaction/presentation/transaction_providers.dart';
+import 'package:caqu/features/report/domain/wallet_breakdown.dart';
 import 'package:caqu/features/wallet/data/wallet_repository_sqflite.dart';
 import 'package:caqu/features/wallet/domain/wallet.dart';
 import 'package:caqu/features/wallet/domain/wallet_repository.dart';
@@ -37,4 +38,22 @@ final unattachedBalanceProvider = FutureProvider<int>((ref) {
 final balanceProvider = FutureProvider<int>((ref) {
   ref.watch(transactionListProvider);
   return ref.watch(reportRepositoryProvider).balance();
+}, retry: (count, error) => null);
+
+/// Q_INCOME_BY_WALLET over the shared period: the income half of the report. It lives beside
+/// [balanceProvider] rather than in `report_providers` because it watches [walletListProvider],
+/// and `report_providers` must not import this file, which already imports it for the repository.
+///
+/// [walletListProvider] is watched so a renamed or deleted wallet updates the row label without a
+/// transaction write, and [transactionListProvider] is the write signal, as on the expense side.
+final incomeByWalletProvider = FutureProvider<List<WalletBreakdown>>((ref) {
+  ref.watch(walletListProvider);
+  ref.watch(transactionListProvider);
+  final filter = ref.watch(transactionFilterProvider);
+  return ref
+      .watch(reportRepositoryProvider)
+      .incomeByWallet(
+        from: filter.from ?? DateTime(1970),
+        to: filter.to ?? DateTime(2100),
+      );
 }, retry: (count, error) => null);

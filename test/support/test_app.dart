@@ -33,13 +33,19 @@ Future<void> setUpWidgetTest() async {
 
 /// Pumps the real `CaquApp` over a fresh in-memory database. Returns the database so a test can
 /// read back what the widgets wrote.
-Future<AppDatabase> pumpCaquApp(WidgetTester tester) async {
+///
+/// [withSamples] keeps the 12 seeded transactions, which a report test needs for a non-empty
+/// breakdown. The empty default stays because the absolute totals other tests assert would include
+/// the samples.
+Future<AppDatabase> pumpCaquApp(WidgetTester tester, {bool withSamples = false}) async {
   tester.view.physicalSize = _viewport;
   tester.view.devicePixelRatio = _dpr;
   addTearDown(tester.view.reset);
 
   final appDatabase = await tester.runAsync(
-    () => openTestDatabaseWithoutSamples(factory: databaseFactoryFfiNoIsolate),
+    () => withSamples
+        ? openTestDatabase(factory: databaseFactoryFfiNoIsolate)
+        : openTestDatabaseWithoutSamples(factory: databaseFactoryFfiNoIsolate),
   );
   if (appDatabase == null) {
     throw StateError('runAsync returned before the in-memory database was open');

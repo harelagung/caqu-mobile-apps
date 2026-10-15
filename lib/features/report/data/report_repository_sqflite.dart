@@ -1,6 +1,7 @@
 import 'package:caqu/core/db/app_database.dart';
 import 'package:caqu/features/report/domain/category_breakdown.dart';
 import 'package:caqu/features/report/domain/report_repository.dart';
+import 'package:caqu/features/report/domain/wallet_breakdown.dart';
 import 'package:caqu/features/transaction/domain/monthly_summary.dart';
 
 const _transaksi = 'transaksi';
@@ -64,6 +65,38 @@ class ReportRepositorySqflite implements ReportRepository {
           nama: row['nama']! as String,
           iconCode: row['icon_code']! as int,
           colorValue: row['color_value']! as int,
+          total: row['total']! as int,
+        ),
+    ];
+  }
+
+  @override
+  Future<List<WalletBreakdown>> incomeByWallet({
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    final db = await _appDatabase.database;
+    final rows = await db.rawQuery(
+      '''
+      SELECT
+        d.id AS dompet_id,
+        coalesce(d.nama, 'Tanpa dompet') AS nama,
+        COALESCE(SUM(t.nominal), 0) AS total
+      FROM $_transaksi t
+      LEFT JOIN dompet d ON d.id = t.dompet_id
+      WHERE t.tipe = 'income'
+        AND t.tanggal >= ?
+        AND t.tanggal <  ?
+      GROUP BY d.id
+      ORDER BY total DESC
+      ''',
+      [from.millisecondsSinceEpoch, to.millisecondsSinceEpoch],
+    );
+    return [
+      for (final row in rows)
+        WalletBreakdown(
+          dompetId: row['dompet_id'] as int?,
+          nama: row['nama']! as String,
           total: row['total']! as int,
         ),
     ];

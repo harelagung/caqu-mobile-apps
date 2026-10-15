@@ -1,12 +1,16 @@
 import 'package:caqu/core/utils/currency_format.dart';
+import 'package:caqu/core/utils/date_format.dart';
 import 'package:caqu/design/app_colors.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
-import 'package:caqu/design/category_style.dart';
 import 'package:caqu/features/report/domain/category_breakdown.dart';
+import 'package:caqu/features/report/domain/wallet_breakdown.dart';
+import 'package:caqu/features/report/presentation/breakdown_style.dart';
+import 'package:caqu/features/report/presentation/report_donut_chart.dart';
 import 'package:caqu/features/report/presentation/report_providers.dart';
 import 'package:caqu/features/transaction/domain/transaction_filter.dart';
 import 'package:caqu/features/transaction/presentation/transaction_providers.dart';
+import 'package:caqu/features/wallet/presentation/wallet_providers.dart';
 import 'package:caqu/widgets/empty_state.dart';
 import 'package:caqu/widgets/error_state.dart';
 import 'package:caqu/widgets/sheet_back_button.dart';
@@ -15,14 +19,24 @@ import 'package:caqu/widgets/sub_route_scaffold.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Where the money went, by category. A pushed route, not a fourth tab — see `DESIGN.md` §5.7.
-class LaporanScreen extends ConsumerWidget {
+/// Where the money went, by category, or where it came from, by wallet. A pushed route, not a
+/// fourth tab. See `DESIGN.md` §5.7.
+///
+/// The direction is screen-local state, not a provider: it is which half of the same report the
+/// user is looking at, and it deliberately resets to Pengeluaran on every visit.
+class LaporanScreen extends ConsumerStatefulWidget {
   const LaporanScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<LaporanScreen> createState() => _LaporanScreenState();
+}
+
+class _LaporanScreenState extends ConsumerState<LaporanScreen> {
+  _ReportDirection _direction = _ReportDirection.pengeluaran;
+
+  @override
+  Widget build(BuildContext context) {
     final filter = ref.watch(transactionFilterProvider);
-    final rows = ref.watch(categoryBreakdownProvider);
     return SubRouteScaffold(
       child: SheetScreen(
         title: 'Laporan',
@@ -35,29 +49,179 @@ class LaporanScreen extends ConsumerWidget {
             AppSpacing.xxl,
           ),
           children: [
-            Text(
-              periodLabelText(filter),
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textOnDarkSecondary,
-              ),
+            _DirectionControl(
+              direction: _direction,
+              onChanged: (next) => setState(() => _direction = next),
             ),
-            const SizedBox(height: AppSpacing.lg),
-            rows.when(
-              loading: () => const _BreakdownSkeleton(),
-              error: (error, stack) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
-                child: ErrorState(
-                  message: 'Laporan tidak bisa dihitung dari penyimpanan.',
-                  onRetry: () => ref.invalidate(categoryBreakdownProvider),
-                ),
-              ),
-              data: (breakdown) => _Body(breakdown: breakdown, filter: filter),
-            ),
+            const SizedBox(height: AppSpacing.md),
+            _PeriodControl(filter: filter),
+            const SizedBox(height: AppSpacing.xl),
+            if (_direction == _ReportDirection.pengeluaran)
+              _ExpenseSection(filter: filter)
+            else
+              _IncomeSection(filter: filter),
           ],
         ),
       ),
     );
   }
+}
+
+enum _ReportDirection {
+  pengeluaran('Pengeluaran'),
+  pemasukan('Pemasukan');
+
+  const _ReportDirection(this.label);
+
+  final String label;
+}
+
+/// The report's lens. A segmented control like the period below it, so the screen speaks one
+/// control vocabulary. The order is what then when: the direction changes what the report is
+/// about, the period changes which slice of it.
+class _DirectionControl extends StatelessWidget {
+  const _DirectionControl({required this.direction, required this.onChanged});
+
+  final _ReportDirection direction;
+  final ValueChanged<_ReportDirection> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return _SegmentedBox(
+      children: [
+        for (final option in _ReportDirection.values)
+          _Segment(
+            label: option.label,
+            selected: direction == option,
+            onTap: () => onChanged(option),
+          ),
+      ],
+    );
+  }
+}
+
+class _ExpenseSection extends ConsumerWidget {
+  const _ExpenseSection({required this.filter});
+
+  final TransactionFilter filter;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final rows = ref.watch(categoryBreakdownProvider);
+    return rows.when(
+      loading: () => const _BreakdownSkeleton(),
+      error: (error, stack) =>
+          _ReportError(onRetry: () => ref.invalidate(categoryBreakdownProvider)),
+      data: (breakdown) {
+        if (breakdown.isEmpty) {
+          return _EmptyReport(
+            icon: Icons.donut_large_outlined,
+            title: 'Belum ada pengeluaran',
+            body: _emptyBody(filter),
+          );
+        }
+        final total = breakdown.fold<int>(0, (sum, row) => sum + row.total);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _HeroSummary(
+              caption: 'Total pengeluaran',
+              total: total,
+              countLabel: '${breakdown.length} kategori',
+              semanticLabel: 'Pengeluaran per kategori',
+              slices: [
+                for (final row in breakdown)
+                  DonutSlice(color: breakdownStyle(row).color, value: row.total),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            for (final row in breakdown) _expenseRow(row, total),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _expenseRow(CategoryBreakdown row, int total) {
+    final style = breakdownStyle(row);
+    return _ShareRow(
+      icon: style.icon,
+      iconBackground: style.tiledBackground,
+      iconColor: style.color,
+      barColor: style.color,
+      label: row.nama,
+      amount: row.total,
+      share: row.shareOf(total),
+    );
+  }
+}
+
+class _IncomeSection extends ConsumerWidget {
+  const _IncomeSection({required this.filter});
+
+  final TransactionFilter filter;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final rows = ref.watch(incomeByWalletProvider);
+    return rows.when(
+      loading: () => const _BreakdownSkeleton(),
+      error: (error, stack) =>
+          _ReportError(onRetry: () => ref.invalidate(incomeByWalletProvider)),
+      data: (income) {
+        if (income.isEmpty) {
+          return _EmptyReport(
+            icon: Icons.account_balance_wallet_outlined,
+            title: 'Belum ada pemasukan',
+            body: _emptyIncomeBody(filter),
+          );
+        }
+        final total = income.fold<int>(0, (sum, row) => sum + row.total);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _HeroSummary(
+              caption: 'Total pemasukan',
+              total: total,
+              countLabel: '${income.length} dompet',
+              semanticLabel: 'Pemasukan per dompet',
+              slices: [
+                for (final (rank, row) in income.indexed)
+                  DonutSlice(
+                    color: _incomeRampColor(rank, income.length),
+                    value: row.total,
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            for (final (rank, row) in income.indexed)
+              _incomeRow(row, rank, income.length, total),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _incomeRow(WalletBreakdown row, int rank, int count, int total) {
+    return _ShareRow(
+      icon: Icons.account_balance_wallet_outlined,
+      iconBackground: AppColors.darkSheetElevated,
+      iconColor: AppColors.textOnDarkSecondary,
+      barColor: _incomeRampColor(rank, count),
+      label: row.nama,
+      amount: row.total,
+      share: row.shareOf(total),
+    );
+  }
+}
+
+/// The wallet has no stored colour, so the income ring and bars use one hue stepped by rank: the
+/// largest wallet is full peach and each smaller one recedes toward the sheet. Sequential, not
+/// categorical, which is honest for an ordered list and keeps the report on one accent.
+Color _incomeRampColor(int rank, int count) {
+  if (count <= 1) return AppColors.peachBackground;
+  final t = rank / (count - 1) * 0.62;
+  return Color.lerp(AppColors.peachBackground, AppColors.darkSheetElevated, t)!;
 }
 
 /// "on this period" is the only thing the user cannot read off the label already above, so the
@@ -71,54 +235,358 @@ String _emptyBody(TransactionFilter filter) {
   return 'Tidak ada pengeluaran yang bisa dirinci ${labelForPeriod(period).toLowerCase()}.';
 }
 
-class _Body extends StatelessWidget {
-  const _Body({required this.breakdown, required this.filter});
+String _emptyIncomeBody(TransactionFilter filter) {
+  final period = periodLabelFor(filter);
+  if (period == null) {
+    return 'Laporan menampilkan pemasukan per dompet untuk periode yang dipilih.';
+  }
+  return 'Tidak ada pemasukan yang bisa dirinci ${labelForPeriod(period).toLowerCase()}.';
+}
 
-  final List<CategoryBreakdown> breakdown;
+/// The report's own period control. It writes the one shared filter the rest of the app reads, so
+/// a range chosen here is the range Home and Riwayat describe too.
+///
+/// A segmented control rather than a row of pills: the three named periods are the same control
+/// Home already shows, and the custom range is a different kind of choice, not a fourth segment.
+/// Putting the date trigger on its own line keeps the segment labels at full size instead of
+/// forcing four choices to wrap across two rows.
+class _PeriodControl extends ConsumerWidget {
+  const _PeriodControl({required this.filter});
+
   final TransactionFilter filter;
 
   @override
-  Widget build(BuildContext context) {
-    if (breakdown.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
-        child: EmptyState(
-          icon: Icons.donut_large_outlined,
-          title: 'Belum ada pengeluaran',
-          body: _emptyBody(filter),
-        ),
-      );
-    }
-    final total = breakdown.fold<int>(0, (sum, row) => sum + row.total);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final period = periodLabelFor(filter);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Total Pengeluaran',
-          style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textOnDarkSecondary),
+        _SegmentedBox(
+          children: [
+            for (final option in TransactionPeriod.values)
+              _Segment(
+                label: labelForPeriod(option),
+                selected: period == option,
+                onTap: () =>
+                    ref.read(transactionFilterProvider.notifier).setPeriod(option),
+              ),
+          ],
         ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          formatRupiah(total),
-          style: AppTextStyles.amountLarge.copyWith(color: AppColors.neutralAmount),
+        const SizedBox(height: AppSpacing.sm),
+        Row(
+          children: [
+            if (period == null) ...[
+              const Icon(Icons.event, size: 16, color: AppColors.textOnDarkSecondary),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  _rangeLabel(filter),
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: AppColors.textOnDarkSecondary,
+                  ),
+                ),
+              ),
+            ] else
+              const Spacer(),
+            _CustomRangeButton(
+              label: period == null ? 'Ubah tanggal' : 'Pilih tanggal',
+              onTap: () => _pickRange(context, ref),
+            ),
+          ],
         ),
-        const SizedBox(height: AppSpacing.xl),
-        for (final row in breakdown) _BreakdownRow(row: row, total: total),
+      ],
+    );
+  }
+
+  Future<void> _pickRange(BuildContext context, WidgetRef ref) async {
+    final today = dayStart(DateTime.now());
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(today.year - 5),
+      lastDate: today,
+      initialDateRange: _initialRange(filter, today),
+      helpText: 'Pilih rentang laporan',
+      saveText: 'Terapkan',
+      builder: (context, child) => Theme(
+        data: Theme.of(context).copyWith(
+          datePickerTheme: const DatePickerThemeData(
+            backgroundColor: AppColors.darkSheetElevated,
+            headerBackgroundColor: AppColors.darkSheet,
+            headerForegroundColor: AppColors.textOnDarkPrimary,
+            dividerColor: AppColors.hairline,
+            rangeSelectionBackgroundColor: AppColors.peachBackground,
+          ),
+        ),
+        child: child!,
+      ),
+    );
+    if (picked == null) return;
+    // Read the applied filter after the await: the picker can outlive a write from another screen,
+    // and replacing merges onto a stale copy would drop it.
+    final applied = ref.read(transactionFilterProvider);
+    ref
+        .read(transactionFilterProvider.notifier)
+        .replace(
+          applied.copyWith(from: dayStart(picked.start), to: dayEndExclusive(picked.end)),
+        );
+  }
+}
+
+/// A custom range is stored half-open, so the picker is seeded with the exclusive end pulled back
+/// one day and clamped to today: the current month ends in the future, and `showDateRangePicker`
+/// rejects an initial range past `lastDate`.
+DateTimeRange? _initialRange(TransactionFilter filter, DateTime today) {
+  final from = filter.from;
+  if (from == null) return null;
+  final start = dayStart(from);
+  final storedEnd = filter.to?.subtract(const Duration(days: 1)) ?? start;
+  final end = storedEnd.isAfter(today) ? today : storedEnd;
+  if (start.isAfter(end)) return DateTimeRange(start: today, end: today);
+  return DateTimeRange(start: start, end: end);
+}
+
+String _rangeLabel(TransactionFilter filter) {
+  final from = filter.from;
+  if (from == null) return 'Semua tanggal';
+  final lastDay = filter.to?.subtract(const Duration(days: 1)) ?? from;
+  return '${formatTanggalPendek(from)} - ${formatTanggalPendek(lastDay)}';
+}
+
+/// The bordered, clipped box both segmented controls share, so the direction and the period read
+/// as the same kind of control.
+class _SegmentedBox extends StatelessWidget {
+  const _SegmentedBox({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border.all(color: AppColors.hairline),
+        borderRadius: BorderRadius.circular(AppRadius.card),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        child: SizedBox(
+          height: AppSizes.minTouchTarget,
+          child: Row(children: [for (final child in children) Expanded(child: child)]),
+        ),
+      ),
+    );
+  }
+}
+
+/// One segment of a segmented control. The selected segment is the only peach fill in its box, so
+/// the state reads without a label above it. The label is `titleMedium` like Home's segments, and
+/// `FittedBox` is what keeps a long word such as "Pengeluaran" or "Bulan Lalu" on one line at full
+/// size rather than ellipsizing it.
+class _Segment extends StatelessWidget {
+  const _Segment({required this.label, required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      excludeSemantics: true,
+      child: Material(
+        color: selected ? AppColors.peachBackground : Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: AppTextStyles.titleMedium.copyWith(
+                    color: selected
+                        ? AppColors.textOnPeachPrimary
+                        : AppColors.textOnDarkSecondary,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The one way into a period the three segments cannot express. A text trigger rather than a
+/// fourth pill, because it is an affordance for a different control, not a fourth state of this
+/// one.
+class _CustomRangeButton extends StatelessWidget {
+  const _CustomRangeButton({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: AppSpacing.sm,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.calendar_month_outlined,
+                size: 18,
+                color: AppColors.peachBackground,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Text(
+                label,
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.peachBackground,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyReport extends StatelessWidget {
+  const _EmptyReport({required this.icon, required this.title, required this.body});
+
+  final IconData icon;
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+      child: EmptyState(icon: icon, title: title, body: body),
+    );
+  }
+}
+
+class _ReportError extends StatelessWidget {
+  const _ReportError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxl),
+      child: ErrorState(
+        message: 'Laporan tidak bisa dihitung dari penyimpanan.',
+        onRetry: onRetry,
+      ),
+    );
+  }
+}
+
+/// The screen's focal point: the period total, with the ring beside it as its visual explanation.
+/// The number leads and the chart follows, which is the opposite of the dashboard default of a
+/// centred ring holding the figure in its hole. Two elements, two jobs: the total answers "how
+/// much", the ring answers "split how", and neither repeats a chart below.
+class _HeroSummary extends StatelessWidget {
+  const _HeroSummary({
+    required this.caption,
+    required this.total,
+    required this.countLabel,
+    required this.semanticLabel,
+    required this.slices,
+  });
+
+  final String caption;
+  final int total;
+  final String countLabel;
+  final String semanticLabel;
+  final List<DonutSlice> slices;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                caption,
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.textOnDarkSecondary,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  formatRupiah(total),
+                  style: AppTextStyles.amountSubtitle.copyWith(
+                    color: AppColors.neutralAmount,
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                countLabel,
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: AppColors.textOnDarkSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: AppSpacing.lg),
+        SizedBox(
+          width: 132,
+          height: 132,
+          child: ReportDonutChart(slices: slices, semanticLabel: semanticLabel),
+        ),
       ],
     );
   }
 }
 
-class _BreakdownRow extends StatelessWidget {
-  const _BreakdownRow({required this.row, required this.total});
+/// One ranked row, shared by both directions. Only the icon, its tile colour and the bar colour
+/// differ; the shape, typography, and the share bar are the same, which is why this is one widget
+/// and not two.
+class _ShareRow extends StatelessWidget {
+  const _ShareRow({
+    required this.icon,
+    required this.iconBackground,
+    required this.iconColor,
+    required this.barColor,
+    required this.label,
+    required this.amount,
+    required this.share,
+  });
 
-  final CategoryBreakdown row;
-  final int total;
+  final IconData icon;
+  final Color iconBackground;
+  final Color iconColor;
+  final Color barColor;
+  final String label;
+  final int amount;
+  final double share;
 
   @override
   Widget build(BuildContext context) {
-    final style = styleFor(row.colorValue, row.iconCode);
-    final share = row.shareOf(total);
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: Column(
@@ -130,15 +598,15 @@ class _BreakdownRow extends StatelessWidget {
                 width: AppSizes.categoryIconTile,
                 height: AppSizes.categoryIconTile,
                 decoration: BoxDecoration(
-                  color: style.tiledBackground,
+                  color: iconBackground,
                   borderRadius: BorderRadius.circular(AppRadius.card / 2),
                 ),
-                child: Icon(style.icon, color: style.color, size: 20),
+                child: Icon(icon, color: iconColor, size: 20),
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
-                  row.nama,
+                  label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodyLarge.copyWith(
@@ -148,7 +616,7 @@ class _BreakdownRow extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.sm),
               Text(
-                formatRupiah(row.total),
+                formatRupiah(amount),
                 style: AppTextStyles.amountMedium.copyWith(
                   color: AppColors.neutralAmount,
                 ),
@@ -167,18 +635,20 @@ class _BreakdownRow extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          _Bar(share: share, color: style.color),
+          _Bar(share: share, color: barColor),
         ],
       ),
     );
   }
 }
 
-/// The bar is layout, not plotting — a `FractionallySizedBox` whose width factor is the share.
-/// See `AGENTS.md` §9: no charting package in v1.
+/// The bar is layout, not plotting: a `FractionallySizedBox` whose width factor is the share. It
+/// is the report's one bar chart, because the ranked rows are what replace a separate chart. The
+/// track is 10 dp rather than a hairline so it reads as a chart and not as a divider. See
+/// `AGENTS.md` §9: no plotting package.
 ///
-/// The floor keeps a real category visible. At 0.4% the bar is a quarter of a pixel, which reads
-/// as "this category is not in the report" — the opposite of what the number above it says.
+/// The floor keeps a real row visible. At 0.4% the bar is a quarter of a pixel, which reads as
+/// "this entry is not in the report", the opposite of what the number above it says.
 class _Bar extends StatelessWidget {
   const _Bar({required this.share, required this.color});
 
@@ -190,7 +660,7 @@ class _Bar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 8,
+      height: 10,
       child: LayoutBuilder(
         builder: (context, constraints) => Stack(
           children: [
@@ -226,6 +696,9 @@ String formatPercent(double share) {
       : '${percent.toStringAsFixed(1)}%';
 }
 
+/// Traces the real layout: a caption, a figure, a count and the ring on the hero line, then row
+/// placeholders. A skeleton that does not match where the content lands makes the screen jump when
+/// the data arrives.
 class _BreakdownSkeleton extends StatelessWidget {
   const _BreakdownSkeleton();
 
@@ -234,22 +707,30 @@ class _BreakdownSkeleton extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 140,
-          height: 12,
-          decoration: BoxDecoration(
-            color: AppColors.darkSheetElevated,
-            borderRadius: BorderRadius.circular(AppRadius.pill),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Container(
-          width: 180,
-          height: 24,
-          decoration: BoxDecoration(
-            color: AppColors.darkSheetElevated,
-            borderRadius: BorderRadius.circular(AppRadius.pill),
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _SkeletonBar(width: 132, height: 12),
+                  const SizedBox(height: AppSpacing.sm),
+                  _SkeletonBar(width: 168, height: 26),
+                  const SizedBox(height: AppSpacing.sm),
+                  _SkeletonBar(width: 84, height: 12),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.lg),
+            Container(
+              width: 132,
+              height: 132,
+              decoration: const BoxDecoration(
+                color: AppColors.darkSheetElevated,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: AppSpacing.xl),
         for (var i = 0; i < 4; i++)
@@ -264,6 +745,25 @@ class _BreakdownSkeleton extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _SkeletonBar extends StatelessWidget {
+  const _SkeletonBar({required this.width, required this.height});
+
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: AppColors.darkSheetElevated,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
     );
   }
 }

@@ -31,11 +31,26 @@ void main() {
 
   Future<int> kategoriIdOf(String nama) => findKategoriId(appDatabase, nama);
 
+  Future<int> dompetIdOf(String nama) async {
+    final db = await appDatabase.database;
+    final rows = await db.query('dompet', where: 'nama = ?', whereArgs: [nama]);
+    return rows.first['id']! as int;
+  }
+
+  Future<int> addWallet(String nama) async {
+    final db = await appDatabase.database;
+    return db.insert('dompet', {
+      'nama': nama,
+      'created_at': DateTime.now().millisecondsSinceEpoch,
+    });
+  }
+
   Future<Transaction> add({
     required String judul,
     required int nominal,
     required TransactionType tipe,
     int? kategoriId,
+    int? dompetId,
     DateTime? tanggal,
   }) => insertTransaksi(
     appDatabase,
@@ -44,6 +59,7 @@ void main() {
     nominal: nominal,
     tipe: tipe,
     kategoriId: kategoriId,
+    dompetId: dompetId,
     tanggal: tanggal,
   );
 
@@ -266,6 +282,86 @@ void main() {
         from: DateTime(1999, 1, 1),
         to: DateTime(1999, 2, 1),
       );
+      expect(rows, isEmpty);
+    });
+  });
+
+  group('Q_INCOME_BY_WALLET', () {
+    test('groups income per wallet, largest first', () async {
+      final utama = await dompetIdOf('Dompet Utama');
+      final tabungan = await addWallet('Tabungan');
+      await add(
+        judul: 'gaji',
+        nominal: 5000000,
+        tipe: TransactionType.income,
+        dompetId: utama,
+      );
+      await add(
+        judul: 'bonus',
+        nominal: 1000000,
+        tipe: TransactionType.income,
+        dompetId: tabungan,
+      );
+      await add(
+        judul: 'bunga',
+        nominal: 500000,
+        tipe: TransactionType.income,
+        dompetId: utama,
+      );
+
+      final rows = await reports.incomeByWallet(from: from, to: to);
+
+      expect(rows.map((r) => r.nama).toList(), ['Dompet Utama', 'Tabungan']);
+      expect(rows.map((r) => r.total).toList(), [5500000, 1000000]);
+    });
+
+    test('keeps income with no wallet as its own row', () async {
+      await add(
+        judul: 'pemasukan tanpa dompet',
+        nominal: 30000,
+        tipe: TransactionType.income,
+      );
+
+      final rows = await reports.incomeByWallet(from: from, to: to);
+
+      expect(rows, hasLength(1));
+      expect(rows.single.nama, 'Tanpa dompet');
+      expect(rows.single.isUnassigned, isTrue);
+    });
+
+    test('ignores expenses', () async {
+      final utama = await dompetIdOf('Dompet Utama');
+      await add(
+        judul: 'belanja',
+        nominal: 50000,
+        tipe: TransactionType.expense,
+        dompetId: utama,
+      );
+      await add(
+        judul: 'gaji',
+        nominal: 5000000,
+        tipe: TransactionType.income,
+        dompetId: utama,
+      );
+
+      final rows = await reports.incomeByWallet(from: from, to: to);
+
+      expect(rows, hasLength(1));
+      expect(rows.single.total, 5000000);
+    });
+
+    test('the end instant is outside the range', () async {
+      final utama = await dompetIdOf('Dompet Utama');
+      await add(
+        judul: 'tepat di batas',
+        nominal: 5000,
+        tipe: TransactionType.income,
+        dompetId: utama,
+        tanggal: to,
+      );
+
+      final rows = await reports.incomeByWallet(from: from, to: to);
+
       expect(rows, isEmpty);
     });
   });

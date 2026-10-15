@@ -392,6 +392,85 @@ need `flutter test` green.
 
 ---
 
+- [x] **F07** — The user asked for a self-chosen range and charts on Laporan
+  `analyze clean · 258 tests green (two added) · one request, one screen, no plotting package ·
+  the report gained its own period control: Bulan Ini / Bulan Lalu / Semua plus "Pilih Tanggal",
+  which opens showDateRangePicker. It writes the one shared filter the rest of the app reads, so a
+  range chosen here is the range Home and Riwayat describe too, rather than a second period that
+  could disagree with them · the filter is stored half-open, so the picker is seeded with the
+  exclusive end pulled back one day and clamped to today: forPeriod(bulanIni) ends on the first of
+  next month, which is in the future, and showDateRangePicker rejects an initial range past
+  lastDate. Picking a range converts back with dayStart(picked.start) and dayEndExclusive(picked.end),
+  so the end day is included · the custom range has no segment to light up, so its dates are echoed
+  below the chip row instead of leaving the control looking broken · the charts are hand-drawn:
+  CategoryDonutChart is a CustomPaint ring with a small gap between arcs, because four of the eight
+  category colours sit within 1.05:1 of each other and would otherwise read as one arc. Each arc
+  falls back to the uncategorised colour when color_value is 0, the value the query coalesces a null
+  category to · CategoryBarChart is one column per category, bar height a FractionallySizedBox
+  scaled to the period's largest, icon-labelled and wrapped in a FittedBox so a long category list
+  cannot overflow the row · breakdownStyle moved to its own file so both charts read the same
+  mapping · the donut's hole carries the period total, and the ring is paired with the existing
+  per-row bars rather than replacing them · AGENTS.md §9, DESIGN.md §5.8 and §6, and PRD.md US-10
+  were updated: charts are no longer cut, but a plotting package still is · flutter_localizations
+  was added and app.dart pinned to Locale('id'), without which the range picker rendered English
+  month names and actions in an otherwise Indonesian app. It is an SDK dependency, already
+  compatible with the intl ^0.20.3 the project had · two widget tests in laporan_report_test.dart
+  over the seeded rows: the report draws the donut and the bar chart, and Pilih Tanggal opens the
+  picker and closing it returns to the report. pumpCaquApp gained a withSamples flag, defaulting to
+  the old empty database so the absolute-total tests are untouched`
+
+---
+
+- [x] **F08** — The report read as AI slop, so it went through the antislop filter
+  `analyze clean · 258 tests green (same two, restructured) · one report screen, antislop DURING
+  mode · the audit found the classic dashboard pile-up: a donut, a vertical bar chart and a mini
+  bar per row all encoding the same category shares, a centred ring holding the total in its hole,
+  no clear focal point, and four period pills that wrapped to a second row at 393 dp · the fix is
+  subtraction and hierarchy, not decoration · CategoryBarChart is deleted; its per-category columns
+  were a third telling of what the rows already say, and with a user-created category list the
+  columns crowded · the report now has one bar chart, the ranked rows, drawn at 10 dp so the track
+  reads as a chart rather than a divider · the hero is the total: "Total pengeluaran" in
+  amountSubtitle, the category count under it, and a 132 dp ring beside it as the visual
+  explanation. The figure leads and the chart follows, which is the inverse of the dashboard default
+  and gives the screen its one focal point · the donut painter draws its band as a fraction of the
+  box (16%) so the same widget works small beside the total · the period control is now the
+  segmented control Home already uses for the three named periods, with the custom range as a
+  separate "Pilih tanggal" trigger on the next line and the chosen dates echoed on the left rail.
+  Four pills wrapped; a separate trigger does not, and it keeps the segment labels at full size ·
+  the skeleton was a generic circle plus a big block; it now traces the hero and the rows, so data
+  arrival does not jump the layout · DESIGN.md §5.8 records the new layout and the dial
+  ENERGY 1 / RHYTHM 1 / MOTION 1. No new tokens and no new assets; the calendar icon is the only
+  glyph added and it labels the control it opens. The report still shows empty, loading and error
+  states, and no text sits on the ring's colour`
+
+---
+
+- [x] **F09** — The report was expense-only, so it gained a Pengeluaran / Pemasukan toggle
+  `analyze clean · 263 tests green (five added) · the question was "why only expenses", and the
+  answer was structural: the report is a category breakdown, and since F06 income never writes a
+  kategori_id, so a category pie for income cannot exist. Income has exactly one dimension, the
+  wallet, so the income side groups by wallet instead · schema unchanged, one new query ·
+  Q_INCOME_BY_WALLET mirrors Q_BREAKDOWN: LEFT JOIN dompet, WHERE tipe='income', GROUP BY d.id,
+  coalesce(d.nama,'Tanpa dompet') so income written before the picker, or detached by a wallet
+  delete, still gets a row. Documented in DATABASE.md §5.3b · the direction is local screen state,
+  not a provider: it is which half of the same report is on screen and it resets to Pengeluaran
+  each visit · both the direction and the period are the same bordered segmented control, so the
+  screen speaks one control vocabulary; the order is what then when · the hero, the ring and the
+  ranked row became parameterised and shared: the expense side feeds category styles, the income
+  side a neutral wallet icon. The row is one widget with an icon, a tile colour and a bar colour,
+  because only those three differ · a wallet has no stored colour, so the income ring and bars use
+  one peach hue stepped by rank (largest full peach, each smaller one recedes), a sequential
+  encoding for an ordered list that keeps the screen on one accent · the income provider lives in
+  wallet_providers, not report_providers, because it watches walletListProvider and report_providers
+  already sits upstream of wallet_providers through reportRepositoryProvider; putting it in the
+  report file would have closed the very import cycle the monthly-summary provider was moved to
+  break · empty and error states exist for both directions · five tests: four in
+  report_repository_test (grouping per wallet largest first, the null-wallet row, expenses ignored,
+  the half-open end) and one widget test that taps Pemasukan and asserts the income total and the
+  wallet row, over a seeded month that includes one income row`
+
+---
+
 ## Environment
 
 | | |
@@ -409,6 +488,7 @@ need `flutter test` green.
 - [x] Confirm Sora is rendering and not silently falling back to Roboto — confirmed in T27, see
       `DESIGN.md` §7.4: bundled in the APK, in `FontManifest.json`, and the glyphs are Sora
 - [ ] Re-record the screenshots that the two T27 fixes invalidated: Home now shows a white search
-      bar, and Dompet and Laporan now carry a bottom nav. `04-home.png`, `15-dompet.png` and
+      bar, and Dompet and Laporan now carry a bottom nav. `16-laporan.png` also predates F07, which
+      added the period control and the donut and bar charts. `04-home.png`, `15-dompet.png` and
       `16-laporan.png` still show the old rendering
 - [ ] `flutter build apk --release` if a release APK is required
