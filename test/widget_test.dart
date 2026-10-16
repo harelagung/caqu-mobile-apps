@@ -40,7 +40,7 @@ void main() {
     await tester.pump();
 
     expect(find.byType(ErrorState), findsNothing);
-    expect(find.text('Caqu'), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
   });
 
   testWidgets('a gate that fails offers a retry, not a silent splash', (tester) async {

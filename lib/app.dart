@@ -1,6 +1,5 @@
 import 'package:caqu/core/db/database_providers.dart';
 import 'package:caqu/design/app_colors.dart';
-import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/features/auth/presentation/auth_providers.dart';
 import 'package:caqu/features/auth/presentation/lock_screen.dart';
 import 'package:caqu/design/app_theme.dart';
@@ -112,18 +111,10 @@ class _Splash extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const ColoredBox(
-      color: AppColors.sheet,
+    return Container(
+      decoration: const BoxDecoration(gradient: AppColors.brandCanvasGradient),
       child: Center(
-        child: Text(
-          'Caqu',
-          style: TextStyle(
-            fontFamily: AppTextStyles.fontFamily,
-            fontSize: 26,
-            fontWeight: FontWeight.w700,
-            color: AppColors.brand,
-          ),
-        ),
+        child: Image.asset('assets/images/logo_glyph.png', width: 128, height: 128),
       ),
     );
   }
