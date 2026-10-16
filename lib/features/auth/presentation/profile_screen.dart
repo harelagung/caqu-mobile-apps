@@ -8,12 +8,9 @@ import 'package:caqu/features/auth/presentation/auth_providers.dart';
 import 'package:caqu/features/auth/presentation/change_pin_screen.dart';
 import 'package:caqu/features/auth/presentation/create_pin_screen.dart';
 import 'package:caqu/features/auth/presentation/reset_data_dialog.dart';
-import 'package:caqu/features/category/presentation/category_list_screen.dart';
-import 'package:caqu/features/wallet/presentation/dompet_screen.dart';
 import 'package:caqu/widgets/confirm_dialog.dart';
 import 'package:caqu/widgets/icon_text_row.dart';
 import 'package:caqu/widgets/profile_header.dart';
-import 'package:caqu/widgets/quick_action_card.dart';
 import 'package:caqu/widgets/settings_menu_tile.dart';
 import 'package:caqu/widgets/sheet_screen.dart';
 import 'package:flutter/material.dart';
@@ -21,9 +18,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Mode B, and the only tab that is not a list.
 ///
-/// The three quick actions straddle the seam as a `Stack` sibling of the [SheetScreen] rather than
-/// as children of it. The dark sheet clips to its rounded corners, so a card placed inside it
-/// cannot cross the seam no matter how far it is translated up.
+/// Peach header with the profile identity, then the dark sheet with the settings rows.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -48,135 +43,82 @@ class ProfileScreen extends ConsumerWidget {
               ? _disableLock(context, ref)
               : _enableLock(context, ref);
 
-    return Stack(
-      children: [
-        SheetScreen(
-          header: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
-            child: ProfileHeader(
-              greeting: 'Halo',
-              name: name,
-              avatarColor: Color(avatar),
-              onEdit: () => _editName(context, ref, name),
-            ),
-          ),
-          headerHeight: AppSizes.profileHeaderHeight,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // The part of the quick action band that hangs below the seam. The body does not
-              // scroll, so nothing can travel behind the cards.
-              const SizedBox(
-                height:
-                    AppSizes.quickActionRowHeight - AppSizes.quickActionCardsAboveSeam,
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SettingsMenuTile(
-                      icon: Icons.lock_outline,
-                      label: 'Kunci Aplikasi',
-                      // The whole row toggles, not just the switch. A 32 dp switch at the
-                      // trailing edge is a target nobody aims at on a 56 dp row that looks
-                      // exactly as pressable as the rest of the screen.
-                      onTap: toggleLock,
-                      trailing: _LockSwitch(
-                        enabled: pinConfigured.value == true,
-                        onChanged: (value) => value
-                            ? _enableLock(context, ref)
-                            : _disableLock(context, ref),
-                      ),
-                    ),
-                    // Nothing to change when there is no PIN, so the row does not exist rather
-                    // than existing disabled.
-                    if (pinConfigured.value == true)
-                      SettingsMenuTile(
-                        icon: Icons.pin_outlined,
-                        label: 'Ganti PIN',
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const ChangePinScreen(),
-                          ),
-                        ),
-                      ),
-                    SettingsMenuTile(
-                      icon: Icons.delete_sweep_outlined,
-                      label: 'Hapus Semua Data',
-                      onTap: () => showResetDataDialog(context),
-                    ),
-                    SettingsMenuTile(
-                      icon: Icons.info_outline,
-                      label: 'Tentang Caqu',
-                      onTap: () => showTentangCaquSheet(context),
-                    ),
-                  ],
-                ),
-              ),
-              const Spacer(),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSizes.screenPadding,
-                  AppSpacing.md,
-                  AppSizes.screenPadding,
-                  AppSpacing.lg,
-                ),
-                child: Text(
-                  appVersionLabel,
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.textOnDarkSecondary,
-                  ),
-                ),
-              ),
-            ],
-          ),
+    return SheetScreen(
+      header: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
+        child: ProfileHeader(
+          greeting: 'Halo',
+          name: name,
+          avatarColor: Color(avatar),
+          onEdit: () => _editName(context, ref, name),
         ),
-        Positioned(
-          left: AppSizes.screenPadding,
-          right: AppSizes.screenPadding,
-          top:
-              MediaQuery.paddingOf(context).top +
-              AppSizes.profileHeaderHeight -
-              AppSizes.quickActionCardsAboveSeam,
-          child: SizedBox(
-            height: AppSizes.quickActionRowHeight,
-            child: Row(
+      ),
+      headerHeight: AppSizes.profileHeaderHeight,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: AppSpacing.lg),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: QuickActionCard(
-                    icon: Icons.category_outlined,
-                    label: 'Kategori',
+                SettingsMenuTile(
+                  icon: Icons.lock_outline,
+                  label: 'Kunci Aplikasi',
+                  // The whole row toggles, not just the switch. A 32 dp switch at the
+                  // trailing edge is a target nobody aims at on a 56 dp row that looks
+                  // exactly as pressable as the rest of the screen.
+                  onTap: toggleLock,
+                  trailing: _LockSwitch(
+                    enabled: pinConfigured.value == true,
+                    onChanged: (value) =>
+                        value ? _enableLock(context, ref) : _disableLock(context, ref),
+                  ),
+                ),
+                // Nothing to change when there is no PIN, so the row does not exist rather
+                // than existing disabled.
+                if (pinConfigured.value == true)
+                  SettingsMenuTile(
+                    icon: Icons.pin_outlined,
+                    label: 'Ganti PIN',
                     onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(builder: (_) => const CategoryListScreen()),
+                      MaterialPageRoute<void>(builder: (_) => const ChangePinScreen()),
                     ),
                   ),
+                SettingsMenuTile(
+                  icon: Icons.delete_sweep_outlined,
+                  label: 'Hapus Semua Data',
+                  onTap: () => showResetDataDialog(context),
                 ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: QuickActionCard(
-                    icon: Icons.account_balance_wallet,
-                    label: 'Dompet',
-                    onTap: () => Navigator.of(
-                      context,
-                    ).push(MaterialPageRoute<void>(builder: (_) => const DompetScreen())),
-                  ),
+                SettingsMenuTile(
+                  icon: Icons.info_outline,
+                  label: 'Tentang Caqu',
+                  onTap: () => showTentangCaquSheet(context),
                 ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: QuickActionCard(
-                    icon: Icons.help_outline,
-                    label: 'Bantuan',
-                    onTap: () => showBantuanSheet(context),
-                  ),
+                SettingsMenuTile(
+                  icon: Icons.help_outline,
+                  label: 'Bantuan',
+                  onTap: () => showBantuanSheet(context),
                 ),
               ],
             ),
           ),
-        ),
-      ],
+          const Spacer(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSizes.screenPadding,
+              AppSpacing.md,
+              AppSizes.screenPadding,
+              AppSpacing.lg,
+            ),
+            child: Text(
+              appVersionLabel,
+              style: AppTextStyles.caption.copyWith(color: AppColors.textOnDarkSecondary),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

@@ -105,10 +105,8 @@ void main() {
     expect(find.byType(SubRouteScaffold), findsOneWidget);
     expect(subRouteBar(tester).activeIndex, 0);
 
-    // Riwayat, not Profil: Profil's QuickActionCards overflow under the fallback font, which
-    // renders each glyph a full em wide and wraps "Kategori" onto a second line. That is a test
-    // artefact — Sora fits it on one line on the device — but it throws, and nothing here needs
-    // the third tab to prove the claim.
+    // Riwayat sits in the shell's IndexedStack, so tapping it proves the pushed
+    // route hands the tab choice back to the shell.
     await tester.tap(
       find.descendant(
         of: find.byType(SubRouteScaffold),

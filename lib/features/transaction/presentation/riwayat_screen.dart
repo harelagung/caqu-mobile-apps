@@ -385,6 +385,7 @@ class _AddButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FloatingActionButton.extended(
+      heroTag: 'riwayatAdd',
       onPressed: onPressed,
       backgroundColor: AppColors.peachBackground,
       foregroundColor: AppColors.textOnPeachPrimary,

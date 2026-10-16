@@ -54,6 +54,7 @@ class CategoryListScreen extends ConsumerWidget {
           right: AppSizes.screenPadding,
           bottom: AppSpacing.lg,
           child: FloatingActionButton.extended(
+            heroTag: 'kategoriAdd',
             onPressed: () => _openForm(context),
             backgroundColor: AppColors.peachBackground,
             foregroundColor: AppColors.textOnPeachPrimary,

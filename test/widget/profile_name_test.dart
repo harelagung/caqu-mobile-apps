@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:caqu/features/auth/presentation/auth_providers.dart';
 import 'package:caqu/widgets/app_bottom_nav_bar.dart';
 import 'package:caqu/widgets/profile_header.dart';
-import 'package:caqu/widgets/quick_action_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,9 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/test_app.dart';
 
-/// The real Sora faces, so the quick action labels lay out the way they do on a device. Without
-/// them the fallback renders each glyph a full em wide, "Kategori" wraps, and
-/// `quick_action_card.dart` overflows — a test artefact, not a layout bug.
+/// The real Sora faces, so the header and settings rows lay out the way they do on a
+/// device rather than under the fallback font.
 Future<void> _loadSora() async {
   TestWidgetsFlutterBinding.ensureInitialized();
   final loader = FontLoader('Sora');
@@ -67,21 +65,21 @@ void main() {
     expect(container.read(userNameProvider).value, 'Sari');
   }, timeout: const Timeout(Duration(seconds: 90)));
 
-  testWidgets('the header name clears the quick action band', (tester) async {
-    final semantics = tester.ensureSemantics();
+  testWidgets('bantuan sits below tentang caqu with no quick actions', (tester) async {
     await pumpCaquApp(tester);
     await openProfile(tester);
-    await editName(tester, 'Dimas');
 
-    final name = tester.getRect(find.text('Dimas'));
-    final card = tester.getRect(find.byType(QuickActionCard).first);
+    expect(find.text('Tentang Caqu'), findsOneWidget);
+    expect(find.text('Bantuan'), findsOneWidget);
+
+    final tentang = tester.getCenter(find.text('Tentang Caqu'));
+    final bantuan = tester.getCenter(find.text('Bantuan'));
     expect(
-      name.bottom,
-      lessThanOrEqualTo(card.top),
-      reason: 'the cards straddle the seam below the header, not over it',
+      bantuan.dy,
+      greaterThan(tentang.dy),
+      reason: 'Bantuan is a list row below Tentang Caqu',
     );
 
     expect(find.byType(ProfileHeader), findsOneWidget);
-    semantics.dispose();
   }, timeout: const Timeout(Duration(seconds: 90)));
 }

@@ -1,5 +1,6 @@
 import 'package:caqu/design/app_colors.dart';
 import 'package:caqu/features/auth/presentation/profile_screen.dart';
+import 'package:caqu/features/category/presentation/category_list_screen.dart';
 import 'package:caqu/features/transaction/presentation/home_screen.dart';
 import 'package:caqu/features/transaction/presentation/riwayat_screen.dart';
 import 'package:caqu/widgets/app_bottom_nav_bar.dart';
@@ -15,11 +16,11 @@ class SelectedTab extends Notifier<int> {
   void select(int index) => state = index;
 }
 
-/// The three tabs, and the nav bar they share.
+/// The four tabs, and the nav bar they share.
 ///
 /// Dompet and Laporan are pushed on top of this rather than sitting in the IndexedStack, so they
-/// get [SubRouteScaffold] instead. The bar itself is one widget either way — three screens each
-/// carrying their own is how they drift out of alignment. It sits on `darkSheet` on all five
+/// get [SubRouteScaffold] instead. The bar itself is one widget either way — four screens each
+/// carrying their own is how they drift out of alignment. It sits on `darkSheet` on all six
 /// screens, including Home: the peach is a header there, not the bar's backdrop, so the bar takes
 /// the dark pair unconditionally.
 class AppShell extends ConsumerWidget {
@@ -34,7 +35,12 @@ class AppShell extends ConsumerWidget {
           Expanded(
             child: IndexedStack(
               index: index,
-              children: const [HomeScreen(), RiwayatScreen(), ProfileScreen()],
+              children: const [
+                HomeScreen(),
+                RiwayatScreen(),
+                CategoryListScreen(),
+                ProfileScreen(),
+              ],
             ),
           ),
           AppBottomNavBar(

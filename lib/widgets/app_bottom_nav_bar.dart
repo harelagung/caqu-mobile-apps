@@ -1,10 +1,11 @@
 import 'package:caqu/design/app_spacing.dart';
 import 'package:flutter/material.dart';
 
-/// Three icon slots, evenly spaced, above the home indicator.
+/// Four icon slots, evenly spaced, above the home indicator.
 ///
 /// Colours are parameters, not a theme read. This bar sits on the peach canvas on Home and on
-/// the dark sheet on Riwayat and Profile, and ambient lookup is how one of the two ends up wrong.
+/// the dark sheet on Riwayat, Kategori and Profile, and ambient lookup is how one of the two
+/// ends up wrong.
 class AppBottomNavBar extends StatelessWidget {
   const AppBottomNavBar({
     required this.activeIndex,
@@ -24,6 +25,7 @@ class AppBottomNavBar extends StatelessWidget {
   static const _tabs = [
     (label: 'Beranda', icon: Icons.home),
     (label: 'Riwayat', icon: Icons.receipt_long),
+    (label: 'Kategori', icon: Icons.category_outlined),
     (label: 'Profil', icon: Icons.person),
   ];
 
