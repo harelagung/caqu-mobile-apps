@@ -88,7 +88,10 @@ class _ResetDataDialogState extends ConsumerState<_ResetDataDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Hapus Semua Data'),
+      title: Text(
+        'Hapus Semua Data',
+        style: AppTextStyles.titleMedium.copyWith(color: AppColors.textPrimary),
+      ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -164,7 +164,10 @@ class _NameDialogState extends State<_NameDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Ubah nama'),
+      title: Text(
+        'Ubah nama',
+        style: AppTextStyles.titleMedium.copyWith(color: AppColors.textPrimary),
+      ),
       content: TextField(
         controller: _controller,
         autofocus: true,

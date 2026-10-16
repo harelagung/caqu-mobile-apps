@@ -315,7 +315,7 @@ in a 40 dp tile.
 | `PeriodChip` | `lib/widgets/period_chip.dart` | Pill with a label and a caret, dropped into a `brandBackground` fill by the caller. Riwayat only, as a dropdown trigger. Home uses its own three-way `_PeriodSegments` instead — same filter, but the choice itself is on screen; see §5.3. |
 | `FilterSheet` | `lib/features/transaction/presentation/filter_sheet.dart` | Category, type, and period. Returns a value; holds no state of its own beyond the open/close animation. |
 | `SortSheet` | `lib/widgets/sort_sheet.dart` | Four options, single select. |
-| `ConfirmDialog` | `lib/widgets/confirm_dialog.dart` | Title, body, cancel/destructive pair. The destructive colour is passed in because the dialog opens on both canvases — pass the colour in, do not read the ambient theme. |
+| `ConfirmDialog` | `lib/widgets/confirm_dialog.dart` | Title, body, cancel/destructive pair. The destructive colour is passed in because the dialog opens on both canvases — pass the colour in, do not read the ambient theme. Title and body carry explicit `textPrimary` for the same reason: `AlertDialog` wraps both in its own `DefaultTextStyle`, replacing rather than merging the ambient one, so a colourless style resolves to white on the white dialog. Every `AlertDialog` title and body in the app follows this — no bare `Text` in either slot. |
 | `EmptyState` | `lib/widgets/empty_state.dart` | Icon, title, body, optional action. The body names the active filters when filters are on, and on Dompet the action is the create-wallet dialog. |
 | `ErrorState` | `lib/widgets/error_state.dart` | Message plus a retry button. |
 | `LoadingState` | `lib/widgets/loading_state.dart` | Centred progress indicator on the current canvas colour. |

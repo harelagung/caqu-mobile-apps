@@ -1,5 +1,6 @@
 import 'package:caqu/design/app_colors.dart';
 import 'package:caqu/design/app_spacing.dart';
+import 'package:caqu/design/app_text_styles.dart';
 import 'package:flutter/material.dart';
 
 /// Asks for a wallet name and returns it trimmed, or null if the user backed out. Shared by the
@@ -48,7 +49,10 @@ class _WalletNameDialogState extends State<_WalletNameDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(_isEditing ? 'Ubah Nama Dompet' : 'Tambah Dompet'),
+      title: Text(
+        _isEditing ? 'Ubah Nama Dompet' : 'Tambah Dompet',
+        style: AppTextStyles.titleMedium.copyWith(color: AppColors.textPrimary),
+      ),
       content: Form(
         key: _formKey,
         child: TextFormField(
