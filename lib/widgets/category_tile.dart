@@ -1,6 +1,7 @@
 import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
+import 'package:caqu/design/category_style.dart';
 import 'package:flutter/material.dart';
 
 /// Home grid tile. The icon chip carries the tile's accent.
@@ -20,6 +21,7 @@ class CategoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final style = CategoryStyle(color: accent, icon: icon);
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.tile),
@@ -40,10 +42,10 @@ class CategoryTile extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.16),
+                    color: style.tiledBackground(context),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Center(child: Icon(icon, color: accent, size: 28)),
+                  child: Center(child: Icon(icon, color: style.ink(context), size: 28)),
                 ),
                 const Spacer(),
                 Text(

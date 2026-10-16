@@ -338,7 +338,7 @@ in a 40 dp tile.
 | Component | File | Notes |
 |---|---|---|
 | `SheetBody` | `lib/widgets/sheet_body.dart` | `ClipRRect` with `radiusSheetTop` on the top corners only, `sheet` background, fills below the brand header. Takes the header height as a parameter rather than measuring it. |
-| `CategoryTile` | `lib/widgets/category_tile.dart` | Home grid, on the sheet. `sheetElevated` fill with `cardShadow` — the fill alone is 1.05:1 and is not an edge; see §2.1. Icon chip tinted with the tile's accent at 16%, label bottom-left at `titleLarge` in `textPrimary`. It must not import `features/`. |
+| `CategoryTile` | `lib/widgets/category_tile.dart` | Home grid, on the sheet. `sheetElevated` fill with `cardShadow` — the fill alone is 1.05:1 and is not an edge; see §2.1. Icon chip is `CategoryStyle.tiledBackground` with the glyph in `CategoryStyle.ink`, so the icon-on-chip pair always clears 4.5:1; see §5.3. Label bottom-left at `titleLarge` in `textPrimary`. It must not import `features/`. |
 | `MonthlySummaryCard` | `lib/widgets/monthly_summary_card.dart` | Inside the sheet on Riwayat. `sheetElevated` background with `cardShadow`, `radiusCard`. Period label, then total expense and total income side by side at `amountLarge`, then a net-change line. The brief called for decorative chart artwork behind the content; keep it at under 6% opacity or drop it. Home does **not** use this one: its summary sits on the brand header, so it needs the brand tokens and no card behind it. See §5.3. |
 | `TransactionListItem` | `lib/widgets/transaction_list_item.dart` | Leading 40 dp rounded square using the §3.1 pattern. Title `bodyLarge`, subtext `bodySmall` (category for an expense, wallet for an income — §5.4), trailing amount `amountMedium` with `+`/`−` prefix in the semantic colour. Sized for a swipe target. Feature-agnostic: the caller passes the subtitle, because which one it is depends on the row, not on the widget. |
 | `ProfileHeader` | `lib/widgets/profile_header.dart` | Greeting, name, circular avatar top-right in the brand header, pencil beside it. Avatar is a colour chip with the first letter, not a photo. The chip carries a 2 dp `textOnBrandPrimary` ring: without it the chip has no edge on the gradient. |
@@ -450,6 +450,22 @@ to change, not the themes.
     CategoryTile(Dompet)       CategoryTile(Laporan)
 AppBottomNavBar(Home active, sheet colours)
 ```
+
+**Each tile carries its own accent, and the icon is never the raw colour.** Pengeluaran is
+`expenseNegative`, Pemasukan `incomePositive`, Dompet `categoryTransport` blue, Laporan
+`categoryHiburan` purple — Dompet and Laporan used to share `textPrimary`, which left half
+the grid flat grey. The chip is `CategoryStyle.tiledBackground` and the glyph is
+`CategoryStyle.ink`, so the hue reads while the lightness is pushed until the pair clears
+4.5:1 in both modes. The raw colours cannot do that on their own: light-blue-on-its-tint is
+1.95:1 and light-purple 2.30:1 in the light mode, and the red/green pair drops to 2.16 and
+2.52:1 in the dark one. Measured icon-on-chip after the adjustment:
+
+| Tile | Light | Dark |
+|---|---|---|
+| Pengeluaran | 4.73 | 5.25 |
+| Pemasukan | 5.24 | 5.26 |
+| Dompet | 5.37 | 4.69 |
+| Laporan | 5.29 | 4.84 |
 
 **The brand half is three vertical slots, not one centred block.** The period control is flush to
 the top, the net holds the middle, and the pair of totals sits at the bottom against the seam. Two

@@ -89,7 +89,7 @@ class HomeScreen extends ConsumerWidget {
                             ),
                             CategoryTile(
                               icon: Icons.account_balance_wallet,
-                              accent: context.palette.textPrimary,
+                              accent: context.palette.categoryTransport,
                               label: 'Dompet',
                               onTap: () => Navigator.of(context).push(
                                 MaterialPageRoute(builder: (_) => const DompetScreen()),
@@ -97,7 +97,7 @@ class HomeScreen extends ConsumerWidget {
                             ),
                             CategoryTile(
                               icon: Icons.bar_chart,
-                              accent: context.palette.textPrimary,
+                              accent: context.palette.categoryHiburan,
                               label: 'Laporan',
                               onTap: () => Navigator.of(context).push(
                                 MaterialPageRoute(builder: (_) => const LaporanScreen()),
