@@ -1,7 +1,9 @@
 import 'package:caqu/design/app_spacing.dart';
 import 'package:flutter/material.dart';
 
-/// Four icon slots, evenly spaced, above the home indicator.
+const _navBottomClearance = AppSpacing.sm;
+
+/// Four icon slots, evenly spaced, clear of the bottom system inset.
 ///
 /// Colours are parameters, not a theme read. This bar sits on the peach canvas on Home and on
 /// the dark sheet on Riwayat, Kategori and Profile, and ambient lookup is how one of the two
@@ -12,7 +14,6 @@ class AppBottomNavBar extends StatelessWidget {
     required this.onTap,
     required this.activeColor,
     required this.inactiveColor,
-    this.showHomeIndicator = true,
     super.key,
   });
 
@@ -20,7 +21,6 @@ class AppBottomNavBar extends StatelessWidget {
   final ValueChanged<int> onTap;
   final Color activeColor;
   final Color inactiveColor;
-  final bool showHomeIndicator;
 
   static const _tabs = [
     (label: 'Beranda', icon: Icons.home),
@@ -34,22 +34,28 @@ class AppBottomNavBar extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       clipBehavior: Clip.hardEdge,
-      child: SizedBox(
-        height: AppSizes.bottomNavBarHeight,
-        child: Row(
-          children: [
-            for (final (index, tab) in _tabs.indexed)
-              Expanded(
-                child: _NavSlot(
-                  label: tab.label,
-                  icon: tab.icon,
-                  isActive: index == activeIndex,
-                  activeColor: activeColor,
-                  inactiveColor: inactiveColor,
-                  onTap: () => onTap(index),
+      child: Padding(
+        padding: EdgeInsets.only(
+          top: AppSpacing.xs,
+          bottom: MediaQuery.paddingOf(context).bottom + _navBottomClearance,
+        ),
+        child: SizedBox(
+          height: AppSizes.bottomNavBarHeight,
+          child: Row(
+            children: [
+              for (final (index, tab) in _tabs.indexed)
+                Expanded(
+                  child: _NavSlot(
+                    label: tab.label,
+                    icon: tab.icon,
+                    isActive: index == activeIndex,
+                    activeColor: activeColor,
+                    inactiveColor: inactiveColor,
+                    onTap: () => onTap(index),
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
