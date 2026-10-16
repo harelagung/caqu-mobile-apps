@@ -23,10 +23,18 @@ class AppBottomNavBar extends StatelessWidget {
   final Color inactiveColor;
 
   static const _tabs = [
-    (label: 'Beranda', icon: Icons.home),
-    (label: 'Riwayat', icon: Icons.receipt_long),
-    (label: 'Kategori', icon: Icons.category_outlined),
-    (label: 'Profil', icon: Icons.person),
+    (label: 'Beranda', activeIcon: Icons.home, inactiveIcon: Icons.home_outlined),
+    (
+      label: 'Riwayat',
+      activeIcon: Icons.receipt_long,
+      inactiveIcon: Icons.receipt_long_outlined,
+    ),
+    (
+      label: 'Kategori',
+      activeIcon: Icons.category,
+      inactiveIcon: Icons.category_outlined,
+    ),
+    (label: 'Profil', activeIcon: Icons.person, inactiveIcon: Icons.person_outline),
   ];
 
   @override
@@ -47,7 +55,8 @@ class AppBottomNavBar extends StatelessWidget {
                 Expanded(
                   child: _NavSlot(
                     label: tab.label,
-                    icon: tab.icon,
+                    activeIcon: tab.activeIcon,
+                    inactiveIcon: tab.inactiveIcon,
                     isActive: index == activeIndex,
                     activeColor: activeColor,
                     inactiveColor: inactiveColor,
@@ -65,15 +74,21 @@ class AppBottomNavBar extends StatelessWidget {
 class _NavSlot extends StatelessWidget {
   const _NavSlot({
     required this.label,
-    required this.icon,
+    required this.activeIcon,
+    required this.inactiveIcon,
     required this.isActive,
     required this.activeColor,
     required this.inactiveColor,
     required this.onTap,
   });
 
+  static const _activeSize = 28.0;
+  static const _inactiveSize = 22.0;
+  static const _inactiveOpacity = 0.85;
+
   final String label;
-  final IconData icon;
+  final IconData activeIcon;
+  final IconData inactiveIcon;
   final bool isActive;
   final Color activeColor;
   final Color inactiveColor;
@@ -81,7 +96,6 @@ class _NavSlot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isActive ? activeColor : inactiveColor;
     return Center(
       child: SizedBox(
         width: AppSizes.minTouchTarget,
@@ -94,7 +108,13 @@ class _NavSlot extends StatelessWidget {
             excludeFromSemantics: true,
             borderRadius: BorderRadius.circular(AppRadius.pill),
             onTap: onTap,
-            child: Icon(icon, color: color, size: 24),
+            child: Icon(
+              isActive ? activeIcon : inactiveIcon,
+              color: isActive
+                  ? activeColor
+                  : inactiveColor.withValues(alpha: _inactiveOpacity),
+              size: isActive ? _activeSize : _inactiveSize,
+            ),
           ),
         ),
       ),

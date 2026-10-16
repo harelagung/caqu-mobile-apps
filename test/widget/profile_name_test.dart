@@ -32,7 +32,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(AppBottomNavBar),
-        matching: find.byIcon(Icons.person),
+        matching: find.byIcon(Icons.person_outline),
       ),
     );
     await tester.pumpAndSettle();
