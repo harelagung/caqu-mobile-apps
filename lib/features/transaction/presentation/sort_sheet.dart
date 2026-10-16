@@ -1,4 +1,4 @@
-import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/features/transaction/domain/transaction_filter.dart';
@@ -85,18 +85,23 @@ class _SortRow extends StatelessWidget {
               Icon(
                 icon,
                 size: 20,
-                color: selected ? AppColors.brand : AppColors.textSecondary,
+                color: selected
+                    ? context.palette.focusBorder
+                    : context.palette.textSecondary,
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
                   label,
                   style: AppTextStyles.bodyLarge.copyWith(
-                    color: selected ? AppColors.textPrimary : AppColors.textSecondary,
+                    color: selected
+                        ? context.palette.textPrimary
+                        : context.palette.textSecondary,
                   ),
                 ),
               ),
-              if (selected) const Icon(Icons.check, size: 20, color: AppColors.brand),
+              if (selected)
+                Icon(Icons.check, size: 20, color: context.palette.focusBorder),
             ],
           ),
         ),

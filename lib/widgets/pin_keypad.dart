@@ -1,4 +1,4 @@
-import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:flutter/material.dart';
@@ -45,7 +45,7 @@ class PinKeypad extends StatelessWidget {
             _Key(
               label: 'Hapus',
               onTap: onBackspace,
-              child: Icon(icon, color: AppColors.textPrimary, size: 24),
+              child: Icon(icon, color: context.palette.textPrimary, size: 24),
             )
           else if (digit.isEmpty)
             const SizedBox.shrink()

@@ -1,3 +1,4 @@
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:flutter/material.dart';
 
@@ -84,7 +85,6 @@ class _NavSlot extends StatelessWidget {
 
   static const _activeSize = 28.0;
   static const _inactiveSize = 22.0;
-  static const _inactiveOpacity = 0.85;
 
   final String label;
   final IconData activeIcon;
@@ -112,7 +112,7 @@ class _NavSlot extends StatelessWidget {
               isActive ? activeIcon : inactiveIcon,
               color: isActive
                   ? activeColor
-                  : inactiveColor.withValues(alpha: _inactiveOpacity),
+                  : inactiveColor.withValues(alpha: context.palette.inactiveNavOpacity),
               size: isActive ? _activeSize : _inactiveSize,
             ),
           ),

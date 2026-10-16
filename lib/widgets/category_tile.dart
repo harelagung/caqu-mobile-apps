@@ -1,4 +1,4 @@
-import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:flutter/material.dart';
@@ -23,11 +23,11 @@ class CategoryTile extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.tile),
-        boxShadow: const [AppColors.cardShadow],
+        boxShadow: [context.palette.cardShadow],
       ),
       child: Material(
         borderRadius: BorderRadius.circular(AppRadius.tile),
-        color: AppColors.sheetElevated,
+        color: context.palette.sheetElevated,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -48,7 +48,9 @@ class CategoryTile extends StatelessWidget {
                 const Spacer(),
                 Text(
                   label,
-                  style: AppTextStyles.titleLarge.copyWith(color: AppColors.textPrimary),
+                  style: AppTextStyles.titleLarge.copyWith(
+                    color: context.palette.textPrimary,
+                  ),
                 ),
               ],
             ),

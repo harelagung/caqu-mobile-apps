@@ -1,6 +1,7 @@
 import 'package:caqu/core/utils/currency_format.dart';
 import 'package:caqu/core/utils/date_format.dart';
 import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/design/category_style.dart';
@@ -51,7 +52,7 @@ class TransactionDetailScreen extends ConsumerWidget {
                   : IconButton(
                       tooltip: 'Hapus',
                       icon: const Icon(Icons.delete_outline),
-                      color: AppColors.expenseNegative,
+                      color: context.palette.expenseNegative,
                       onPressed: () => _confirmDelete(context, ref, tx),
                     ),
             ),
@@ -77,7 +78,7 @@ class TransactionDetailScreen extends ConsumerWidget {
       title: 'Hapus transaksi?',
       body: '"${t.judul}" akan dihapus permanen.',
       confirmLabel: 'Hapus',
-      destructiveColor: AppColors.expenseNegative,
+      destructiveColor: context.palette.expenseNegative,
     );
     if (confirmed != true || !context.mounted) return;
     final deleted = await ref.read(transactionListProvider.notifier).softDelete(t);
@@ -100,7 +101,8 @@ class _Body extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isIncome = transaction.tipe.isIncome;
-    final accent = isIncome ? AppColors.incomePositive : AppColors.expenseNegative;
+    final palette = context.palette;
+    final accent = isIncome ? palette.incomePositive : palette.expenseNegative;
     final style = styleFor(
       transaction.kategoriColorValue ?? AppColors.categoryLainnya.toARGB32(),
       transaction.kategoriIconCode ?? styleLainnya.icon.codePoint,
@@ -114,17 +116,17 @@ class _Body extends ConsumerWidget {
             width: 64,
             height: 64,
             decoration: BoxDecoration(
-              color: style.tiledBackground,
+              color: style.tiledBackground(context),
               borderRadius: BorderRadius.circular(AppRadius.tile),
             ),
-            child: Icon(style.icon, color: style.ink, size: 30),
+            child: Icon(style.icon, color: style.ink(context), size: 30),
           ),
         ),
         const SizedBox(height: AppSpacing.md),
         Text(
           transaction.judul,
           textAlign: TextAlign.center,
-          style: AppTextStyles.titleLarge.copyWith(color: AppColors.textPrimary),
+          style: AppTextStyles.titleLarge.copyWith(color: palette.textPrimary),
         ),
         const SizedBox(height: AppSpacing.sm),
         Text(
@@ -160,8 +162,8 @@ class _Body extends ConsumerWidget {
             ),
           ),
           style: FilledButton.styleFrom(
-            backgroundColor: AppColors.brand,
-            foregroundColor: AppColors.onBrand,
+            backgroundColor: palette.focusBorder,
+            foregroundColor: palette.focusForeground,
             minimumSize: const Size.fromHeight(52),
             textStyle: AppTextStyles.titleMedium,
           ),
@@ -189,13 +191,17 @@ class _Row extends StatelessWidget {
             width: 96,
             child: Text(
               label,
-              style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: context.palette.textSecondary,
+              ),
             ),
           ),
           Expanded(
             child: Text(
               value,
-              style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary),
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: context.palette.textPrimary,
+              ),
             ),
           ),
         ],
@@ -212,7 +218,7 @@ class _DetailMissing extends StatelessWidget {
     return Center(
       child: Text(
         'Transaksi tidak ditemukan',
-        style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+        style: AppTextStyles.bodyMedium.copyWith(color: context.palette.textSecondary),
       ),
     );
   }
@@ -226,7 +232,7 @@ class _DetailError extends StatelessWidget {
     return Center(
       child: Text(
         'Gagal memuat transaksi',
-        style: AppTextStyles.bodyMedium.copyWith(color: AppColors.expenseNegative),
+        style: AppTextStyles.bodyMedium.copyWith(color: context.palette.expenseNegative),
       ),
     );
   }
@@ -264,19 +270,19 @@ class _ItemsTrigger extends ConsumerWidget {
                       Text(
                         'Rincian (${rows.length})',
                         style: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.textPrimary,
+                          color: context.palette.textPrimary,
                         ),
                       ),
                       Text(
                         'Jumlah rincian $sum',
                         style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondary,
+                          color: context.palette.textSecondary,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, size: 20, color: AppColors.textSecondary),
+                Icon(Icons.chevron_right, size: 20, color: context.palette.textSecondary),
               ],
             ),
           ),

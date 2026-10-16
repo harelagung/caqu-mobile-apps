@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_palette.dart';
+
 abstract final class AppColors {
   static const brandGradientTop = Color(0xFF5EEAD4);
   static const brandGradientBottom = Color(0xFF2DD4BF);
@@ -53,19 +55,25 @@ abstract final class AppColors {
 enum StateCanvas { sheet, brand }
 
 extension StateCanvasTokens on StateCanvas {
-  Color get primaryText =>
-      this == StateCanvas.sheet ? AppColors.textPrimary : AppColors.textOnBrandPrimary;
+  Color primaryText(BuildContext context) => this == StateCanvas.sheet
+      ? context.palette.textPrimary
+      : AppColors.textOnBrandPrimary;
 
-  Color get secondaryText => this == StateCanvas.sheet
-      ? AppColors.textSecondary
+  Color secondaryText(BuildContext context) => this == StateCanvas.sheet
+      ? context.palette.textSecondary
       : AppColors.textOnBrandSecondary;
 
-  Color get accent =>
-      this == StateCanvas.sheet ? AppColors.brand : AppColors.textOnBrandPrimary;
+  Color accent(BuildContext context) => this == StateCanvas.sheet
+      ? context.palette.focusBorder
+      : AppColors.textOnBrandPrimary;
 
-  Color get onAccent =>
-      this == StateCanvas.sheet ? AppColors.onBrand : AppColors.brandGradientTop;
+  Color onAccent(BuildContext context) {
+    if (this == StateCanvas.brand) return AppColors.brandGradientTop;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return dark ? AppColors.textOnBrandPrimary : AppColors.onBrand;
+  }
 
-  Color get danger =>
-      this == StateCanvas.sheet ? AppColors.expenseNegative : AppColors.expenseOnBrand;
+  Color danger(BuildContext context) => this == StateCanvas.sheet
+      ? context.palette.expenseNegative
+      : AppColors.expenseOnBrand;
 }

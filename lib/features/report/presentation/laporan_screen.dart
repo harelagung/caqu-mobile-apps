@@ -1,6 +1,7 @@
 import 'package:caqu/core/utils/currency_format.dart';
 import 'package:caqu/core/utils/date_format.dart';
 import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/features/report/domain/category_breakdown.dart';
@@ -138,24 +139,24 @@ class _ExpenseSection extends ConsumerWidget {
               semanticLabel: 'Pengeluaran per kategori',
               slices: [
                 for (final row in breakdown)
-                  DonutSlice(color: breakdownStyle(row).ink, value: row.total),
+                  DonutSlice(color: breakdownStyle(row).ink(context), value: row.total),
               ],
             ),
             const SizedBox(height: AppSpacing.xl),
-            for (final row in breakdown) _expenseRow(row, total),
+            for (final row in breakdown) _expenseRow(context, row, total),
           ],
         );
       },
     );
   }
 
-  Widget _expenseRow(CategoryBreakdown row, int total) {
+  Widget _expenseRow(BuildContext context, CategoryBreakdown row, int total) {
     final style = breakdownStyle(row);
     return _ShareRow(
       icon: style.icon,
-      iconBackground: style.tiledBackground,
-      iconColor: style.ink,
-      barColor: style.ink,
+      iconBackground: style.tiledBackground(context),
+      iconColor: style.ink(context),
+      barColor: style.ink(context),
       label: row.nama,
       amount: row.total,
       share: row.shareOf(total),
@@ -195,29 +196,36 @@ class _IncomeSection extends ConsumerWidget {
               slices: [
                 for (final (rank, row) in income.indexed)
                   DonutSlice(
-                    color: _incomeRampColor(rank, income.length),
+                    color: _incomeRampColor(context, rank, income.length),
                     value: row.total,
                   ),
               ],
             ),
             const SizedBox(height: AppSpacing.xl),
             for (final (rank, row) in income.indexed)
-              _incomeRow(row, rank, income.length, total),
+              _incomeRow(context, row, rank, income.length, total),
           ],
         );
       },
     );
   }
 
-  Widget _incomeRow(WalletBreakdown row, int rank, int count, int total) {
+  Widget _incomeRow(
+    BuildContext context,
+    WalletBreakdown row,
+    int rank,
+    int count,
+    int total,
+  ) {
+    final palette = context.palette;
     return _ShareRow(
       icon: Icons.account_balance_wallet_outlined,
       iconBackground: Color.alphaBlend(
-        AppColors.brand.withValues(alpha: 0.12),
-        AppColors.sheetElevated,
+        palette.focusBorder.withValues(alpha: 0.12),
+        palette.sheetElevated,
       ),
-      iconColor: AppColors.brand,
-      barColor: _incomeRampColor(rank, count),
+      iconColor: palette.focusBorder,
+      barColor: _incomeRampColor(context, rank, count),
       label: row.nama,
       amount: row.total,
       share: row.shareOf(total),
@@ -228,11 +236,19 @@ class _IncomeSection extends ConsumerWidget {
 /// The wallet has no stored colour, so the income ring and bars use one hue stepped by rank: the
 /// largest wallet is full brand and each smaller one steps toward deep teal. Sequential, not
 /// categorical, which is honest for an ordered list and keeps the report on one accent. The ramp
-/// darkens rather than lightens because a step toward the sheet would fall below 3:1.
-Color _incomeRampColor(int rank, int count) {
-  if (count <= 1) return AppColors.brand;
+/// darkens rather than lightens because a step toward the sheet would fall below 3:1. In the
+/// dark the direction mirrors: bright teal stepping toward light grey, since deep teal on a dark
+/// sheet fails for the same reason.
+Color _incomeRampColor(BuildContext context, int rank, int count) {
+  final palette = context.palette;
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  if (count <= 1) return palette.focusBorder;
   final t = rank / (count - 1) * 0.62;
-  return Color.lerp(AppColors.brand, AppColors.textOnBrandSecondary, t)!;
+  return Color.lerp(
+    palette.focusBorder,
+    dark ? palette.textSecondary : AppColors.textOnBrandSecondary,
+    t,
+  )!;
 }
 
 /// "on this period" is the only thing the user cannot read off the label already above, so the
@@ -268,12 +284,14 @@ class _RangeRow extends ConsumerWidget {
     return Row(
       children: [
         if (period == null) ...[
-          const Icon(Icons.event, size: 16, color: AppColors.textSecondary),
+          Icon(Icons.event, size: 16, color: context.palette.textSecondary),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               _rangeLabel(filter),
-              style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: context.palette.textSecondary,
+              ),
             ),
           ),
         ] else
@@ -297,11 +315,11 @@ class _RangeRow extends ConsumerWidget {
       saveText: 'Terapkan',
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
-          datePickerTheme: const DatePickerThemeData(
-            backgroundColor: AppColors.sheetElevated,
-            headerBackgroundColor: AppColors.sheet,
-            headerForegroundColor: AppColors.textPrimary,
-            dividerColor: AppColors.hairline,
+          datePickerTheme: DatePickerThemeData(
+            backgroundColor: context.palette.sheetElevated,
+            headerBackgroundColor: context.palette.sheet,
+            headerForegroundColor: context.palette.textPrimary,
+            dividerColor: context.palette.hairline,
             rangeSelectionBackgroundColor: AppColors.brandBackground,
           ),
         ),
@@ -335,9 +353,9 @@ class _PeriodSegments extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final period = periodLabelFor(filter);
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppColors.sheet,
-        border: Border(top: BorderSide(color: AppColors.hairline)),
+      decoration: BoxDecoration(
+        color: context.palette.sheet,
+        border: Border(top: BorderSide(color: context.palette.hairline)),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
@@ -393,7 +411,7 @@ class _SegmentedBox extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        border: Border.all(color: AppColors.inputBorder),
+        border: Border.all(color: context.palette.inputBorder),
         borderRadius: BorderRadius.circular(AppRadius.card),
       ),
       child: ClipRRect(
@@ -425,7 +443,7 @@ class _Segment extends StatelessWidget {
       selected: selected,
       excludeSemantics: true,
       child: Material(
-        color: selected ? AppColors.brand : Colors.transparent,
+        color: selected ? context.palette.focusBorder : Colors.transparent,
         child: InkWell(
           onTap: onTap,
           child: Center(
@@ -437,7 +455,9 @@ class _Segment extends StatelessWidget {
                   label,
                   maxLines: 1,
                   style: AppTextStyles.titleMedium.copyWith(
-                    color: selected ? AppColors.onBrand : AppColors.textSecondary,
+                    color: selected
+                        ? context.palette.focusForeground
+                        : context.palette.textSecondary,
                   ),
                 ),
               ),
@@ -473,11 +493,17 @@ class _CustomRangeButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.calendar_month_outlined, size: 18, color: AppColors.brand),
+              Icon(
+                Icons.calendar_month_outlined,
+                size: 18,
+                color: context.palette.focusBorder,
+              ),
               const SizedBox(width: AppSpacing.sm),
               Text(
                 label,
-                style: AppTextStyles.bodyMedium.copyWith(color: AppColors.brand),
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: context.palette.focusBorder,
+                ),
               ),
             ],
           ),
@@ -549,7 +575,9 @@ class _HeroSummary extends StatelessWidget {
             children: [
               Text(
                 caption,
-                style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: context.palette.textSecondary,
+                ),
               ),
               const SizedBox(height: AppSpacing.xs),
               FittedBox(
@@ -558,14 +586,16 @@ class _HeroSummary extends StatelessWidget {
                 child: Text(
                   formatRupiah(total),
                   style: AppTextStyles.amountSubtitle.copyWith(
-                    color: AppColors.textPrimary,
+                    color: context.palette.textPrimary,
                   ),
                 ),
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
                 countLabel,
-                style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: context.palette.textSecondary,
+                ),
               ),
             ],
           ),
@@ -627,13 +657,17 @@ class _ShareRow extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.bodyLarge.copyWith(color: AppColors.textPrimary),
+                  style: AppTextStyles.bodyLarge.copyWith(
+                    color: context.palette.textPrimary,
+                  ),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
               Text(
                 formatRupiah(amount),
-                style: AppTextStyles.amountMedium.copyWith(color: AppColors.textPrimary),
+                style: AppTextStyles.amountMedium.copyWith(
+                  color: context.palette.textPrimary,
+                ),
               ),
               const SizedBox(width: AppSpacing.sm),
               SizedBox(
@@ -641,7 +675,9 @@ class _ShareRow extends StatelessWidget {
                 child: Text(
                   formatPercent(share),
                   textAlign: TextAlign.right,
-                  style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+                  style: AppTextStyles.caption.copyWith(
+                    color: context.palette.textSecondary,
+                  ),
                 ),
               ),
             ],
@@ -678,7 +714,7 @@ class _Bar extends StatelessWidget {
           children: [
             Container(
               decoration: BoxDecoration(
-                color: AppColors.hairline,
+                color: context.palette.hairline,
                 borderRadius: BorderRadius.circular(AppRadius.pill),
               ),
             ),
@@ -737,8 +773,8 @@ class _BreakdownSkeleton extends StatelessWidget {
             Container(
               width: 132,
               height: 132,
-              decoration: const BoxDecoration(
-                color: AppColors.hairline,
+              decoration: BoxDecoration(
+                color: context.palette.hairline,
                 shape: BoxShape.circle,
               ),
             ),
@@ -751,7 +787,7 @@ class _BreakdownSkeleton extends StatelessWidget {
             child: Container(
               height: 48,
               decoration: BoxDecoration(
-                color: AppColors.hairline,
+                color: context.palette.hairline,
                 borderRadius: BorderRadius.circular(AppRadius.card),
               ),
             ),
@@ -773,7 +809,7 @@ class _SkeletonBar extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: AppColors.hairline,
+        color: context.palette.hairline,
         borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
     );

@@ -1,4 +1,4 @@
-import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:flutter/material.dart';
@@ -43,12 +43,14 @@ class SettingsMenuTile extends StatelessWidget {
           height: AppSizes.menuRowHeight,
           child: Row(
             children: [
-              Icon(icon, color: AppColors.textSecondary, size: 22),
+              Icon(icon, color: context.palette.textSecondary, size: 22),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
                   label,
-                  style: AppTextStyles.bodyLarge.copyWith(color: AppColors.textPrimary),
+                  style: AppTextStyles.bodyLarge.copyWith(
+                    color: context.palette.textPrimary,
+                  ),
                 ),
               ),
               if (trailing != null)
@@ -56,7 +58,9 @@ class SettingsMenuTile extends StatelessWidget {
               else if (trailingLabel != null)
                 Text(
                   trailingLabel!,
-                  style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+                  style: AppTextStyles.caption.copyWith(
+                    color: context.palette.textSecondary,
+                  ),
                 )
               else if (dotColor != null)
                 Container(
@@ -65,7 +69,7 @@ class SettingsMenuTile extends StatelessWidget {
                   decoration: BoxDecoration(shape: BoxShape.circle, color: dotColor),
                 )
               else if (showChevron)
-                const Icon(Icons.chevron_right, color: AppColors.textSecondary, size: 22),
+                Icon(Icons.chevron_right, color: context.palette.textSecondary, size: 22),
             ],
           ),
         ),

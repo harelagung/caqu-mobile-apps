@@ -1,7 +1,9 @@
 import 'package:caqu/features/auth/data/pin_repository_shared_prefs.dart';
 import 'package:caqu/features/auth/data/profile_repository_shared_prefs.dart';
+import 'package:caqu/features/auth/data/theme_repository_shared_prefs.dart';
 import 'package:caqu/features/auth/domain/pin_repository.dart';
 import 'package:caqu/features/auth/domain/profile_repository.dart';
+import 'package:caqu/features/auth/domain/theme_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -77,6 +79,36 @@ class UserName extends AsyncNotifier<String> {
       throw failure.error!;
     }
     state = AsyncData(await repo.readUserName());
+  }
+}
+
+final themeRepositoryProvider = Provider<ThemeRepository>(
+  (ref) => ThemeRepositorySharedPrefs(ref.watch(sharedPreferencesProvider)),
+);
+
+final themeChoiceProvider = AsyncNotifierProvider<ThemeChoiceNotifier, ThemeChoice>(
+  ThemeChoiceNotifier.new,
+  retry: (count, error) => null,
+);
+
+class ThemeChoiceNotifier extends AsyncNotifier<ThemeChoice> {
+  @override
+  Future<ThemeChoice> build() => ref.read(themeRepositoryProvider).readThemeChoice();
+
+  Future<void> write(ThemeChoice choice) async {
+    final previous = state;
+    state = AsyncData(choice);
+    final failure = await AsyncValue.guard(
+      () => ref.read(themeRepositoryProvider).writeThemeChoice(choice),
+    );
+    if (failure.hasError) {
+      state = previous;
+      ref.invalidateSelf();
+      throw failure.error!;
+    }
+    if (ref.mounted) {
+      state = AsyncData(await ref.read(themeRepositoryProvider).readThemeChoice());
+    }
   }
 }
 

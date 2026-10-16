@@ -1,5 +1,5 @@
 import 'package:caqu/core/utils/app_version.dart';
-import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/widgets/icon_text_row.dart';
@@ -23,11 +23,11 @@ Future<void> showTentangCaquSheet(BuildContext context) => showModalBottomSheet<
         children: [
           Text(
             'Caqu',
-            style: AppTextStyles.titleLarge.copyWith(color: AppColors.textPrimary),
+            style: AppTextStyles.titleLarge.copyWith(color: context.palette.textPrimary),
           ),
           Text(
             appVersionLabel,
-            style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+            style: AppTextStyles.caption.copyWith(color: context.palette.textSecondary),
           ),
           const SizedBox(height: AppSpacing.lg),
           const IconTextRow(

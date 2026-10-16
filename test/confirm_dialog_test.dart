@@ -11,7 +11,7 @@ void main() {
   testWidgets('judul dan isi dialog memakai teks primer', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.build(),
+        theme: AppTheme.build(Brightness.light),
         home: Builder(
           builder: (context) => TextButton(
             onPressed: () => showConfirmDialog(

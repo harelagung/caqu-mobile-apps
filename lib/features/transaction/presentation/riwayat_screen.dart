@@ -1,5 +1,6 @@
 import 'package:caqu/core/utils/date_format.dart';
 import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/design/category_style.dart';
@@ -103,8 +104,8 @@ class _Body extends ConsumerWidget {
     final list = ref.watch(transactionListProvider);
     return RefreshIndicator(
       onRefresh: () async => ref.invalidate(transactionListProvider),
-      color: AppColors.brand,
-      backgroundColor: AppColors.sheetElevated,
+      color: context.palette.focusBorder,
+      backgroundColor: context.palette.sheetElevated,
       child: ListView(
         padding: const EdgeInsets.only(
           top: AppSpacing.lg,
@@ -170,7 +171,7 @@ class _PeriodRow extends ConsumerWidget {
     final current = periodLabelFor(filter) ?? TransactionPeriod.semua;
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.sheetElevated,
+      backgroundColor: context.palette.sheetElevated,
       builder: (context) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -181,11 +182,13 @@ class _PeriodRow extends ConsumerWidget {
                 title: Text(
                   labelForPeriod(period),
                   style: AppTextStyles.bodyLarge.copyWith(
-                    color: period == current ? AppColors.brand : AppColors.textPrimary,
+                    color: period == current
+                        ? context.palette.focusBorder
+                        : context.palette.textPrimary,
                   ),
                 ),
                 trailing: period == current
-                    ? const Icon(Icons.check, color: AppColors.brand)
+                    ? Icon(Icons.check, color: context.palette.focusBorder)
                     : null,
                 onTap: () {
                   ref.read(transactionFilterProvider.notifier).setPeriod(period);
@@ -292,8 +295,8 @@ class _SwipeableRow extends StatelessWidget {
         children: [
           SlidableAction(
             onPressed: (_) => onDelete(),
-            backgroundColor: AppColors.expenseNegative,
-            foregroundColor: AppColors.onBrand,
+            backgroundColor: context.palette.expenseNegative,
+            foregroundColor: context.palette.focusForeground,
             icon: Icons.delete_outline,
             label: 'Hapus',
             borderRadius: const BorderRadius.horizontal(
@@ -313,7 +316,7 @@ class _SwipeableRow extends StatelessWidget {
           // write.
           subtitle: isIncome ? (row.dompetNama ?? 'Tanpa dompet') : row.kategoriNama,
           icon: style.icon,
-          accent: style.ink,
+          accent: style.ink(context),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => TransactionDetailScreen(transactionId: row.id),
@@ -341,7 +344,7 @@ class _GroupHeading extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+        style: AppTextStyles.bodySmall.copyWith(color: context.palette.textSecondary),
       ),
     );
   }
@@ -385,8 +388,8 @@ class _AddButton extends StatelessWidget {
     return FloatingActionButton.extended(
       heroTag: 'riwayatAdd',
       onPressed: onPressed,
-      backgroundColor: AppColors.brand,
-      foregroundColor: AppColors.onBrand,
+      backgroundColor: context.palette.focusBorder,
+      foregroundColor: context.palette.focusForeground,
       elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
       icon: const Icon(Icons.add),
@@ -427,17 +430,17 @@ class _ClearChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppRadius.pill),
-          border: Border.all(color: AppColors.inputBorder),
+          border: Border.all(color: context.palette.inputBorder),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               'Hapus filter',
-              style: AppTextStyles.bodySmall.copyWith(color: AppColors.textPrimary),
+              style: AppTextStyles.bodySmall.copyWith(color: context.palette.textPrimary),
             ),
             const SizedBox(width: AppSpacing.xs),
-            const Icon(Icons.close, size: 14, color: AppColors.textPrimary),
+            Icon(Icons.close, size: 14, color: context.palette.textPrimary),
           ],
         ),
       ),
@@ -458,7 +461,7 @@ class _ListSkeleton extends StatelessWidget {
             child: Container(
               height: AppSizes.listRowMinHeight,
               decoration: BoxDecoration(
-                color: AppColors.hairline,
+                color: context.palette.hairline,
                 borderRadius: BorderRadius.circular(AppRadius.card),
               ),
             ),
@@ -476,7 +479,7 @@ class _SummarySkeleton extends StatelessWidget {
     return Container(
       height: 160,
       decoration: BoxDecoration(
-        color: AppColors.hairline,
+        color: context.palette.hairline,
         borderRadius: BorderRadius.circular(AppRadius.tile),
       ),
     );
@@ -495,9 +498,9 @@ class _SummaryRetry extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.sheetElevated,
+        color: context.palette.sheetElevated,
         borderRadius: BorderRadius.circular(AppRadius.tile),
-        boxShadow: const [AppColors.cardShadow],
+        boxShadow: [context.palette.cardShadow],
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(
@@ -506,18 +509,20 @@ class _SummaryRetry extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(Icons.error_outline, size: 18, color: AppColors.expenseNegative),
+            Icon(Icons.error_outline, size: 18, color: context.palette.expenseNegative),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Text(
                 'Ringkasan gagal dimuat',
-                style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: context.palette.textSecondary,
+                ),
               ),
             ),
             TextButton(
               onPressed: onPressed,
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.brand,
+                foregroundColor: context.palette.focusBorder,
                 visualDensity: VisualDensity.compact,
               ),
               child: const Text('Coba lagi'),

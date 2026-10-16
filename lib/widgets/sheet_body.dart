@@ -1,4 +1,4 @@
-import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:flutter/material.dart';
 
@@ -13,7 +13,7 @@ class SheetBody extends StatelessWidget {
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.sheetTop)),
       child: Material(
-        color: AppColors.sheet,
+        color: context.palette.sheet,
         child: SizedBox.expand(
           child: Padding(
             padding: EdgeInsets.only(top: headerHeight),

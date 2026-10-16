@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'app_palette.dart';
 
 /// A category's colour and icon, and the 18% tint derived from them.
 ///
@@ -18,16 +19,19 @@ class CategoryStyle {
   final Color color;
   final IconData icon;
 
-  Color get tiledBackground =>
-      Color.alphaBlend(color.withValues(alpha: tileTint), AppColors.sheetElevated);
+  Color tiledBackground(BuildContext context) =>
+      Color.alphaBlend(color.withValues(alpha: tileTint), context.palette.sheetElevated);
 
-  Color get ink {
+  Color ink(BuildContext context) {
     var candidate = color;
-    final background = tiledBackground;
+    final background = tiledBackground(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
     while (_contrast(candidate, background) < minInkContrast) {
-      final lightness = HSLColor.fromColor(candidate).lightness - 0.05;
+      final hsl = HSLColor.fromColor(candidate);
+      final lightness = dark ? hsl.lightness + 0.05 : hsl.lightness - 0.05;
+      if (lightness >= 1) return const HSLColor.fromAHSL(1, 0, 0, 1).toColor();
       if (lightness <= 0) return const HSLColor.fromAHSL(1, 0, 0, 0).toColor();
-      candidate = HSLColor.fromColor(candidate).withLightness(lightness).toColor();
+      candidate = hsl.withLightness(lightness).toColor();
     }
     return candidate;
   }

@@ -1,4 +1,5 @@
 import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_theme.dart';
 import 'package:caqu/design/category_style.dart';
 import 'package:caqu/features/report/domain/category_breakdown.dart';
 import 'package:caqu/features/report/presentation/breakdown_style.dart';
@@ -13,10 +14,31 @@ double contrast(Color a, Color b) {
 
 void main() {
   group('ink turunan kategori', () {
-    test('setiap seed lolos >= 4.5:1 terhadap tiledBackground', () {
+    testWidgets('setiap seed lolos >= 4.5:1 dalam terang', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(theme: AppTheme.build(Brightness.light), home: const SizedBox()),
+      );
+      final context = tester.element(find.byType(SizedBox));
       for (final entry in seedCategoryStyles.entries) {
         final style = entry.value;
-        final ratio = contrast(style.ink, style.tiledBackground);
+        final ratio = contrast(style.ink(context), style.tiledBackground(context));
+        expect(ratio, greaterThanOrEqualTo(4.5), reason: entry.key);
+      }
+    });
+
+    testWidgets('setiap seed lolos >= 4.5:1 dalam gelap', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.build(Brightness.light),
+          darkTheme: AppTheme.build(Brightness.dark),
+          themeMode: ThemeMode.dark,
+          home: const SizedBox(),
+        ),
+      );
+      final context = tester.element(find.byType(SizedBox));
+      for (final entry in seedCategoryStyles.entries) {
+        final style = entry.value;
+        final ratio = contrast(style.ink(context), style.tiledBackground(context));
         expect(ratio, greaterThanOrEqualTo(4.5), reason: entry.key);
       }
     });

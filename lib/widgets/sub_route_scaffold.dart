@@ -1,4 +1,4 @@
-import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/widgets/app_bottom_nav_bar.dart';
 import 'package:caqu/widgets/app_shell.dart';
 import 'package:flutter/material.dart';
@@ -20,7 +20,7 @@ class SubRouteScaffold extends ConsumerWidget {
     // the strip behind the bar needs painting: AppShell gets this from its Scaffold, and without
     // it the bar sits on the window's black rather than on the sheet the other tabs use.
     return ColoredBox(
-      color: AppColors.sheet,
+      color: context.palette.sheet,
       child: Column(
         children: [
           Expanded(child: child),
@@ -30,8 +30,8 @@ class SubRouteScaffold extends ConsumerWidget {
               ref.read(selectedTabProvider.notifier).select(index);
               Navigator.of(context).pop();
             },
-            activeColor: AppColors.navActive,
-            inactiveColor: AppColors.navInactive,
+            activeColor: context.palette.navActive,
+            inactiveColor: context.palette.navInactive,
           ),
         ],
       ),

@@ -1,4 +1,4 @@
-import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/widgets/pin_keypad.dart';
@@ -33,7 +33,7 @@ class PinScreenShell extends StatelessWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Material(
-        color: AppColors.sheet,
+        color: context.palette.sheet,
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
@@ -42,13 +42,15 @@ class PinScreenShell extends StatelessWidget {
                 const Spacer(flex: 2),
                 Text(
                   'Caqu',
-                  style: AppTextStyles.displayHeading.copyWith(color: AppColors.brand),
+                  style: AppTextStyles.displayHeading.copyWith(
+                    color: context.palette.focusBorder,
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   subtitle,
                   style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.textSecondary,
+                    color: context.palette.textSecondary,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xl),
@@ -79,7 +81,7 @@ class PinErrorLine extends StatelessWidget {
     return Text(
       message,
       textAlign: TextAlign.center,
-      style: AppTextStyles.caption.copyWith(color: AppColors.expenseNegative),
+      style: AppTextStyles.caption.copyWith(color: context.palette.expenseNegative),
     );
   }
 }
@@ -98,10 +100,10 @@ class PinActionButton extends StatelessWidget {
       child: FilledButton(
         onPressed: onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.brand,
-          foregroundColor: AppColors.onBrand,
-          disabledBackgroundColor: AppColors.hairline,
-          disabledForegroundColor: AppColors.textSecondary,
+          backgroundColor: context.palette.focusBorder,
+          foregroundColor: context.palette.focusForeground,
+          disabledBackgroundColor: context.palette.hairline,
+          disabledForegroundColor: context.palette.textSecondary,
           textStyle: AppTextStyles.titleMedium,
         ),
         child: Text(label),

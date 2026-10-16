@@ -1,5 +1,5 @@
 import 'package:caqu/core/utils/currency_format.dart';
-import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/features/wallet/domain/wallet.dart';
@@ -64,21 +64,24 @@ class _Balance extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return balance.when(
       loading: () => const _BalanceSkeleton(),
-      error: (error, stack) => Row(
-        children: [
-          Expanded(
-            child: Text(
-              'Saldo tidak bisa dihitung',
-              style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+      error: (error, stack) {
+        final palette = context.palette;
+        return Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Saldo tidak bisa dihitung',
+                style: AppTextStyles.bodyMedium.copyWith(color: palette.textSecondary),
+              ),
             ),
-          ),
-          TextButton(
-            onPressed: () => ref.invalidate(balanceProvider),
-            style: TextButton.styleFrom(foregroundColor: AppColors.brand),
-            child: const Text('Coba lagi'),
-          ),
-        ],
-      ),
+            TextButton(
+              onPressed: () => ref.invalidate(balanceProvider),
+              style: TextButton.styleFrom(foregroundColor: palette.focusBorder),
+              child: const Text('Coba lagi'),
+            ),
+          ],
+        );
+      },
       data: (value) {
         final negative = value < 0;
         return Column(
@@ -86,7 +89,7 @@ class _Balance extends ConsumerWidget {
           children: [
             Text(
               'Saldo',
-              style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+              style: AppTextStyles.caption.copyWith(color: context.palette.textSecondary),
             ),
             const SizedBox(height: AppSpacing.xs),
             // A negative balance renders as negative. Clamping it to zero would tell a user who
@@ -94,7 +97,9 @@ class _Balance extends ConsumerWidget {
             Text(
               formatRupiahBalance(value),
               style: AppTextStyles.amountLarge.copyWith(
-                color: negative ? AppColors.expenseNegative : AppColors.textPrimary,
+                color: negative
+                    ? context.palette.expenseNegative
+                    : context.palette.textPrimary,
               ),
             ),
           ],
@@ -140,7 +145,7 @@ class _WalletList extends ConsumerWidget {
           : '$attached transaksi akan kehilangan dompetnya. Transaksinya tidak dihapus, '
                 'hanya pindah ke "Tanpa dompet".',
       confirmLabel: 'Hapus',
-      destructiveColor: AppColors.expenseNegative,
+      destructiveColor: context.palette.expenseNegative,
     );
     if (confirmed != true) return;
     await repository.delete(wallet.id);
@@ -159,18 +164,22 @@ class _WalletList extends ConsumerWidget {
           children: [
             ListTile(
               onTap: () => Navigator.of(context).pop(_WalletAction.rename),
-              leading: const Icon(Icons.edit_outlined, color: AppColors.textPrimary),
+              leading: Icon(Icons.edit_outlined, color: context.palette.textPrimary),
               title: Text(
                 'Ubah nama',
-                style: AppTextStyles.bodyLarge.copyWith(color: AppColors.textPrimary),
+                style: AppTextStyles.bodyLarge.copyWith(
+                  color: context.palette.textPrimary,
+                ),
               ),
             ),
             ListTile(
               onTap: () => Navigator.of(context).pop(_WalletAction.delete),
-              leading: const Icon(Icons.delete_outline, color: AppColors.expenseNegative),
+              leading: Icon(Icons.delete_outline, color: context.palette.expenseNegative),
               title: Text(
                 'Hapus dompet',
-                style: AppTextStyles.bodyLarge.copyWith(color: AppColors.expenseNegative),
+                style: AppTextStyles.bodyLarge.copyWith(
+                  color: context.palette.expenseNegative,
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -243,9 +252,9 @@ class _AddWalletButton extends StatelessWidget {
         label: const Text('Tambah Dompet'),
         style: FilledButton.styleFrom(
           backgroundColor: Colors.transparent,
-          foregroundColor: AppColors.brand,
+          foregroundColor: context.palette.focusBorder,
           minimumSize: const Size.fromHeight(AppSizes.minTouchTarget + 4),
-          side: const BorderSide(color: AppColors.brand),
+          side: BorderSide(color: context.palette.focusBorder),
         ),
       ),
     );
@@ -266,7 +275,9 @@ class _WalletRow extends StatelessWidget {
       icon: Icons.account_balance_wallet_outlined,
       label: wallet.nama,
       amount: wallet.saldo,
-      amountColor: negative ? AppColors.expenseNegative : AppColors.textSecondary,
+      amountColor: negative
+          ? context.palette.expenseNegative
+          : context.palette.textSecondary,
       trailing: true,
     );
   }
@@ -284,7 +295,7 @@ class _UnattachedRow extends StatelessWidget {
       icon: Icons.help_outline,
       label: 'Tanpa dompet',
       amount: balance,
-      amountColor: AppColors.textSecondary,
+      amountColor: context.palette.textSecondary,
       trailing: false,
     );
   }
@@ -319,10 +330,10 @@ class _RowShell extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppRadius.card),
-          boxShadow: const [AppColors.cardShadow],
+          boxShadow: [context.palette.cardShadow],
         ),
         child: Material(
-          color: AppColors.sheetElevated,
+          color: context.palette.sheetElevated,
           borderRadius: BorderRadius.circular(AppRadius.card),
           child: InkWell(
             onTap: onTap,
@@ -338,7 +349,7 @@ class _RowShell extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Icon(icon, color: AppColors.textSecondary, size: 20),
+                    Icon(icon, color: context.palette.textSecondary, size: 20),
                     const SizedBox(width: AppSpacing.md),
                     Expanded(
                       child: Text(
@@ -346,16 +357,16 @@ class _RowShell extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.bodyLarge.copyWith(
-                          color: AppColors.textPrimary,
+                          color: context.palette.textPrimary,
                         ),
                       ),
                     ),
                     if (trailing) ...[
                       const SizedBox(width: AppSpacing.sm),
-                      const Icon(
+                      Icon(
                         Icons.chevron_right,
                         size: 20,
-                        color: AppColors.textSecondary,
+                        color: context.palette.textSecondary,
                       ),
                     ],
                     Text(
@@ -385,7 +396,7 @@ class _BalanceSkeleton extends StatelessWidget {
           width: 48,
           height: 12,
           decoration: BoxDecoration(
-            color: AppColors.hairline,
+            color: context.palette.hairline,
             borderRadius: BorderRadius.circular(AppRadius.pill),
           ),
         ),
@@ -394,7 +405,7 @@ class _BalanceSkeleton extends StatelessWidget {
           width: 180,
           height: 24,
           decoration: BoxDecoration(
-            color: AppColors.hairline,
+            color: context.palette.hairline,
             borderRadius: BorderRadius.circular(AppRadius.pill),
           ),
         ),
@@ -415,7 +426,7 @@ class _WalletSkeleton extends StatelessWidget {
             height: AppSizes.menuRowHeight,
             margin: const EdgeInsets.only(bottom: AppSpacing.sm),
             decoration: BoxDecoration(
-              color: AppColors.hairline,
+              color: context.palette.hairline,
               borderRadius: BorderRadius.circular(AppRadius.card),
             ),
           ),

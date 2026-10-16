@@ -14,7 +14,7 @@ void main() {
   Future<void> pump(WidgetTester tester, Widget child) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.build(),
+        theme: AppTheme.build(Brightness.light),
         home: Scaffold(body: child),
       ),
     );

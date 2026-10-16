@@ -1,5 +1,5 @@
 import 'package:caqu/core/utils/app_version.dart';
-import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/features/auth/data/profile_repository_shared_prefs.dart';
@@ -7,7 +7,9 @@ import 'package:caqu/features/auth/presentation/about_sheet.dart';
 import 'package:caqu/features/auth/presentation/auth_providers.dart';
 import 'package:caqu/features/auth/presentation/change_pin_screen.dart';
 import 'package:caqu/features/auth/presentation/create_pin_screen.dart';
+import 'package:caqu/features/auth/domain/theme_repository.dart';
 import 'package:caqu/features/auth/presentation/reset_data_dialog.dart';
+import 'package:caqu/features/auth/presentation/theme_choice_sheet.dart';
 import 'package:caqu/widgets/confirm_dialog.dart';
 import 'package:caqu/widgets/icon_text_row.dart';
 import 'package:caqu/widgets/profile_header.dart';
@@ -25,6 +27,7 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pinConfigured = ref.watch(pinConfiguredProvider);
+    final themeChoice = ref.watch(themeChoiceProvider);
     final name = ref
         .watch(userNameProvider)
         .when(data: (value) => value, loading: () => '', error: (error, stack) => '');
@@ -87,6 +90,33 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                   ),
                 SettingsMenuTile(
+                  icon: Icons.dark_mode_outlined,
+                  label: 'Mode Tampilan',
+                  showChevron: themeChoice.hasValue,
+                  onTap: !themeChoice.hasValue
+                      ? null
+                      : () => _chooseTheme(context, ref, themeChoice.value!),
+                  trailing: !themeChoice.hasValue
+                      ? null
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              themeChoiceLabel(themeChoice.value!),
+                              style: AppTextStyles.caption.copyWith(
+                                color: context.palette.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.xs),
+                            Icon(
+                              Icons.chevron_right,
+                              color: context.palette.textSecondary,
+                              size: 22,
+                            ),
+                          ],
+                        ),
+                ),
+                SettingsMenuTile(
                   icon: Icons.delete_sweep_outlined,
                   label: 'Hapus Semua Data',
                   onTap: () => showResetDataDialog(context),
@@ -114,11 +144,33 @@ class ProfileScreen extends ConsumerWidget {
             ),
             child: Text(
               appVersionLabel,
-              style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+              style: AppTextStyles.caption.copyWith(color: context.palette.textSecondary),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _chooseTheme(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeChoice current,
+  ) async {
+    await showThemeChoiceSheet(
+      context,
+      current: current,
+      onSelect: (choice) async {
+        final failure = await AsyncValue.guard(
+          () => ref.read(themeChoiceProvider.notifier).write(choice),
+        );
+        if (!context.mounted) return;
+        if (failure.hasError) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Gagal menyimpan mode tampilan')));
+        }
+      },
     );
   }
 
@@ -166,7 +218,7 @@ class _NameDialogState extends State<_NameDialog> {
     return AlertDialog(
       title: Text(
         'Ubah nama',
-        style: AppTextStyles.titleMedium.copyWith(color: AppColors.textPrimary),
+        style: AppTextStyles.titleMedium.copyWith(color: context.palette.textPrimary),
       ),
       content: TextField(
         controller: _controller,
@@ -207,11 +259,11 @@ class _LockSwitch extends StatelessWidget {
       onChanged: onChanged,
       // The stock M3 thumb is a rounded rectangle that reads as a slider, and it
       // ignores the app's type. Painting it from the tokens keeps the row looking like this app.
-      activeThumbColor: AppColors.onBrand,
-      activeTrackColor: AppColors.brand,
-      inactiveThumbColor: AppColors.textSecondary,
-      inactiveTrackColor: AppColors.hairline,
-      trackOutlineColor: const WidgetStatePropertyAll(AppColors.inputBorder),
+      activeThumbColor: context.palette.focusForeground,
+      activeTrackColor: context.palette.focusBorder,
+      inactiveThumbColor: context.palette.textSecondary,
+      inactiveTrackColor: context.palette.hairline,
+      trackOutlineColor: WidgetStatePropertyAll(context.palette.inputBorder),
     );
   }
 }
@@ -234,7 +286,7 @@ Future<void> _disableLock(BuildContext context, WidgetRef ref) async {
         'Siapa pun yang memegang ponsel ini akan bisa membaca catatan dan saldomu tanpa PIN. '
         '"Hapus Semua Data" juga tidak akan lagi meminta PIN sebelum menghapus.',
     confirmLabel: 'Matikan',
-    destructiveColor: AppColors.expenseNegative,
+    destructiveColor: context.palette.expenseNegative,
   );
   if (confirmed != true || !context.mounted) return;
   final failure = await AsyncValue.guard(
@@ -266,7 +318,7 @@ Future<void> showBantuanSheet(BuildContext context) => showModalBottomSheet<void
         children: [
           Text(
             'Bantuan',
-            style: AppTextStyles.titleLarge.copyWith(color: AppColors.textPrimary),
+            style: AppTextStyles.titleLarge.copyWith(color: context.palette.textPrimary),
           ),
           SizedBox(height: AppSpacing.md),
           IconTextRow(

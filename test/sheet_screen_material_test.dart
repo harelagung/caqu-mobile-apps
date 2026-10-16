@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 Future<void> pumpTitle(WidgetTester tester, {required bool centred}) {
   return tester.pumpWidget(
     MaterialApp(
-      theme: AppTheme.build(),
+      theme: AppTheme.build(Brightness.light),
       home: SheetScreen(
         title: 'Laporan',
         leading: centred ? const SheetBackButton() : null,

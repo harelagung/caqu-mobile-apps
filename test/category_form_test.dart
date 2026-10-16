@@ -37,7 +37,7 @@ void main() {
       ProviderScope(
         overrides: [categoryRepositoryProvider.overrideWithValue(repository)],
         child: MaterialApp(
-          theme: AppTheme.build(),
+          theme: AppTheme.build(Brightness.light),
           home: CategoryFormScreen(category: category),
         ),
       ),

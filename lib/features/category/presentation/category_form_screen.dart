@@ -1,4 +1,5 @@
 import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/design/category_style.dart';
@@ -75,7 +76,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
               IconButton(
                 tooltip: 'Hapus kategori',
                 icon: const Icon(Icons.delete_outline),
-                color: AppColors.expenseNegative,
+                color: context.palette.expenseNegative,
                 onPressed: _saving ? null : _confirmDelete,
               ),
           ],
@@ -89,7 +90,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
               AppSpacing.xl,
             ),
             children: [
-              _preview(),
+              _preview(context),
               const SizedBox(height: AppSpacing.xl),
               TextField(
                 controller: _nama,
@@ -111,22 +112,22 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
                         : Text(
                             _nameError!,
                             style: AppTextStyles.bodySmall.copyWith(
-                              color: AppColors.expenseNegative,
+                              color: context.palette.expenseNegative,
                             ),
                           ),
                   ),
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
-              _sectionLabel('Warna'),
+              _sectionLabel(context, 'Warna'),
               const SizedBox(height: AppSpacing.sm),
               _colorRow(),
               const SizedBox(height: AppSpacing.xl),
-              _sectionLabel('Ikon'),
+              _sectionLabel(context, 'Ikon'),
               const SizedBox(height: AppSpacing.sm),
               _iconGrid(),
               const SizedBox(height: AppSpacing.xl),
-              _saveButton(),
+              _saveButton(context),
             ],
           ),
         ),
@@ -134,23 +135,23 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
     );
   }
 
-  Widget _sectionLabel(String text) => Text(
+  Widget _sectionLabel(BuildContext context, String text) => Text(
     text,
-    style: AppTextStyles.titleMedium.copyWith(color: AppColors.textSecondary),
+    style: AppTextStyles.titleMedium.copyWith(color: context.palette.textSecondary),
   );
 
   /// The choice rendered the way the list will render it, so picking is not an act of faith.
-  Widget _preview() {
+  Widget _preview(BuildContext context) {
     final style = styleFor(_colorValue, _iconCode);
     return Center(
       child: Container(
         width: 72,
         height: 72,
         decoration: BoxDecoration(
-          color: style.tiledBackground,
+          color: style.tiledBackground(context),
           borderRadius: BorderRadius.circular(AppRadius.card),
         ),
-        child: Icon(style.icon, color: style.ink, size: 36),
+        child: Icon(style.icon, color: style.ink(context), size: 36),
       ),
     );
   }
@@ -186,18 +187,18 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
         return _IconTile(
           icon: icon,
           selected: isSelected,
-          accent: isSelected ? selected.color : AppColors.textSecondary,
+          accent: isSelected ? selected.color : context.palette.textSecondary,
           onTap: () => setState(() => _iconCode = icon.codePoint),
         );
       },
     );
   }
 
-  Widget _saveButton() => FilledButton(
+  Widget _saveButton(BuildContext context) => FilledButton(
     onPressed: _saving ? null : _save,
     style: FilledButton.styleFrom(
-      backgroundColor: AppColors.brand,
-      foregroundColor: AppColors.onBrand,
+      backgroundColor: context.palette.focusBorder,
+      foregroundColor: context.palette.focusForeground,
       minimumSize: const Size.fromHeight(AppSizes.minTouchTarget),
     ),
     child: Text(_isEditing ? 'Simpan Perubahan' : 'Simpan Kategori'),
@@ -278,7 +279,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
           ? 'Kategori ini belum dipakai transaksi.'
           : 'Kategori ini dipakai $affected transaksi. Transaksi akan tetap ada tanpa kategori.',
       confirmLabel: 'Hapus',
-      destructiveColor: AppColors.expenseNegative,
+      destructiveColor: context.palette.expenseNegative,
     );
     if (confirmed != true || !mounted) return;
 
@@ -358,8 +359,8 @@ class _IconTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ink = selected
-        ? CategoryStyle(color: accent, icon: icon).ink
-        : AppColors.textSecondary;
+        ? CategoryStyle(color: accent, icon: icon).ink(context)
+        : context.palette.textSecondary;
     return Semantics(
       button: true,
       selected: selected,
@@ -367,9 +368,9 @@ class _IconTile extends StatelessWidget {
         color: selected
             ? Color.alphaBlend(
                 accent.withValues(alpha: CategoryStyle.tileTint),
-                AppColors.sheetElevated,
+                context.palette.sheetElevated,
               )
-            : AppColors.sheetElevated,
+            : context.palette.sheetElevated,
         borderRadius: BorderRadius.circular(AppRadius.card),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -378,7 +379,7 @@ class _IconTile extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppRadius.card),
               border: Border.all(
-                color: selected ? ink : AppColors.inputBorder,
+                color: selected ? ink : context.palette.inputBorder,
                 width: selected ? 2 : 1,
               ),
             ),

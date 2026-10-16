@@ -1,7 +1,7 @@
 import 'package:caqu/core/utils/currency_format.dart';
 import 'package:caqu/core/utils/date_format.dart';
 import 'package:caqu/core/utils/thousand_separator_formatter.dart';
-import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/design/category_style.dart';
@@ -170,6 +170,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   /// The biggest thing on the screen because it is the field the user came here to fill. Tapping
   /// it focuses and raises the numeric keyboard.
   Widget _amountField() {
+    final palette = context.palette;
     return Column(
       children: [
         TextFormField(
@@ -180,15 +181,13 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           keyboardType: const TextInputType.numberWithOptions(decimal: false),
           inputFormatters: [thousandSeparatorFormatter],
           style: AppTextStyles.amountLarge.copyWith(
-            color: _tipe.isIncome ? AppColors.incomePositive : AppColors.expenseNegative,
+            color: _tipe.isIncome ? palette.incomePositive : palette.expenseNegative,
           ),
           decoration: InputDecoration(
             hintText: '0',
-            hintStyle: AppTextStyles.amountLarge.copyWith(color: AppColors.textSecondary),
+            hintStyle: AppTextStyles.amountLarge.copyWith(color: palette.textSecondary),
             prefixText: 'Rp ',
-            prefixStyle: AppTextStyles.amountLarge.copyWith(
-              color: AppColors.textSecondary,
-            ),
+            prefixStyle: AppTextStyles.amountLarge.copyWith(color: palette.textSecondary),
           ),
           validator: (value) => (value ?? '').isEmpty || parseNominal(value!) == null
               ? 'Nominal harus lebih dari 0'
@@ -198,7 +197,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
         Text(
           _tipe.isIncome ? 'Pemasukan' : 'Pengeluaran',
           style: AppTextStyles.caption.copyWith(
-            color: _tipe.isIncome ? AppColors.incomePositive : AppColors.expenseNegative,
+            color: _tipe.isIncome ? palette.incomePositive : palette.expenseNegative,
           ),
         ),
       ],
@@ -252,7 +251,9 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             padding: const EdgeInsets.only(top: AppSpacing.sm),
             child: Text(
               'Butuh koneksi internet',
-              style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+              style: AppTextStyles.bodySmall.copyWith(
+                color: context.palette.textSecondary,
+              ),
             ),
           ),
       ],
@@ -434,20 +435,21 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   }
 
   Widget _categoryRow() {
+    final palette = context.palette;
     return ref
         .watch(categoryListProvider)
         .when(
           loading: () => _FieldRow(
             label: 'Kategori',
             value: 'Memuat kategori...',
-            valueColor: AppColors.textSecondary,
+            valueColor: palette.textSecondary,
             onTap: null,
             busy: true,
           ),
           error: (error, stack) => _FieldRow(
             label: 'Kategori',
             value: 'Gagal dimuat, ketuk untuk coba lagi',
-            valueColor: AppColors.expenseNegative,
+            valueColor: palette.expenseNegative,
             onTap: () => ref.invalidate(categoryListProvider),
           ),
           data: (categories) {
@@ -455,9 +457,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             return _FieldRow(
               label: 'Kategori',
               value: selected?.nama ?? 'Pilih kategori',
-              valueColor: selected == null
-                  ? AppColors.textSecondary
-                  : AppColors.textPrimary,
+              valueColor: selected == null ? palette.textSecondary : palette.textPrimary,
               error: _submitted && selected == null ? 'Kategori wajib diisi' : null,
               onTap: () => _pickCategory(categories),
             );
@@ -469,20 +469,21 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   /// database the row becomes a create affordance rather than a picker over nothing, so the form
   /// is never a dead end — the only way out of it is a wallet.
   Widget _walletRow() {
+    final palette = context.palette;
     return ref
         .watch(walletListProvider)
         .when(
           loading: () => _FieldRow(
             label: 'Dompet',
             value: 'Memuat dompet...',
-            valueColor: AppColors.textSecondary,
+            valueColor: palette.textSecondary,
             onTap: null,
             busy: true,
           ),
           error: (error, stack) => _FieldRow(
             label: 'Dompet',
             value: 'Gagal dimuat, ketuk untuk coba lagi',
-            valueColor: AppColors.expenseNegative,
+            valueColor: palette.expenseNegative,
             onTap: () => ref.invalidate(walletListProvider),
           ),
           data: (wallets) {
@@ -491,7 +492,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
               return _FieldRow(
                 label: 'Dompet',
                 value: 'Buat dompet dulu',
-                valueColor: AppColors.brand,
+                valueColor: palette.focusBorder,
                 onTap: () => _createWallet(),
               );
             }
@@ -501,9 +502,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             return _FieldRow(
               label: 'Dompet',
               value: selected?.nama ?? 'Pilih dompet',
-              valueColor: selected == null
-                  ? AppColors.textSecondary
-                  : AppColors.textPrimary,
+              valueColor: selected == null ? palette.textSecondary : palette.textPrimary,
               error: _submitted
                   ? (insufficient
                         ? 'Saldo dompet tidak cukup'
@@ -537,8 +536,8 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     return FilledButton(
       onPressed: (_saving || _scanning) ? null : _save,
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.brand,
-        foregroundColor: AppColors.onBrand,
+        backgroundColor: context.palette.focusBorder,
+        foregroundColor: context.palette.focusForeground,
         minimumSize: const Size.fromHeight(AppSizes.minTouchTarget + 4),
         textStyle: AppTextStyles.titleMedium,
       ),
@@ -708,10 +707,10 @@ abstract final class AppThemeOverrides {
     final base = Theme.of(context);
     return base.copyWith(
       colorScheme: base.colorScheme.copyWith(
-        surface: AppColors.sheetElevated,
-        onSurface: AppColors.textPrimary,
-        primary: AppColors.brand,
-        onPrimary: AppColors.onBrand,
+        surface: context.palette.sheetElevated,
+        onSurface: context.palette.textPrimary,
+        primary: context.palette.focusBorder,
+        onPrimary: context.palette.focusForeground,
       ),
     );
   }
@@ -728,7 +727,7 @@ class _ScanProgress extends StatelessWidget {
         const SizedBox(height: AppSpacing.sm),
         Text(
           'Membaca struk...',
-          style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary),
+          style: AppTextStyles.bodyMedium.copyWith(color: context.palette.textPrimary),
         ),
       ],
     );
@@ -750,17 +749,18 @@ class _TypeSegment extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final isIncome = type.isIncome;
     final foreground = !enabled
-        ? AppColors.navInactive
+        ? palette.navInactive
         : selected
-        ? AppColors.onBrand
-        : AppColors.textSecondary;
+        ? palette.focusForeground
+        : palette.textSecondary;
     final accent = !enabled
-        ? AppColors.navInactive
+        ? palette.navInactive
         : selected
-        ? AppColors.onBrand
-        : (isIncome ? AppColors.incomePositive : AppColors.expenseNegative);
+        ? palette.focusForeground
+        : (isIncome ? palette.incomePositive : palette.expenseNegative);
     return Semantics(
       button: true,
       selected: selected,
@@ -776,9 +776,11 @@ class _TypeSegment extends StatelessWidget {
             vertical: AppSpacing.sm,
           ),
           decoration: BoxDecoration(
-            color: selected ? AppColors.brand : Colors.transparent,
+            color: selected ? palette.focusBorder : Colors.transparent,
             borderRadius: BorderRadius.circular(AppRadius.pill),
-            border: Border.all(color: selected ? AppColors.brand : AppColors.inputBorder),
+            border: Border.all(
+              color: selected ? palette.focusBorder : palette.inputBorder,
+            ),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -810,7 +812,7 @@ class _FieldRow extends StatelessWidget {
     required this.label,
     required this.value,
     required this.onTap,
-    this.valueColor = AppColors.textPrimary,
+    this.valueColor,
     this.busy = false,
     this.error,
   });
@@ -818,7 +820,7 @@ class _FieldRow extends StatelessWidget {
   final String label;
   final String value;
   final VoidCallback? onTap;
-  final Color valueColor;
+  final Color? valueColor;
 
   /// Swaps the chevron for a spinner. A chevron on a row that cannot be tapped promises
   /// something the field is not currently able to do.
@@ -840,20 +842,22 @@ class _FieldRow extends StatelessWidget {
             Expanded(
               child: Text(
                 value,
-                style: AppTextStyles.bodyLarge.copyWith(color: valueColor),
+                style: AppTextStyles.bodyLarge.copyWith(
+                  color: valueColor ?? context.palette.textPrimary,
+                ),
               ),
             ),
             if (busy)
-              const SizedBox(
+              SizedBox(
                 width: 14,
                 height: 14,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: AppColors.textSecondary,
+                  color: context.palette.textSecondary,
                 ),
               )
             else
-              const Icon(Icons.chevron_right, size: 20, color: AppColors.textSecondary),
+              Icon(Icons.chevron_right, size: 20, color: context.palette.textSecondary),
           ],
         ),
       ),
@@ -880,21 +884,22 @@ class _CategoryPickerSheet extends StatelessWidget {
             label: category.nama,
             selected: category.id == selectedId,
             onTap: () => Navigator.of(context).pop(category.id),
-            leading: Container(
-              width: AppSizes.categoryIconTile,
-              height: AppSizes.categoryIconTile,
-              decoration: BoxDecoration(
-                color: CategoryStyle(
+            leading: Builder(
+              builder: (context) {
+                final style = CategoryStyle(
                   color: Color(category.colorValue),
                   icon: iconForCode(category.iconCode),
-                ).tiledBackground,
-                borderRadius: BorderRadius.circular(AppRadius.card / 2),
-              ),
-              child: Icon(
-                iconForCode(category.iconCode),
-                color: Color(category.colorValue),
-                size: 20,
-              ),
+                );
+                return Container(
+                  width: AppSizes.categoryIconTile,
+                  height: AppSizes.categoryIconTile,
+                  decoration: BoxDecoration(
+                    color: style.tiledBackground(context),
+                    borderRadius: BorderRadius.circular(AppRadius.card / 2),
+                  ),
+                  child: Icon(style.icon, color: style.ink(context), size: 20),
+                );
+              },
             ),
           ),
       ],
@@ -933,7 +938,9 @@ class _WalletPickerSheet extends StatelessWidget {
             ),
             child: Text(
               'Tidak ada dompet dengan saldo cukup.',
-              style: AppTextStyles.bodySmall.copyWith(color: AppColors.expenseNegative),
+              style: AppTextStyles.bodySmall.copyWith(
+                color: context.palette.expenseNegative,
+              ),
             ),
           ),
         for (final wallet in wallets)
@@ -944,9 +951,9 @@ class _WalletPickerSheet extends StatelessWidget {
             onTap: disabledIds.contains(wallet.id)
                 ? null
                 : () => Navigator.of(context).pop(wallet.id),
-            leading: const Icon(
+            leading: Icon(
               Icons.account_balance_wallet_outlined,
-              color: AppColors.textSecondary,
+              color: context.palette.textSecondary,
             ),
           ),
       ],
@@ -979,7 +986,9 @@ class _PickerSheet extends StatelessWidget {
             ),
             child: Text(
               title,
-              style: AppTextStyles.titleLarge.copyWith(color: AppColors.textPrimary),
+              style: AppTextStyles.titleLarge.copyWith(
+                color: context.palette.textPrimary,
+              ),
             ),
           ),
           if (emptyBody != null)
@@ -992,7 +1001,9 @@ class _PickerSheet extends StatelessWidget {
               ),
               child: Text(
                 emptyBody!,
-                style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: context.palette.textSecondary,
+                ),
               ),
             ),
           ...children,
@@ -1023,7 +1034,8 @@ class _PickerRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onTap != null;
-    final foreground = enabled ? AppColors.textPrimary : AppColors.navInactive;
+    final palette = context.palette;
+    final foreground = enabled ? palette.textPrimary : palette.navInactive;
     return ListTile(
       enabled: enabled,
       onTap: onTap,
@@ -1035,12 +1047,10 @@ class _PickerRow extends StatelessWidget {
           : Text(
               subtitle!,
               style: AppTextStyles.bodySmall.copyWith(
-                color: enabled ? AppColors.textSecondary : AppColors.navInactive,
+                color: enabled ? palette.textSecondary : palette.navInactive,
               ),
             ),
-      trailing: selected
-          ? const Icon(Icons.check, color: AppColors.brand, size: 20)
-          : null,
+      trailing: selected ? Icon(Icons.check, color: palette.focusBorder, size: 20) : null,
     );
   }
 }

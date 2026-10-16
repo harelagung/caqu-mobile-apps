@@ -85,6 +85,29 @@ const navInactive      = Color(0xFF64748B);
 const inputBorder      = Color(0xFF64748B);
 ```
 
+#### Mode B — sheet, dark
+
+The brand canvas above is identical in both modes; only the sheet goes dark. Category hues are
+shared — the tile blend base and the ink direction are what change per brightness, see §3.
+
+```dart
+const sheet            = Color(0xFF0F172A);
+const sheetElevated    = Color(0xFF1E293B);
+const hairline         = Color(0xFF334155);
+const textPrimary      = Color(0xFFF1F5F9);
+const textSecondary    = Color(0xFF94A3B8);
+const navActive        = Color(0xFF2DD4BF);
+const navInactive      = Color(0xFF64748B);
+const inputBorder      = Color(0xFF94A3B8);
+const incomePositive   = Color(0xFF4ADE80);
+const expenseNegative  = Color(0xFFF87171);
+```
+
+`navActive` cannot stay `brand` in the dark: it measures 3.41:1 on the dark sheet, too dim for
+the lit tab, so the lit tab uses `brandBackground`. `inputBorder` and the focused border follow
+the same move for the same reason. The snackbar is `sheetElevated` with near-white text rather
+than near-black — a `#0F172A` snackbar would melt into a `#0F172A` sheet.
+
 #### Semantic — amount colours
 
 One pair for the sheet, plus dark variants for the brand header. The sheet pair on the
@@ -133,6 +156,19 @@ large text and UI icons. Gradient backgrounds are measured at both ends; the bin
 | `navActive` on `sheetElevated` | 5.47 | AAA body |
 | `navInactive` on `sheet` | 4.55 | AA body |
 | `navInactive` on `sheetElevated` | 4.76 | AA body |
+| dark `textPrimary` on dark `sheet` | 16.30 | AAA |
+| dark `textPrimary` on dark `sheetElevated` | 13.35 | AAA |
+| dark `textSecondary` on dark `sheet` | 6.96 | AAA body |
+| dark `textSecondary` on dark `sheetElevated` | 5.71 | AAA body |
+| dark `navActive` on dark `sheet` | 9.59 | AAA body |
+| dark `navActive` on dark `sheetElevated` | 7.86 | AAA body |
+| dark `navInactive` at 90% on dark `sheet` | 3.29 | passes 3:1 UI icon, the binding surface |
+| dark `inputBorder` on dark `sheet` / `sheetElevated` | 6.96 / 5.71 | passes 3:1 input boundary |
+| dark `incomePositive` on dark `sheet` / `sheetElevated` | 10.25 / 8.40 | AAA body |
+| dark `expenseNegative` on dark `sheet` / `sheetElevated` | 6.45 / 5.29 | AAA body |
+| dark `snackbarText` on dark `sheetElevated` | 13.98 | AAA |
+| dark `snackbarAction` on dark `sheetElevated` | 7.86 | AAA body |
+| dark `sheetElevated` on dark `sheet` | **1.22** | **FAILS** 3:1 — accepted, same class as the light cards exception below, with a black-based shadow |
 | `inputBorder` on `sheet` / `sheetElevated` | 4.55 / 4.76 | passes 3:1 input boundary |
 | `incomePositive` on `sheet` | 4.79 | AA body |
 | `incomePositive` on `sheetElevated` | 5.02 | AAA body |
@@ -308,6 +344,7 @@ in a 40 dp tile.
 | `ProfileHeader` | `lib/widgets/profile_header.dart` | Greeting, name, circular avatar top-right in the brand header, pencil beside it. Avatar is a colour chip with the first letter, not a photo. The chip carries a 2 dp `textOnBrandPrimary` ring: without it the chip has no edge on the gradient. |
 | `QuickActionCard` | `lib/widgets/quick_action_card.dart` | Overlaps the brand/sheet seam via `Stack` plus `Transform.translate`. **Highest layout risk in the app — build and check this one on a device first.** |
 | `SettingsMenuTile` | `lib/widgets/settings_menu_tile.dart` | Icon, label, optional chevron, optional leading dot. 56 dp. Takes an optional `trailing` widget for a row that owns a control instead of navigating; it wins over the chevron, which on a switch row would promise a destination the row does not have. |
+| `ThemeChoiceSheet` | `lib/features/auth/presentation/theme_choice_sheet.dart` | Bottom sheet with the three theme options as radio rows: Otomatis, Terang, Gelap. Opened from the "Mode Tampilan" `SettingsMenuTile`, whose trailing slot shows the current choice. The write goes through `themeChoiceProvider`; only a write failure surfaces a snackbar, mirroring the name edit. |
 | `AppBottomNavBar` | `lib/widgets/app_bottom_nav_bar.dart` | Four labelless icon slots with 8 dp clearance below plus the bottom system inset. Takes the active index and an `onTap`. Takes explicit active/inactive colours as parameters — the bar is used on both canvases. Each tab carries a filled/outline pair: the active slot shows the filled glyph at 28 dp in the full active colour, inactive slots show the outline glyph at 22 dp in the inactive colour at 85% opacity. The faded inactive colour must still hold 3:1 against the sheet — it is a UI icon, not decoration. |
 | `SubRouteScaffold` | `lib/widgets/sub_route_scaffold.dart` | The bar and the home indicator for a screen pushed above `AppShell`. Holds `activeIndex: 0`, because a pushed screen is not a tab, and pops back to the shell on a tab tap so the shell keeps owning the tab state. |
 | `SheetScreen` | `lib/widgets/sheet_screen.dart` | The brand header plus the sheet body every Mode B screen is built from. A screen passes either a `title` or a custom `header` with its `headerHeight`, and an optional `leading`. A `leading` centres the title, because a back arrow on the left would otherwise push a left-aligned title off centre. A tab passes no `leading` and keeps the title against the left edge next to its actions: there is no previous screen to return to, so a back arrow there would be a control that cannot do anything. |
@@ -732,6 +769,7 @@ that has none. The ramp darkens rather than lightens: a step toward the sheet wo
   QuickActionCard(Kategori) | QuickActionCard(Dompet) | QuickActionCard(Bantuan)
   SettingsMenuTile("Kunci Aplikasi", trailing: Switch)
   SettingsMenuTile("Ganti PIN")            <- only while the lock is on
+  SettingsMenuTile("Mode Tampilan", trailing: current choice label)
   SettingsMenuTile("Hapus Semua Data")
   SettingsMenuTile("Tentang Caqu")
   Spacer

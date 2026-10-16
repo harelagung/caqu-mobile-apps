@@ -1,4 +1,4 @@
-import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:flutter/material.dart';
@@ -25,10 +25,10 @@ class QuickActionCard extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppRadius.tile),
-          boxShadow: const [AppColors.cardShadow],
+          boxShadow: [context.palette.cardShadow],
         ),
         child: Material(
-          color: AppColors.sheetElevated,
+          color: context.palette.sheetElevated,
           borderRadius: BorderRadius.circular(AppRadius.tile),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -43,12 +43,14 @@ class QuickActionCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, color: AppColors.brand, size: 24),
+                  Icon(icon, color: context.palette.focusBorder, size: 24),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
                     label,
                     textAlign: TextAlign.center,
-                    style: AppTextStyles.bodySmall.copyWith(color: AppColors.textPrimary),
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: context.palette.textPrimary,
+                    ),
                   ),
                 ],
               ),

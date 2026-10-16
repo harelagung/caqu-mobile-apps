@@ -31,27 +31,31 @@ class EmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 40, color: canvas.secondaryText),
+              Icon(icon, size: 40, color: canvas.secondaryText(context)),
               const SizedBox(height: AppSpacing.md),
             ],
             Text(
               title,
               textAlign: TextAlign.center,
-              style: AppTextStyles.titleMedium.copyWith(color: canvas.primaryText),
+              style: AppTextStyles.titleMedium.copyWith(
+                color: canvas.primaryText(context),
+              ),
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
               body,
               textAlign: TextAlign.center,
-              style: AppTextStyles.bodyMedium.copyWith(color: canvas.secondaryText),
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: canvas.secondaryText(context),
+              ),
             ),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: AppSpacing.md),
               FilledButton(
                 onPressed: onAction,
                 style: FilledButton.styleFrom(
-                  backgroundColor: canvas.accent,
-                  foregroundColor: canvas.onAccent,
+                  backgroundColor: canvas.accent(context),
+                  foregroundColor: canvas.onAccent(context),
                 ),
                 child: Text(actionLabel!),
               ),

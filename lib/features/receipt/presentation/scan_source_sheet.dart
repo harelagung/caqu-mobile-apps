@@ -1,4 +1,4 @@
-import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:flutter/material.dart';
@@ -65,10 +65,10 @@ class _SourceRow extends StatelessWidget {
       onTap: onTap,
       contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.card)),
-      leading: Icon(icon, size: 20, color: AppColors.brand),
+      leading: Icon(icon, size: 20, color: context.palette.focusBorder),
       title: Text(
         label,
-        style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary),
+        style: AppTextStyles.bodyMedium.copyWith(color: context.palette.textPrimary),
       ),
     );
   }

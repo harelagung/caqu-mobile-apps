@@ -25,17 +25,19 @@ class ErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.error_outline, color: canvas.danger, size: 32),
+            Icon(Icons.error_outline, color: canvas.danger(context), size: 32),
             const SizedBox(height: AppSpacing.md),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: AppTextStyles.bodyMedium.copyWith(color: canvas.primaryText),
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: canvas.primaryText(context),
+              ),
             ),
             const SizedBox(height: AppSpacing.md),
             TextButton(
               onPressed: onRetry,
-              style: TextButton.styleFrom(foregroundColor: canvas.accent),
+              style: TextButton.styleFrom(foregroundColor: canvas.accent(context)),
               child: const Text('Coba lagi'),
             ),
           ],

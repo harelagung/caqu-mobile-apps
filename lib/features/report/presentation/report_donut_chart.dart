@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:flutter/material.dart';
 
 /// One arc of the report ring: a colour and the amount it stands for. The painter sums the values
@@ -24,15 +24,18 @@ class ReportDonutChart extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       label: semanticLabel,
-      child: CustomPaint(painter: _DonutPainter(slices)),
+      child: CustomPaint(
+        painter: _DonutPainter(slices, trackColor: context.palette.hairline),
+      ),
     );
   }
 }
 
 class _DonutPainter extends CustomPainter {
-  const _DonutPainter(this.slices);
+  const _DonutPainter(this.slices, {required this.trackColor});
 
   final List<DonutSlice> slices;
+  final Color trackColor;
 
   /// The band is a fraction of the box rather than a fixed width, so the same widget can sit small
   /// beside the total without its band becoming disproportionately thick.
@@ -58,7 +61,7 @@ class _DonutPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = thickness
-        ..color = AppColors.hairline,
+        ..color = trackColor,
     );
 
     final total = slices.fold<int>(0, (sum, slice) => sum + slice.value);

@@ -1,4 +1,4 @@
-import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/features/category/presentation/category_providers.dart';
@@ -189,7 +189,7 @@ class _CategorySkeleton extends StatelessWidget {
             width: 72,
             height: AppSizes.minTouchTarget,
             decoration: BoxDecoration(
-              color: AppColors.hairline,
+              color: context.palette.hairline,
               borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
           ),
@@ -211,12 +211,14 @@ class _CategoryFailure extends StatelessWidget {
         Expanded(
           child: Text(
             'Kategori gagal dimuat',
-            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: context.palette.textSecondary,
+            ),
           ),
         ),
         TextButton(
           onPressed: onRetry,
-          style: TextButton.styleFrom(foregroundColor: AppColors.brand),
+          style: TextButton.styleFrom(foregroundColor: context.palette.focusBorder),
           child: const Text('Coba lagi'),
         ),
       ],
@@ -244,14 +246,18 @@ class _OptionChip extends StatelessWidget {
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           decoration: BoxDecoration(
-            color: selected ? AppColors.brand : Colors.transparent,
+            color: selected ? context.palette.focusBorder : Colors.transparent,
             borderRadius: BorderRadius.circular(AppRadius.pill),
-            border: Border.all(color: selected ? AppColors.brand : AppColors.inputBorder),
+            border: Border.all(
+              color: selected ? context.palette.focusBorder : context.palette.inputBorder,
+            ),
           ),
           child: Text(
             label,
             style: AppTextStyles.bodyMedium.copyWith(
-              color: selected ? AppColors.onBrand : AppColors.textSecondary,
+              color: selected
+                  ? context.palette.focusForeground
+                  : context.palette.textSecondary,
             ),
           ),
         ),
@@ -270,8 +276,8 @@ class _ApplyButton extends StatelessWidget {
     return FilledButton(
       onPressed: onPressed,
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.brand,
-        foregroundColor: AppColors.onBrand,
+        backgroundColor: context.palette.focusBorder,
+        foregroundColor: context.palette.focusForeground,
         minimumSize: const Size.fromHeight(AppSizes.minTouchTarget),
       ),
       child: const Text('Terapkan'),
@@ -289,8 +295,8 @@ class _ResetButton extends StatelessWidget {
     return OutlinedButton(
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.textPrimary,
-        side: const BorderSide(color: AppColors.inputBorder),
+        foregroundColor: context.palette.textPrimary,
+        side: BorderSide(color: context.palette.inputBorder),
         minimumSize: const Size.fromHeight(AppSizes.minTouchTarget),
       ),
       child: const Text('Reset'),

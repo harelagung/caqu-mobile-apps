@@ -201,6 +201,11 @@ need `flutter test` green.
   `#EF9A56` gradient · the adaptive foreground glyph is drawn at 725 px rather than the
   600 px the legacy icon uses, because `flutter_launcher_icons` insets the adaptive foreground
   by 16%, so a glyph sized to look right at 1024 px lands at 52 dp inside a 66 dp safe zone
+- [x] **T28** — Dark mode with a theme choice in Profile
+  `Otomatis/Terang/Gelap` in `theme_choice_v1` (default system) · `context.palette` replaces
+  `AppColors` at every paint site, brand canvas untouched, no DB migration · dark audit measured
+  (navInactive90 3.29 on sheet, card fill 1.22 accepted with black shadow) · analyze clean,
+  289 tests green
   and reads as a smudge · the APK was installed and every screen was opened on
   `Pixel_3a_XL_API_35`, because a build that compiles is not a build that runs. Eleven flows
   were checked against the database rather than by eye: create wrote `id=13, "Kafe sore",

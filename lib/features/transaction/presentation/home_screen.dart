@@ -1,5 +1,6 @@
 import 'package:caqu/core/utils/currency_format.dart';
 import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/features/report/presentation/laporan_screen.dart';
@@ -55,7 +56,7 @@ class HomeScreen extends ConsumerWidget {
           ),
           Expanded(
             child: Container(
-              color: AppColors.sheet,
+              color: context.palette.sheet,
               // The grid is 302 dp tall by aspect ratio and this half is whatever the screen
               // leaves over, so on a short screen it does not fit. minHeight is the viewport, which
               // centres the grid when there is room and scrolls when there is not.
@@ -76,19 +77,19 @@ class HomeScreen extends ConsumerWidget {
                           children: [
                             CategoryTile(
                               icon: Icons.arrow_upward,
-                              accent: AppColors.expenseNegative,
+                              accent: context.palette.expenseNegative,
                               label: 'Pengeluaran',
                               onTap: () => _openForm(context, TransactionType.expense),
                             ),
                             CategoryTile(
                               icon: Icons.arrow_downward,
-                              accent: AppColors.incomePositive,
+                              accent: context.palette.incomePositive,
                               label: 'Pemasukan',
                               onTap: () => _openForm(context, TransactionType.income),
                             ),
                             CategoryTile(
                               icon: Icons.account_balance_wallet,
-                              accent: AppColors.textPrimary,
+                              accent: context.palette.textPrimary,
                               label: 'Dompet',
                               onTap: () => Navigator.of(context).push(
                                 MaterialPageRoute(builder: (_) => const DompetScreen()),
@@ -96,7 +97,7 @@ class HomeScreen extends ConsumerWidget {
                             ),
                             CategoryTile(
                               icon: Icons.bar_chart,
-                              accent: AppColors.textPrimary,
+                              accent: context.palette.textPrimary,
                               label: 'Laporan',
                               onTap: () => Navigator.of(context).push(
                                 MaterialPageRoute(builder: (_) => const LaporanScreen()),

@@ -1,5 +1,7 @@
 import 'package:caqu/core/db/database_providers.dart';
 import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
+import 'package:caqu/features/auth/domain/theme_repository.dart';
 import 'package:caqu/features/auth/presentation/auth_providers.dart';
 import 'package:caqu/features/auth/presentation/lock_screen.dart';
 import 'package:caqu/design/app_theme.dart';
@@ -44,11 +46,19 @@ class _CaquAppState extends ConsumerState<CaquApp> with WidgetsBindingObserver {
     final databaseReady = ref.watch(databaseReadyProvider);
     final pinConfigured = ref.watch(pinConfiguredProvider);
     final locked = ref.watch(lockedProvider);
+    // Loading reads as the default: Otomatis follows the phone, so the splash matches it.
+    final themeChoice = ref.watch(themeChoiceProvider).value ?? ThemeChoice.system;
 
     return MaterialApp(
       title: 'Caqu',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.build(),
+      theme: AppTheme.build(Brightness.light),
+      darkTheme: AppTheme.build(Brightness.dark),
+      themeMode: switch (themeChoice) {
+        ThemeChoice.system => ThemeMode.system,
+        ThemeChoice.light => ThemeMode.light,
+        ThemeChoice.dark => ThemeMode.dark,
+      },
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
@@ -100,7 +110,7 @@ class _StartupError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: AppColors.sheet,
+      color: context.palette.sheet,
       child: ErrorState(message: 'Penyimpanan tidak bisa dibuka.', onRetry: onRetry),
     );
   }

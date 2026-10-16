@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:flutter/material.dart';
 
 /// Four dots, filled as digits land.
@@ -88,8 +88,10 @@ class _Dot extends StatelessWidget {
       height: _PinDotsState._dotSize,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: isFilled ? AppColors.brand : Colors.transparent,
-        border: isFilled ? null : Border.all(color: AppColors.textSecondary, width: 1.5),
+        color: isFilled ? context.palette.focusBorder : Colors.transparent,
+        border: isFilled
+            ? null
+            : Border.all(color: context.palette.textSecondary, width: 1.5),
       ),
     );
   }

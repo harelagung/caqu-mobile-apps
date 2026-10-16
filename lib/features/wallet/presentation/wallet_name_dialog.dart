@@ -1,4 +1,4 @@
-import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:flutter/material.dart';
@@ -51,7 +51,7 @@ class _WalletNameDialogState extends State<_WalletNameDialog> {
     return AlertDialog(
       title: Text(
         _isEditing ? 'Ubah Nama Dompet' : 'Tambah Dompet',
-        style: AppTextStyles.titleMedium.copyWith(color: AppColors.textPrimary),
+        style: AppTextStyles.titleMedium.copyWith(color: context.palette.textPrimary),
       ),
       content: Form(
         key: _formKey,
@@ -75,14 +75,14 @@ class _WalletNameDialogState extends State<_WalletNameDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
+          style: TextButton.styleFrom(foregroundColor: context.palette.textSecondary),
           child: const Text('Batal'),
         ),
         FilledButton(
           onPressed: _submit,
           style: FilledButton.styleFrom(
-            backgroundColor: AppColors.brand,
-            foregroundColor: AppColors.onBrand,
+            backgroundColor: context.palette.focusBorder,
+            foregroundColor: context.palette.focusForeground,
             minimumSize: const Size(0, AppSizes.minTouchTarget),
           ),
           child: Text(_isEditing ? 'Simpan' : 'Tambah'),

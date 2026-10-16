@@ -18,7 +18,7 @@ class LoadingState extends StatelessWidget {
       child: Semantics(
         label: label,
         liveRegion: true,
-        child: CircularProgressIndicator(color: canvas.accent),
+        child: CircularProgressIndicator(color: canvas.accent(context)),
       ),
     );
   }

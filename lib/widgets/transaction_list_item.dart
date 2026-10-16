@@ -1,5 +1,5 @@
 import 'package:caqu/core/utils/currency_format.dart';
-import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/design/category_style.dart';
@@ -29,7 +29,7 @@ class TransactionListItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tileAccent = accent ?? AppColors.categoryLainnya;
+    final tileAccent = accent ?? context.palette.categoryLainnya;
     return Semantics(
       button: onTap != null,
       label:
@@ -53,7 +53,7 @@ class TransactionListItem extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.bodyLarge.copyWith(
-                        color: AppColors.textPrimary,
+                        color: context.palette.textPrimary,
                       ),
                     ),
                     Text(
@@ -61,7 +61,7 @@ class TransactionListItem extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: context.palette.textSecondary,
                       ),
                     ),
                   ],
@@ -71,7 +71,9 @@ class TransactionListItem extends StatelessWidget {
               Text(
                 formatRupiahSigned(amount, isIncome: isIncome),
                 style: AppTextStyles.amountMedium.copyWith(
-                  color: isIncome ? AppColors.incomePositive : AppColors.expenseNegative,
+                  color: isIncome
+                      ? context.palette.incomePositive
+                      : context.palette.expenseNegative,
                 ),
               ),
             ],
@@ -96,10 +98,10 @@ class _IconTile extends StatelessWidget {
       width: AppSizes.categoryIconTile,
       height: AppSizes.categoryIconTile,
       decoration: BoxDecoration(
-        color: style.tiledBackground,
+        color: style.tiledBackground(context),
         borderRadius: BorderRadius.circular(AppRadius.card / 2),
       ),
-      child: Icon(glyph, color: style.ink, size: 20),
+      child: Icon(glyph, color: style.ink(context), size: 20),
     );
   }
 }

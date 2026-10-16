@@ -1,4 +1,4 @@
-import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:flutter/material.dart';
 
@@ -18,16 +18,16 @@ Future<bool?> showConfirmDialog({
   builder: (context) => AlertDialog(
     title: Text(
       title,
-      style: AppTextStyles.titleMedium.copyWith(color: AppColors.textPrimary),
+      style: AppTextStyles.titleMedium.copyWith(color: context.palette.textPrimary),
     ),
     content: Text(
       body,
-      style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary),
+      style: AppTextStyles.bodyMedium.copyWith(color: context.palette.textPrimary),
     ),
     actions: [
       TextButton(
         onPressed: () => Navigator.of(context).pop(false),
-        style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
+        style: TextButton.styleFrom(foregroundColor: context.palette.textSecondary),
         child: Text(cancelLabel),
       ),
       TextButton(

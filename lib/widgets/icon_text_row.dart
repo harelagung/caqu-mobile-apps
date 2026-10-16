@@ -1,4 +1,4 @@
-import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:flutter/material.dart';
@@ -19,12 +19,14 @@ class IconTextRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: color ?? AppColors.brand, size: 20),
+          Icon(icon, color: color ?? context.palette.focusBorder, size: 20),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Text(
               text,
-              style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary),
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: context.palette.textPrimary,
+              ),
             ),
           ),
         ],

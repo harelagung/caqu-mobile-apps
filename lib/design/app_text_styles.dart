@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'app_colors.dart';
+import 'app_palette.dart';
 
 /// The eleven text styles from DESIGN.md 2.2.
 ///
@@ -98,13 +98,16 @@ abstract final class AppTextStyles {
     height: 1.3,
   );
 
-  static TextTheme get textTheme => const TextTheme(
-    displaySmall: displayHeading,
-    titleLarge: titleLarge,
-    titleMedium: titleMedium,
-    bodyLarge: bodyLarge,
-    bodyMedium: bodyMedium,
-    bodySmall: bodySmall,
-    labelSmall: caption,
-  ).apply(bodyColor: AppColors.textPrimary, displayColor: AppColors.textPrimary);
+  static TextTheme textTheme(Brightness brightness) {
+    final palette = brightness == Brightness.dark ? AppPalette.dark : AppPalette.light;
+    return const TextTheme(
+      displaySmall: displayHeading,
+      titleLarge: titleLarge,
+      titleMedium: titleMedium,
+      bodyLarge: bodyLarge,
+      bodyMedium: bodyMedium,
+      bodySmall: bodySmall,
+      labelSmall: caption,
+    ).apply(bodyColor: palette.textPrimary, displayColor: palette.textPrimary);
+  }
 }

@@ -1,4 +1,4 @@
-import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/features/auth/presentation/profile_screen.dart';
 import 'package:caqu/features/category/presentation/category_list_screen.dart';
 import 'package:caqu/features/transaction/presentation/home_screen.dart';
@@ -46,8 +46,8 @@ class AppShell extends ConsumerWidget {
           AppBottomNavBar(
             activeIndex: index,
             onTap: ref.read(selectedTabProvider.notifier).select,
-            activeColor: AppColors.navActive,
-            inactiveColor: AppColors.navInactive,
+            activeColor: context.palette.navActive,
+            inactiveColor: context.palette.navInactive,
           ),
         ],
       ),

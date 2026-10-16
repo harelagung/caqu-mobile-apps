@@ -1,5 +1,5 @@
 import 'package:caqu/core/utils/currency_format.dart';
-import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:flutter/material.dart';
@@ -19,20 +19,21 @@ class MonthlySummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final net = totalIncome - totalExpense;
-    final netColor = net >= 0 ? AppColors.incomePositive : AppColors.expenseNegative;
+    final palette = context.palette;
+    final netColor = net >= 0 ? palette.incomePositive : palette.expenseNegative;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.sheetElevated,
+        color: palette.sheetElevated,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        boxShadow: const [AppColors.cardShadow],
+        boxShadow: [palette.cardShadow],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             periodLabel,
-            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+            style: AppTextStyles.bodyMedium.copyWith(color: palette.textSecondary),
           ),
           const SizedBox(height: AppSpacing.md),
           Row(
@@ -41,20 +42,20 @@ class MonthlySummaryCard extends StatelessWidget {
                 child: _Total(
                   label: 'Pengeluaran',
                   amount: totalExpense,
-                  color: AppColors.expenseNegative,
+                  color: palette.expenseNegative,
                 ),
               ),
               Expanded(
                 child: _Total(
                   label: 'Pemasukan',
                   amount: totalIncome,
-                  color: AppColors.incomePositive,
+                  color: palette.incomePositive,
                 ),
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
-          const Divider(height: 1, color: AppColors.hairline),
+          Divider(height: 1, color: palette.hairline),
           const SizedBox(height: AppSpacing.sm),
           Row(
             children: [
@@ -66,7 +67,7 @@ class MonthlySummaryCard extends StatelessWidget {
                   'Perubahan bersih',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                  style: AppTextStyles.bodySmall.copyWith(color: palette.textSecondary),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -96,7 +97,7 @@ class _Total extends StatelessWidget {
       children: [
         Text(
           label,
-          style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+          style: AppTextStyles.caption.copyWith(color: context.palette.textSecondary),
         ),
         const SizedBox(height: AppSpacing.xs),
         FittedBox(

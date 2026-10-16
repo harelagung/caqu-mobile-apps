@@ -1,4 +1,4 @@
-import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/design/category_style.dart';
@@ -56,8 +56,8 @@ class CategoryListScreen extends ConsumerWidget {
           child: FloatingActionButton.extended(
             heroTag: 'kategoriAdd',
             onPressed: () => _openForm(context),
-            backgroundColor: AppColors.brand,
-            foregroundColor: AppColors.onBrand,
+            backgroundColor: context.palette.focusBorder,
+            foregroundColor: context.palette.focusForeground,
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -93,7 +93,7 @@ class _Row extends StatelessWidget {
       button: true,
       label: category.nama,
       child: Material(
-        color: AppColors.sheet,
+        color: context.palette.sheet,
         child: InkWell(
           onTap: onTap,
           child: SizedBox(
@@ -106,10 +106,10 @@ class _Row extends StatelessWidget {
                     width: AppSizes.categoryIconTile,
                     height: AppSizes.categoryIconTile,
                     decoration: BoxDecoration(
-                      color: style.tiledBackground,
+                      color: style.tiledBackground(context),
                       borderRadius: BorderRadius.circular(AppRadius.card),
                     ),
-                    child: Icon(style.icon, color: style.ink, size: 22),
+                    child: Icon(style.icon, color: style.ink(context), size: 22),
                   ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
@@ -118,7 +118,7 @@ class _Row extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.bodyLarge.copyWith(
-                        color: AppColors.textPrimary,
+                        color: context.palette.textPrimary,
                       ),
                     ),
                   ),
@@ -127,13 +127,13 @@ class _Row extends StatelessWidget {
                     Text(
                       '$count transaksi',
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.textSecondary,
+                        color: context.palette.textSecondary,
                       ),
                     ),
                   ],
-                  const Icon(
+                  Icon(
                     Icons.chevron_right,
-                    color: AppColors.textSecondary,
+                    color: context.palette.textSecondary,
                     size: 22,
                   ),
                 ],

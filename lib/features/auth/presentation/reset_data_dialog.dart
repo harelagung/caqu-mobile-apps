@@ -1,5 +1,5 @@
 import 'package:caqu/core/db/database_providers.dart';
-import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/features/auth/presentation/auth_providers.dart';
@@ -90,7 +90,7 @@ class _ResetDataDialogState extends ConsumerState<_ResetDataDialog> {
     return AlertDialog(
       title: Text(
         'Hapus Semua Data',
-        style: AppTextStyles.titleMedium.copyWith(color: AppColors.textPrimary),
+        style: AppTextStyles.titleMedium.copyWith(color: context.palette.textPrimary),
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -99,7 +99,7 @@ class _ResetDataDialogState extends ConsumerState<_ResetDataDialog> {
           Text(
             'Semua transaksi, setiap kategori di luar 8 kategori bawaan, dompet, nama, dan '
             'warna avatar akan dihapus. Tindakan ini tidak dapat dibatalkan.',
-            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary),
+            style: AppTextStyles.bodyMedium.copyWith(color: context.palette.textPrimary),
           ),
           // With no PIN there is nothing that could separate a mis-tap from a lost history, so
           // asking for one would only be a field that rejects every entry. Say so rather than
@@ -109,7 +109,9 @@ class _ResetDataDialogState extends ConsumerState<_ResetDataDialog> {
             Text(
               'Kunci Aplikasi sedang mati, jadi tidak ada PIN untuk diminta. Siapa pun yang '
               'memegang ponsel ini bisa menghapus data ini.',
-              style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+              style: AppTextStyles.bodySmall.copyWith(
+                color: context.palette.textSecondary,
+              ),
             ),
           ],
           if (_pinRequired) ...[
@@ -137,7 +139,9 @@ class _ResetDataDialogState extends ConsumerState<_ResetDataDialog> {
             height: _errorLineHeight,
             child: Text(
               _error,
-              style: AppTextStyles.caption.copyWith(color: AppColors.expenseNegative),
+              style: AppTextStyles.caption.copyWith(
+                color: context.palette.expenseNegative,
+              ),
             ),
           ),
         ],
@@ -145,12 +149,12 @@ class _ResetDataDialogState extends ConsumerState<_ResetDataDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-          style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
+          style: TextButton.styleFrom(foregroundColor: context.palette.textSecondary),
           child: const Text('Batal'),
         ),
         TextButton(
           onPressed: _busy ? null : _confirm,
-          style: TextButton.styleFrom(foregroundColor: AppColors.expenseNegative),
+          style: TextButton.styleFrom(foregroundColor: context.palette.expenseNegative),
           child: const Text('Hapus'),
         ),
       ],

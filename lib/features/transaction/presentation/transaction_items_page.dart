@@ -1,6 +1,6 @@
 import 'package:caqu/core/utils/currency_format.dart';
 import 'package:caqu/core/utils/thousand_separator_formatter.dart';
-import 'package:caqu/design/app_colors.dart';
+import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/features/transaction/domain/transaction_item.dart';
@@ -117,7 +117,7 @@ class _TransactionItemsPageState extends State<TransactionItemsPage> {
       title: 'Perubahan belum disimpan?',
       body: 'Batal akan membuang perubahan rincian. Ketuk Tetap disini untuk kembali ke halaman.',
       confirmLabel: 'Tetap disini',
-      destructiveColor: AppColors.brand,
+      destructiveColor: context.palette.focusBorder,
     );
     if (stay == false && mounted) {
       Navigator.of(context).pop();
@@ -158,7 +158,7 @@ class _TransactionItemsPageState extends State<TransactionItemsPage> {
                 if (widget.readOnly)
                   for (final row in _rows) ...[
                     _ViewRow(row: row),
-                    const Divider(height: AppSpacing.md, color: AppColors.hairline),
+                    Divider(height: AppSpacing.md, color: context.palette.hairline),
                   ]
                 else
                   for (final row in _rows)
@@ -183,8 +183,8 @@ class _TransactionItemsPageState extends State<TransactionItemsPage> {
                   FilledButton(
                     onPressed: _save,
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.brand,
-                      foregroundColor: AppColors.onBrand,
+                      backgroundColor: context.palette.focusBorder,
+                      foregroundColor: context.palette.focusForeground,
                       minimumSize: const Size.fromHeight(AppSizes.minTouchTarget),
                       textStyle: AppTextStyles.titleMedium,
                     ),
@@ -194,7 +194,7 @@ class _TransactionItemsPageState extends State<TransactionItemsPage> {
                   Text(
                     _saveHint,
                     style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                   ),
                 ],
@@ -239,19 +239,23 @@ class _ViewRow extends StatelessWidget {
           Expanded(
             child: Text(
               item.nama,
-              style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary),
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: context.palette.textPrimary,
+              ),
             ),
           ),
           if (!row.isFee) ...[
             Text(
               '×${item.qty}',
-              style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+              style: AppTextStyles.bodySmall.copyWith(
+                color: context.palette.textSecondary,
+              ),
             ),
             const SizedBox(width: AppSpacing.sm),
           ],
           Text(
             formatRupiah(item.lineTotal),
-            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary),
+            style: AppTextStyles.bodyMedium.copyWith(color: context.palette.textPrimary),
           ),
         ],
       ),
@@ -328,7 +332,7 @@ class _ItemRowState extends State<_ItemRow> {
             IconButton(
               tooltip: 'Hapus baris',
               icon: const Icon(Icons.delete_outline),
-              color: AppColors.expenseNegative,
+              color: context.palette.expenseNegative,
               onPressed: widget.onDelete,
             ),
           ],
@@ -354,7 +358,7 @@ class _ItemRowState extends State<_ItemRow> {
           ),
         const SizedBox(height: AppSpacing.xs),
         _RowTotal(nama: _nama.text, qty: _qty.text, harga: _harga.text),
-        const Divider(height: AppSpacing.lg, color: AppColors.hairline),
+        Divider(height: AppSpacing.lg, color: context.palette.hairline),
       ],
     );
   }
@@ -377,7 +381,7 @@ class _RowTotal extends StatelessWidget {
       alignment: Alignment.centerRight,
       child: Text(
         item == null ? 'Total —' : 'Total ${formatRupiah(item.lineTotal)}',
-        style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+        style: AppTextStyles.bodySmall.copyWith(color: context.palette.textSecondary),
       ),
     );
   }
@@ -403,7 +407,7 @@ class _SumLine extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       'Jumlah rincian ${formatRupiah(_sumRows(rows))}',
-      style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+      style: AppTextStyles.bodySmall.copyWith(color: context.palette.textSecondary),
     );
   }
 }
@@ -446,9 +450,9 @@ class _AddRowButton extends StatelessWidget {
         label: const Text('Tambah Lainnya'),
         style: FilledButton.styleFrom(
           backgroundColor: Colors.transparent,
-          foregroundColor: AppColors.brand,
+          foregroundColor: context.palette.focusBorder,
           minimumSize: const Size.fromHeight(AppSizes.minTouchTarget + 4),
-          side: const BorderSide(color: AppColors.brand),
+          side: BorderSide(color: context.palette.focusBorder),
         ),
       ),
     );
@@ -465,8 +469,8 @@ class _AdjustmentRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = emphasis
-        ? AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary)
-        : AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary);
+        ? AppTextStyles.bodyMedium.copyWith(color: context.palette.textPrimary)
+        : AppTextStyles.bodySmall.copyWith(color: context.palette.textSecondary);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(
