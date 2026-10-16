@@ -4,6 +4,7 @@ import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/widgets/pin_keypad.dart';
 import 'package:caqu/widgets/pin_dots.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// The Mode C shell both PIN screens sit on. Slots rather than a copy of the layout, so the two
 /// screens cannot drift apart.
@@ -29,36 +30,37 @@ class PinScreenShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.darkSheet,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-          child: Column(
-            children: [
-              const Spacer(flex: 2),
-              Text(
-                'Caqu',
-                style: AppTextStyles.displayHeading.copyWith(
-                  color: AppColors.peachBackground,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Material(
+        color: AppColors.sheet,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+            child: Column(
+              children: [
+                const Spacer(flex: 2),
+                Text(
+                  'Caqu',
+                  style: AppTextStyles.displayHeading.copyWith(color: AppColors.brand),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                subtitle,
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textOnDarkSecondary,
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  subtitle,
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              PinDots(filledCount: filledCount, errorTick: errorTick),
-              SizedBox(height: AppTextStyles.caption.fontSize! + 8),
-              errorLine,
-              const Spacer(flex: 3),
-              PinKeypad(onDigit: onDigit, onBackspace: onBackspace),
-              const SizedBox(height: AppSpacing.lg),
-              actionSlot,
-            ],
+                const SizedBox(height: AppSpacing.xl),
+                PinDots(filledCount: filledCount, errorTick: errorTick),
+                SizedBox(height: AppTextStyles.caption.fontSize! + 8),
+                errorLine,
+                const Spacer(flex: 3),
+                PinKeypad(onDigit: onDigit, onBackspace: onBackspace),
+                const SizedBox(height: AppSpacing.lg),
+                actionSlot,
+              ],
+            ),
           ),
         ),
       ),
@@ -96,10 +98,10 @@ class PinActionButton extends StatelessWidget {
       child: FilledButton(
         onPressed: onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.peachBackground,
-          foregroundColor: AppColors.textOnPeachPrimary,
-          disabledBackgroundColor: AppColors.darkSheetElevated,
-          disabledForegroundColor: AppColors.textOnDarkSecondary,
+          backgroundColor: AppColors.brand,
+          foregroundColor: AppColors.onBrand,
+          disabledBackgroundColor: AppColors.hairline,
+          disabledForegroundColor: AppColors.textSecondary,
           textStyle: AppTextStyles.titleMedium,
         ),
         child: Text(label),

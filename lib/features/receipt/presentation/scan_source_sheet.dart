@@ -65,10 +65,10 @@ class _SourceRow extends StatelessWidget {
       onTap: onTap,
       contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.card)),
-      leading: Icon(icon, size: 20, color: AppColors.peachBackground),
+      leading: Icon(icon, size: 20, color: AppColors.brand),
       title: Text(
         label,
-        style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textOnDarkPrimary),
+        style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary),
       ),
     );
   }

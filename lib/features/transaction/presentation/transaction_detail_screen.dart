@@ -10,6 +10,7 @@ import 'package:caqu/features/transaction/presentation/transaction_items_page.da
 import 'package:caqu/features/transaction/presentation/transaction_providers.dart';
 import 'package:caqu/widgets/confirm_dialog.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'transaction_form_screen.dart';
@@ -36,30 +37,33 @@ class TransactionDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detail = ref.watch(transactionDetailProvider(transactionId));
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Detail'),
-        actions: [
-          detail.when(
-            loading: () => const SizedBox.shrink(),
-            error: (_, _) => const SizedBox.shrink(),
-            data: (tx) => tx == null
-                ? const SizedBox.shrink()
-                : IconButton(
-                    tooltip: 'Hapus',
-                    icon: const Icon(Icons.delete_outline),
-                    color: AppColors.expenseNegative,
-                    onPressed: () => _confirmDelete(context, ref, tx),
-                  ),
-          ),
-        ],
-      ),
-      body: detail.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => const _DetailError(),
-        data: (transaction) => transaction == null
-            ? const _DetailMissing()
-            : _Body(transaction: transaction, transactionId: transactionId),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Detail'),
+          actions: [
+            detail.when(
+              loading: () => const SizedBox.shrink(),
+              error: (_, _) => const SizedBox.shrink(),
+              data: (tx) => tx == null
+                  ? const SizedBox.shrink()
+                  : IconButton(
+                      tooltip: 'Hapus',
+                      icon: const Icon(Icons.delete_outline),
+                      color: AppColors.expenseNegative,
+                      onPressed: () => _confirmDelete(context, ref, tx),
+                    ),
+            ),
+          ],
+        ),
+        body: detail.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, stack) => const _DetailError(),
+          data: (transaction) => transaction == null
+              ? const _DetailMissing()
+              : _Body(transaction: transaction, transactionId: transactionId),
+        ),
       ),
     );
   }
@@ -113,14 +117,14 @@ class _Body extends ConsumerWidget {
               color: style.tiledBackground,
               borderRadius: BorderRadius.circular(AppRadius.tile),
             ),
-            child: Icon(style.icon, color: style.color, size: 30),
+            child: Icon(style.icon, color: style.ink, size: 30),
           ),
         ),
         const SizedBox(height: AppSpacing.md),
         Text(
           transaction.judul,
           textAlign: TextAlign.center,
-          style: AppTextStyles.titleLarge.copyWith(color: AppColors.textOnDarkPrimary),
+          style: AppTextStyles.titleLarge.copyWith(color: AppColors.textPrimary),
         ),
         const SizedBox(height: AppSpacing.sm),
         Text(
@@ -156,8 +160,8 @@ class _Body extends ConsumerWidget {
             ),
           ),
           style: FilledButton.styleFrom(
-            backgroundColor: AppColors.peachBackground,
-            foregroundColor: AppColors.textOnPeachPrimary,
+            backgroundColor: AppColors.brand,
+            foregroundColor: AppColors.onBrand,
             minimumSize: const Size.fromHeight(52),
             textStyle: AppTextStyles.titleMedium,
           ),
@@ -185,17 +189,13 @@ class _Row extends StatelessWidget {
             width: 96,
             child: Text(
               label,
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textOnDarkSecondary,
-              ),
+              style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
             ),
           ),
           Expanded(
             child: Text(
               value,
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textOnDarkPrimary,
-              ),
+              style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary),
             ),
           ),
         ],
@@ -212,7 +212,7 @@ class _DetailMissing extends StatelessWidget {
     return Center(
       child: Text(
         'Transaksi tidak ditemukan',
-        style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textOnDarkSecondary),
+        style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
       ),
     );
   }
@@ -264,23 +264,19 @@ class _ItemsTrigger extends ConsumerWidget {
                       Text(
                         'Rincian (${rows.length})',
                         style: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.textOnDarkPrimary,
+                          color: AppColors.textPrimary,
                         ),
                       ),
                       Text(
                         'Jumlah rincian $sum',
                         style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textOnDarkSecondary,
+                          color: AppColors.textSecondary,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Icon(
-                  Icons.chevron_right,
-                  size: 20,
-                  color: AppColors.textOnDarkSecondary,
-                ),
+                const Icon(Icons.chevron_right, size: 20, color: AppColors.textSecondary),
               ],
             ),
           ),

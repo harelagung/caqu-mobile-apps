@@ -101,7 +101,7 @@ class _StartupError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: AppColors.darkSheet,
+      color: AppColors.sheet,
       child: ErrorState(message: 'Penyimpanan tidak bisa dibuka.', onRetry: onRetry),
     );
   }
@@ -113,7 +113,7 @@ class _Splash extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const ColoredBox(
-      color: AppColors.darkSheet,
+      color: AppColors.sheet,
       child: Center(
         child: Text(
           'Caqu',
@@ -121,7 +121,7 @@ class _Splash extends StatelessWidget {
             fontFamily: AppTextStyles.fontFamily,
             fontSize: 26,
             fontWeight: FontWeight.w700,
-            color: AppColors.peachBackground,
+            color: AppColors.brand,
           ),
         ),
       ),

@@ -4,7 +4,7 @@ import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/features/category/presentation/category_providers.dart';
 import 'package:caqu/features/transaction/domain/transaction.dart';
 import 'package:caqu/features/transaction/domain/transaction_filter.dart';
-import 'package:caqu/widgets/dark_sheet.dart';
+import 'package:caqu/widgets/sheet_body.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -49,7 +49,7 @@ class _FilterSheetState extends ConsumerState<FilterSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return DarkSheet(
+    return SheetBody(
       headerHeight: 0,
       child: SafeArea(
         child: SingleChildScrollView(
@@ -189,7 +189,7 @@ class _CategorySkeleton extends StatelessWidget {
             width: 72,
             height: AppSizes.minTouchTarget,
             decoration: BoxDecoration(
-              color: AppColors.darkSheetElevated,
+              color: AppColors.hairline,
               borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
           ),
@@ -211,14 +211,12 @@ class _CategoryFailure extends StatelessWidget {
         Expanded(
           child: Text(
             'Kategori gagal dimuat',
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textOnDarkSecondary,
-            ),
+            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
           ),
         ),
         TextButton(
           onPressed: onRetry,
-          style: TextButton.styleFrom(foregroundColor: AppColors.peachBackground),
+          style: TextButton.styleFrom(foregroundColor: AppColors.brand),
           child: const Text('Coba lagi'),
         ),
       ],
@@ -246,18 +244,14 @@ class _OptionChip extends StatelessWidget {
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           decoration: BoxDecoration(
-            color: selected ? AppColors.peachBackground : Colors.transparent,
+            color: selected ? AppColors.brand : Colors.transparent,
             borderRadius: BorderRadius.circular(AppRadius.pill),
-            border: Border.all(
-              color: selected ? AppColors.peachBackground : AppColors.hairline,
-            ),
+            border: Border.all(color: selected ? AppColors.brand : AppColors.inputBorder),
           ),
           child: Text(
             label,
             style: AppTextStyles.bodyMedium.copyWith(
-              color: selected
-                  ? AppColors.textOnPeachPrimary
-                  : AppColors.textOnDarkSecondary,
+              color: selected ? AppColors.onBrand : AppColors.textSecondary,
             ),
           ),
         ),
@@ -276,8 +270,8 @@ class _ApplyButton extends StatelessWidget {
     return FilledButton(
       onPressed: onPressed,
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.peachBackground,
-        foregroundColor: AppColors.textOnPeachPrimary,
+        backgroundColor: AppColors.brand,
+        foregroundColor: AppColors.onBrand,
         minimumSize: const Size.fromHeight(AppSizes.minTouchTarget),
       ),
       child: const Text('Terapkan'),
@@ -295,8 +289,8 @@ class _ResetButton extends StatelessWidget {
     return OutlinedButton(
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.textOnDarkPrimary,
-        side: const BorderSide(color: AppColors.hairline),
+        foregroundColor: AppColors.textPrimary,
+        side: const BorderSide(color: AppColors.inputBorder),
         minimumSize: const Size.fromHeight(AppSizes.minTouchTarget),
       ),
       child: const Text('Reset'),

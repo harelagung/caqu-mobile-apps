@@ -62,7 +62,7 @@ abstract final class AppTextStyles {
     letterSpacing: -0.3,
   );
 
-  /// The one focal point of the Home peach half. 20 dp is a figure beside other figures; the net
+  /// The one focal point of the Home brand half. 20 dp is a figure beside other figures; the net
   /// is the number the screen is about, so it is the only thing on it set this large.
   static const amountHero = TextStyle(
     fontFamily: fontFamily,
@@ -98,17 +98,13 @@ abstract final class AppTextStyles {
     height: 1.3,
   );
 
-  static TextTheme get textTheme =>
-      const TextTheme(
-        displaySmall: displayHeading,
-        titleLarge: titleLarge,
-        titleMedium: titleMedium,
-        bodyLarge: bodyLarge,
-        bodyMedium: bodyMedium,
-        bodySmall: bodySmall,
-        labelSmall: caption,
-      ).apply(
-        bodyColor: AppColors.textOnDarkPrimary,
-        displayColor: AppColors.textOnDarkPrimary,
-      );
+  static TextTheme get textTheme => const TextTheme(
+    displaySmall: displayHeading,
+    titleLarge: titleLarge,
+    titleMedium: titleMedium,
+    bodyLarge: bodyLarge,
+    bodyMedium: bodyMedium,
+    bodySmall: bodySmall,
+    labelSmall: caption,
+  ).apply(bodyColor: AppColors.textPrimary, displayColor: AppColors.textPrimary);
 }

@@ -3,10 +3,7 @@ import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:flutter/material.dart';
 
-/// Home grid tile. The dark tile is what carries the dark accent onto the peach canvas.
-///
-/// [accent] is passed in rather than read, and it has to be the pair for the surface the tile
-/// actually sits on: the peach pair measures 1.5:1 on `darkSheetElevated` and disappears.
+/// Home grid tile. The icon chip carries the tile's accent.
 class CategoryTile extends StatelessWidget {
   const CategoryTile({
     required this.icon,
@@ -23,37 +20,38 @@ class CategoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      shape: RoundedRectangleBorder(
+    return Container(
+      decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.tile),
-        side: const BorderSide(color: AppColors.hairline),
+        boxShadow: const [AppColors.cardShadow],
       ),
-      color: AppColors.darkSheetElevated,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(14),
+      child: Material(
+        borderRadius: BorderRadius.circular(AppRadius.tile),
+        color: AppColors.sheetElevated,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Center(child: Icon(icon, color: accent, size: 28)),
                 ),
-                child: Center(child: Icon(icon, color: accent, size: 28)),
-              ),
-              const Spacer(),
-              Text(
-                label,
-                style: AppTextStyles.titleLarge.copyWith(
-                  color: AppColors.textOnDarkPrimary,
+                const Spacer(),
+                Text(
+                  label,
+                  style: AppTextStyles.titleLarge.copyWith(color: AppColors.textPrimary),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

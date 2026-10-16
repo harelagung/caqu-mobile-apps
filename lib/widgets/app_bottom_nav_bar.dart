@@ -5,8 +5,8 @@ const _navBottomClearance = AppSpacing.sm;
 
 /// Four icon slots, evenly spaced, clear of the bottom system inset.
 ///
-/// Colours are parameters, not a theme read. This bar sits on the peach canvas on Home and on
-/// the dark sheet on Riwayat, Kategori and Profile, and ambient lookup is how one of the two
+/// Colours are parameters, not a theme read. This bar sits on the brand canvas on Home and on
+/// the sheet on Riwayat, Kategori and Profile, and ambient lookup is how one of the two
 /// ends up wrong.
 class AppBottomNavBar extends StatelessWidget {
   const AppBottomNavBar({

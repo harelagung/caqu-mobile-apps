@@ -2,7 +2,7 @@ import 'package:caqu/design/app_colors.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/features/transaction/domain/transaction_filter.dart';
-import 'package:caqu/widgets/dark_sheet.dart';
+import 'package:caqu/widgets/sheet_body.dart';
 import 'package:flutter/material.dart';
 
 /// Pick one [TransactionSort] and return it. Applies immediately on tap — a sort with its own
@@ -22,7 +22,7 @@ class SortSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DarkSheet(
+    return SheetBody(
       headerHeight: 0,
       child: SafeArea(
         child: Padding(
@@ -85,23 +85,18 @@ class _SortRow extends StatelessWidget {
               Icon(
                 icon,
                 size: 20,
-                color: selected
-                    ? AppColors.peachBackground
-                    : AppColors.textOnDarkSecondary,
+                color: selected ? AppColors.brand : AppColors.textSecondary,
               ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
                   label,
                   style: AppTextStyles.bodyLarge.copyWith(
-                    color: selected
-                        ? AppColors.textOnDarkPrimary
-                        : AppColors.textOnDarkSecondary,
+                    color: selected ? AppColors.textPrimary : AppColors.textSecondary,
                   ),
                 ),
               ),
-              if (selected)
-                const Icon(Icons.check, size: 20, color: AppColors.peachBackground),
+              if (selected) const Icon(Icons.check, size: 20, color: AppColors.brand),
             ],
           ),
         ),

@@ -469,6 +469,14 @@ need `flutter test` green.
   the half-open end) and one widget test that taps Pemasukan and asserts the income total and the
   wallet row, over a seeded month that includes one income row`
 
+## Off-list
+
+- [x] **Retheme light + teal** — `analyze clean · 278 tests green (incl. 3 new ink tests) ·
+  StateCanvas{sheet,brand} · SheetBody replaces DarkSheet · CategoryStyle.ink darkens to ≥4.5:1,
+  raw DB colors untouched · values-night deleted · income/expense always carry +/−, label, or both
+  — no color-only figures · grep Color(0x outside app_colors: only home _bar · no
+  peach/OnDark/darkSheet left in lib+test`
+
 ---
 
 ## Environment

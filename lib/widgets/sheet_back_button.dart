@@ -19,7 +19,7 @@ class SheetBackButton extends StatelessWidget {
       label: 'Kembali',
       child: IconButton(
         onPressed: () => Navigator.of(context).maybePop(),
-        icon: const Icon(Icons.arrow_back, color: AppColors.textOnPeachPrimary),
+        icon: const Icon(Icons.arrow_back, color: AppColors.textOnBrandPrimary),
         tooltip: 'Kembali',
       ),
     );

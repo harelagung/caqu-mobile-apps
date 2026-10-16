@@ -6,23 +6,23 @@ import 'app_text_styles.dart';
 
 abstract final class AppTheme {
   static ThemeData build() {
-    const colorScheme = ColorScheme.dark(
-      primary: AppColors.peachBackground,
-      onPrimary: AppColors.textOnPeachPrimary,
-      secondary: AppColors.peachGradientTop,
-      onSecondary: AppColors.textOnPeachPrimary,
-      surface: AppColors.darkSheet,
-      onSurface: AppColors.textOnDarkPrimary,
+    const colorScheme = ColorScheme.light(
+      primary: AppColors.brand,
+      onPrimary: AppColors.onBrand,
+      secondary: AppColors.brandBackground,
+      onSecondary: AppColors.textOnBrandPrimary,
+      surface: AppColors.sheet,
+      onSurface: AppColors.textPrimary,
       error: AppColors.expenseNegative,
-      onError: AppColors.textOnDarkPrimary,
+      onError: AppColors.onBrand,
       outline: AppColors.hairline,
     );
 
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
+      brightness: Brightness.light,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: AppColors.darkSheet,
+      scaffoldBackgroundColor: AppColors.sheet,
       textTheme: AppTextStyles.textTheme,
       splashFactory: InkRipple.splashFactory,
       dividerTheme: const DividerThemeData(
@@ -37,17 +37,19 @@ abstract final class AppTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: AppTextStyles.titleLarge,
-        iconTheme: IconThemeData(color: AppColors.textOnDarkPrimary),
+        iconTheme: IconThemeData(color: AppColors.textPrimary),
       ),
-      snackBarTheme: const SnackBarThemeData(
-        backgroundColor: AppColors.darkSheetElevated,
-        contentTextStyle: AppTextStyles.bodyMedium,
-        actionTextColor: AppColors.peachBackground,
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: AppColors.snackbarBackground,
+        contentTextStyle: AppTextStyles.bodyMedium.copyWith(
+          color: AppColors.snackbarText,
+        ),
+        actionTextColor: AppColors.snackbarAction,
         behavior: SnackBarBehavior.floating,
         elevation: 0,
       ),
       bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: AppColors.darkSheetElevated,
+        backgroundColor: AppColors.sheetElevated,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
@@ -55,7 +57,7 @@ abstract final class AppTheme {
         ),
       ),
       dialogTheme: const DialogThemeData(
-        backgroundColor: AppColors.darkSheetElevated,
+        backgroundColor: AppColors.sheetElevated,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         titleTextStyle: AppTextStyles.titleMedium,
@@ -66,20 +68,16 @@ abstract final class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.darkSheetElevated,
-        hintStyle: AppTextStyles.bodyMedium.copyWith(
-          color: AppColors.textOnDarkSecondary,
-        ),
-        labelStyle: AppTextStyles.bodyMedium.copyWith(
-          color: AppColors.textOnDarkSecondary,
-        ),
+        fillColor: AppColors.sheetElevated,
+        hintStyle: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+        labelStyle: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
           vertical: AppSpacing.md,
         ),
-        border: _border(AppColors.hairline, 1),
-        enabledBorder: _border(AppColors.hairline, 1),
-        focusedBorder: _border(AppColors.peachBackground, 2),
+        border: _border(AppColors.inputBorder, 1),
+        enabledBorder: _border(AppColors.inputBorder, 1),
+        focusedBorder: _border(AppColors.brand, 2),
         errorBorder: _border(AppColors.expenseNegative, 1),
         focusedErrorBorder: _border(AppColors.expenseNegative, 2),
       ),

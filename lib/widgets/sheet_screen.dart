@@ -3,9 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:caqu/design/app_colors.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
-import 'package:caqu/widgets/dark_sheet.dart';
+import 'package:caqu/widgets/sheet_body.dart';
 
-/// Base layout for Mode B screens: a peach header, then a dark sheet body.
+/// Base layout for Mode B screens: a brand header, then a sheet body.
 /// The child fills the rest.
 ///
 /// A screen whose header is more than a title passes [header] and [headerHeight] instead. The
@@ -18,9 +18,10 @@ import 'package:caqu/widgets/dark_sheet.dart';
 /// its actions, which is right for a tab: there is no previous screen to return to, so a back
 /// arrow there would be a control that cannot do anything.
 ///
-/// The top inset is padding rather than a [SafeArea] so the peach reaches the status bar, and
-/// [SystemUiOverlayStyle.dark] keeps the status bar icons readable on it. Do not swap either
-/// one back: the strip above them is not painted by this screen.
+/// The top inset is padding rather than a [SafeArea] so the brand gradient
+/// reaches the status bar, and [SystemUiOverlayStyle.dark] keeps the status
+/// bar icons readable on it. Do not swap either one back: the strip above
+/// them is not painted by this screen.
 class SheetScreen extends StatelessWidget {
   const SheetScreen({
     this.title = '',
@@ -50,8 +51,8 @@ class SheetScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
-      child: Material(
-        color: AppColors.peachBackground,
+      child: Container(
+        decoration: const BoxDecoration(gradient: AppColors.brandCanvasGradient),
         child: Padding(
           padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
           child: Column(
@@ -60,7 +61,7 @@ class SheetScreen extends StatelessWidget {
                 height: header == null ? AppSizes.headerBarHeight : headerHeight,
                 child: header ?? _titleBar(),
               ),
-              Expanded(child: DarkSheet(headerHeight: 0, child: child)),
+              Expanded(child: SheetBody(headerHeight: 0, child: child)),
             ],
           ),
         ),
@@ -99,6 +100,6 @@ class SheetScreen extends StatelessWidget {
     title,
     maxLines: 1,
     overflow: TextOverflow.ellipsis,
-    style: AppTextStyles.displayHeading.copyWith(color: AppColors.textOnPeachPrimary),
+    style: AppTextStyles.displayHeading.copyWith(color: AppColors.textOnBrandPrimary),
   );
 }

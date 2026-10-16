@@ -9,5 +9,5 @@ Future<bool?> showScanConsentDialog(BuildContext context) => showConfirmDialog(
       'Foto struk dikirim ke layanan AI untuk dibaca dan tidak disimpan oleh Caqu. '
       'Data transaksi lain tetap ada di perangkatmu.',
   confirmLabel: 'Lanjutkan',
-  destructiveColor: AppColors.peachBackground,
+  destructiveColor: AppColors.brand,
 );

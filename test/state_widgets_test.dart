@@ -6,9 +6,9 @@ import 'package:caqu/widgets/loading_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// T24. Home is the only screen on the peach canvas, and all three state widgets default to dark
-/// so that the seven dark screens did not have to change. That makes a silent regression to
-/// hardcoded dark tokens invisible everywhere except Home, on a device, in the one state that only
+/// Home is the only screen on the brand canvas, and all three state widgets default to sheet
+/// so that the other screens did not have to change. That makes a silent regression to
+/// hardcoded sheet tokens invisible everywhere except Home, on a device, in the one state that only
 /// appears when a query fails. These assert the token per canvas instead.
 void main() {
   Future<void> pump(WidgetTester tester, Widget child) async {
@@ -21,65 +21,65 @@ void main() {
     await tester.pump();
   }
 
-  group('kanvas gelap, default', () {
-    testWidgets('EmptyState memakai token gelap', (tester) async {
+  group('kanvas sheet, default', () {
+    testWidgets('EmptyState memakai token sheet', (tester) async {
       await pump(tester, const EmptyState(title: 'Kosong', body: 'Isi dulu'));
 
       expect(
         tester.widget<Text>(find.text('Kosong')).style?.color,
-        AppColors.textOnDarkPrimary,
+        AppColors.textPrimary,
       );
       expect(
         tester.widget<Text>(find.text('Isi dulu')).style?.color,
-        AppColors.textOnDarkSecondary,
+        AppColors.textSecondary,
       );
     });
 
-    testWidgets('LoadingState memakai aksen gelap', (tester) async {
+    testWidgets('LoadingState memakai aksen sheet', (tester) async {
       await pump(tester, const LoadingState());
 
       final indicator = tester.widget<CircularProgressIndicator>(
         find.byType(CircularProgressIndicator),
       );
-      expect(indicator.color, AppColors.peachBackground);
+      expect(indicator.color, AppColors.brand);
     });
   });
 
-  group('kanvas peach', () {
-    testWidgets('EmptyState memakai token peach, bukan yang gelap', (tester) async {
+  group('kanvas brand', () {
+    testWidgets('EmptyState memakai token brand, bukan yang sheet', (tester) async {
       await pump(
         tester,
-        const EmptyState(title: 'Kosong', body: 'Isi dulu', canvas: StateCanvas.peach),
+        const EmptyState(title: 'Kosong', body: 'Isi dulu', canvas: StateCanvas.brand),
       );
 
       expect(
         tester.widget<Text>(find.text('Kosong')).style?.color,
-        AppColors.textOnPeachPrimary,
+        AppColors.textOnBrandPrimary,
       );
       expect(
         tester.widget<Text>(find.text('Isi dulu')).style?.color,
-        AppColors.textOnPeachSecondary,
+        AppColors.textOnBrandSecondary,
       );
     });
 
-    testWidgets('LoadingState memakai aksen peach', (tester) async {
-      await pump(tester, const LoadingState(canvas: StateCanvas.peach));
+    testWidgets('LoadingState memakai aksen brand', (tester) async {
+      await pump(tester, const LoadingState(canvas: StateCanvas.brand));
 
       final indicator = tester.widget<CircularProgressIndicator>(
         find.byType(CircularProgressIndicator),
       );
-      expect(indicator.color, AppColors.textOnPeachPrimary);
+      expect(indicator.color, AppColors.textOnBrandPrimary);
     });
 
-    testWidgets('ErrorState memakai danger peach dan aksen peach', (tester) async {
+    testWidgets('ErrorState memakai danger brand dan aksen brand', (tester) async {
       await pump(
         tester,
-        ErrorState(message: 'Gagal memuat', canvas: StateCanvas.peach, onRetry: () {}),
+        ErrorState(message: 'Gagal memuat', canvas: StateCanvas.brand, onRetry: () {}),
       );
 
       expect(
         tester.widget<Icon>(find.byIcon(Icons.error_outline)).color,
-        AppColors.expenseOnPeach,
+        AppColors.expenseOnBrand,
       );
       expect(
         tester
@@ -87,18 +87,18 @@ void main() {
             .style
             ?.foregroundColor
             ?.resolve({}),
-        AppColors.textOnPeachPrimary,
+        AppColors.textOnBrandPrimary,
       );
     });
 
-    testWidgets('tombol aksi EmptyState dibalik di peach', (tester) async {
-      // Dark is peach-on-near-black. Mirroring it on peach is what keeps it from vanishing.
+    testWidgets('tombol aksi EmptyState dibalik di brand', (tester) async {
+      // Sheet is brand-on-near-black. Mirroring it on brand is what keeps it from vanishing.
       await pump(
         tester,
         EmptyState(
           title: 'Kosong',
           body: 'Isi dulu',
-          canvas: StateCanvas.peach,
+          canvas: StateCanvas.brand,
           actionLabel: 'Tambah',
           onAction: () {},
         ),
@@ -109,7 +109,7 @@ void main() {
           .style!
           .backgroundColor!
           .resolve({});
-      expect(style, AppColors.textOnPeachPrimary);
+      expect(style, AppColors.textOnBrandPrimary);
     });
   });
 

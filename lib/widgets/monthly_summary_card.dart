@@ -23,17 +23,16 @@ class MonthlySummaryCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.darkSheetElevated,
+        color: AppColors.sheetElevated,
         borderRadius: BorderRadius.circular(AppRadius.card),
+        boxShadow: const [AppColors.cardShadow],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             periodLabel,
-            style: AppTextStyles.bodyMedium.copyWith(
-              color: AppColors.textOnDarkSecondary,
-            ),
+            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
           ),
           const SizedBox(height: AppSpacing.md),
           Row(
@@ -67,9 +66,7 @@ class MonthlySummaryCard extends StatelessWidget {
                   'Perubahan bersih',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textOnDarkSecondary,
-                  ),
+                  style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -99,7 +96,7 @@ class _Total extends StatelessWidget {
       children: [
         Text(
           label,
-          style: AppTextStyles.caption.copyWith(color: AppColors.textOnDarkSecondary),
+          style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
         ),
         const SizedBox(height: AppSpacing.xs),
         FittedBox(

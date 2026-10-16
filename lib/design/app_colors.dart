@@ -1,38 +1,33 @@
 import 'package:flutter/material.dart';
 
 abstract final class AppColors {
-  // ── Mode A: peach canvas ──
-  static const peachBackground = Color(0xFFF3A968);
-  static const peachGradientTop = Color(0xFFF7BE87);
-  static const peachGradientBottom = Color(0xFFEF9A56);
+  static const brandGradientTop = Color(0xFF5EEAD4);
+  static const brandGradientBottom = Color(0xFF2DD4BF);
+  static const brandBackground = Color(0xFF2DD4BF);
+  static const brand = Color(0xFF0F766E);
+  static const onBrand = Color(0xFFFFFFFF);
 
-  static const textOnPeachPrimary = Color(0xFF1A1A1A);
-  static const textOnPeachSecondary = Color(0xFF3D3D3D);
-  static const navInactiveOnPeach = Color(0xFF6B4A2E);
+  static const textOnBrandPrimary = Color(0xFF0F172A);
+  static const textOnBrandSecondary = Color(0xFF134E4A);
 
-  // ── Mode B: dark sheet ──
-  static const darkSheet = Color(0xFF161616);
-  static const darkSheetElevated = Color(0xFF1F1F1F);
-  static const hairline = Color(0xFF3A3A3A);
-  static const textOnDarkPrimary = Color(0xFFFFFFFF);
-  static const textOnDarkSecondary = Color(0xFF9C9C9C);
-  static const navActiveOnDark = Color(0xFFFFFFFF);
-  static const navInactiveOnDark = Color(0xFF6E6E6E);
+  static const sheet = Color(0xFFF8FAFC);
+  static const sheetElevated = Color(0xFFFFFFFF);
+  static const hairline = Color(0xFFE2E8F0);
+  static const textPrimary = Color(0xFF0F172A);
+  static const textSecondary = Color(0xFF475569);
+  static const navActive = Color(0xFF0F766E);
+  static const navInactive = Color(0xFF64748B);
+  static const inputBorder = Color(0xFF64748B);
 
-  // ── Semantic amount colours, one pair per canvas ──
-  //
-  // The peach variants are not the dark ones darkened. incomePositive on peach is
-  // 1.98:1 and expenseNegative on peach is 1.54:1, both unreadable. See DESIGN.md 2.1.
-  static const incomePositive = Color(0xFF3DD16A);
-  static const expenseNegative = Color(0xFFFF5C5C);
-  static const incomeOnPeach = Color(0xFF07301C);
-  static const expenseOnPeach = Color(0xFF4A1F12);
-  static const neutralAmount = Color(0xFFFFFFFF);
+  static const incomePositive = Color(0xFF15803D);
+  static const expenseNegative = Color(0xFFB91C1C);
+  static const incomeOnBrand = Color(0xFF064E3B);
+  static const expenseOnBrand = Color(0xFF7F1D1D);
 
-  // ── Category colours ──
-  //
-  // Used as the icon colour over an 18% tint of themselves. Every one clears 4.0:1
-  // against its own tile. See CategoryStyle.tiledBackground and DESIGN.md 3.1.
+  static const snackbarBackground = Color(0xFF0F172A);
+  static const snackbarText = Color(0xFFFFFFFF);
+  static const snackbarAction = Color(0xFF2DD4BF);
+
   static const categoryMakanan = Color(0xFFEAAF7B);
   static const categoryBelanja = Color(0xFFE07871);
   static const categoryTransport = Color(0xFF58BAE4);
@@ -42,37 +37,35 @@ abstract final class AppColors {
   static const categoryPendidikan = Color(0xFF9586DF);
   static const categoryLainnya = Color(0xFF9B9B9B);
 
-  static const peachCanvasGradient = LinearGradient(
+  static const brandCanvasGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [peachGradientTop, peachGradientBottom],
+    colors: [brandGradientTop, brandGradientBottom],
+  );
+
+  static const cardShadow = BoxShadow(
+    color: Color(0x140F172A),
+    blurRadius: 8,
+    offset: Offset(0, 2),
   );
 }
 
-/// Which canvas a state widget is sitting on. Home is the only screen on peach; everything else
-/// is on the dark sheet, so the three shared state widgets need to know rather than assume.
-enum StateCanvas { dark, peach }
+enum StateCanvas { sheet, brand }
 
-/// The five roles the state widgets need, resolved per canvas. Passing the canvas in is the same
-/// rule `ConfirmDialog` follows for its destructive colour: the tokens differ per canvas and an
-/// ambient theme read is how one of the two ends up wrong. See `DESIGN.md` §2.1.
 extension StateCanvasTokens on StateCanvas {
-  Color get primaryText => this == StateCanvas.dark
-      ? AppColors.textOnDarkPrimary
-      : AppColors.textOnPeachPrimary;
+  Color get primaryText =>
+      this == StateCanvas.sheet ? AppColors.textPrimary : AppColors.textOnBrandPrimary;
 
-  Color get secondaryText => this == StateCanvas.dark
-      ? AppColors.textOnDarkSecondary
-      : AppColors.textOnPeachSecondary;
+  Color get secondaryText => this == StateCanvas.sheet
+      ? AppColors.textSecondary
+      : AppColors.textOnBrandSecondary;
 
-  /// The one colour that has to read as an accent on either canvas. Peach on dark, near-black on
-  /// peach, because `peachBackground` on `peachBackground` is nothing at all.
   Color get accent =>
-      this == StateCanvas.dark ? AppColors.peachBackground : AppColors.textOnPeachPrimary;
+      this == StateCanvas.sheet ? AppColors.brand : AppColors.textOnBrandPrimary;
 
   Color get onAccent =>
-      this == StateCanvas.dark ? AppColors.textOnPeachPrimary : AppColors.peachBackground;
+      this == StateCanvas.sheet ? AppColors.onBrand : AppColors.brandGradientTop;
 
   Color get danger =>
-      this == StateCanvas.dark ? AppColors.expenseNegative : AppColors.expenseOnPeach;
+      this == StateCanvas.sheet ? AppColors.expenseNegative : AppColors.expenseOnBrand;
 }

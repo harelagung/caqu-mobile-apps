@@ -49,13 +49,12 @@ void main() {
     final semantics = tester.ensureSemantics();
     await pumpCaquApp(tester);
 
-    // Home is peach above and dark below, and the bar is painted by the shell underneath the
-    // IndexedStack — so its backdrop is darkSheet there too, not the peach header. Peaching the
-    // icons on Home put #1A1A1A on #161616, 1.04:1, invisible.
+    // Home is brand above and sheet below, and the bar is painted by the shell underneath the
+    // IndexedStack — so its backdrop is sheet there too, not the brand header.
     final onHome = shellBar(tester);
     expect(onHome.activeIndex, 0);
-    expect(onHome.activeColor, AppColors.navActiveOnDark);
-    expect(onHome.inactiveColor, AppColors.navInactiveOnDark);
+    expect(onHome.activeColor, AppColors.navActive);
+    expect(onHome.inactiveColor, AppColors.navInactive);
 
     await openFromHome(tester, 'Dompet');
 
@@ -64,17 +63,17 @@ void main() {
 
     final bar = subRouteBar(tester);
     expect(bar.activeIndex, 0, reason: 'Home stays lit — Dompet is reached from Home');
-    expect(bar.inactiveColor, AppColors.navInactiveOnDark);
+    expect(bar.inactiveColor, AppColors.navInactive);
 
     // AppShell gets its strip background from its Scaffold; a pushed route has no Scaffold, and
-    // an unpainted strip leaves the bar on the window's black instead of the dark canvas.
+    // an unpainted strip leaves the bar on the window's black instead of the sheet.
     final backdrop = tester.widget<ColoredBox>(
       find.descendant(
         of: find.byType(SubRouteScaffold),
         matching: find.byType(ColoredBox),
       ),
     );
-    expect(backdrop.color, AppColors.darkSheet);
+    expect(backdrop.color, AppColors.sheet);
 
     // The bar has to be usable, not decorative: picking a tab leaves this route and switches the
     // shell, so the two nav bars cannot both be live.

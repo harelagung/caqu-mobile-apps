@@ -71,14 +71,14 @@ class _WalletNameDialogState extends State<_WalletNameDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          style: TextButton.styleFrom(foregroundColor: AppColors.textOnDarkSecondary),
+          style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
           child: const Text('Batal'),
         ),
         FilledButton(
           onPressed: _submit,
           style: FilledButton.styleFrom(
-            backgroundColor: AppColors.peachBackground,
-            foregroundColor: AppColors.textOnPeachPrimary,
+            backgroundColor: AppColors.brand,
+            foregroundColor: AppColors.onBrand,
             minimumSize: const Size(0, AppSizes.minTouchTarget),
           ),
           child: Text(_isEditing ? 'Simpan' : 'Tambah'),

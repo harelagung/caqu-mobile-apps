@@ -1,3 +1,4 @@
+import 'package:caqu/design/app_colors.dart';
 import 'package:caqu/design/app_text_styles.dart';
 import 'package:flutter/material.dart';
 
@@ -21,7 +22,10 @@ class UndoSnackbar {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(message, style: AppTextStyles.bodyMedium),
+          content: Text(
+            message,
+            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.snackbarText),
+          ),
           duration: const Duration(seconds: 5),
           action: SnackBarAction(label: undoLabel, onPressed: onUndo),
         ),

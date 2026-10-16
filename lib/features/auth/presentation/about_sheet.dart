@@ -23,11 +23,11 @@ Future<void> showTentangCaquSheet(BuildContext context) => showModalBottomSheet<
         children: [
           Text(
             'Caqu',
-            style: AppTextStyles.titleLarge.copyWith(color: AppColors.textOnDarkPrimary),
+            style: AppTextStyles.titleLarge.copyWith(color: AppColors.textPrimary),
           ),
           Text(
             appVersionLabel,
-            style: AppTextStyles.caption.copyWith(color: AppColors.textOnDarkSecondary),
+            style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
           ),
           const SizedBox(height: AppSpacing.lg),
           const IconTextRow(

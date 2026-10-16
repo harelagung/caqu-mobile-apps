@@ -36,7 +36,7 @@ class ProfileHeader extends StatelessWidget {
               Text(
                 greeting,
                 style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textOnPeachSecondary,
+                  color: AppColors.textOnBrandSecondary,
                 ),
               ),
               if (hasName) ...[
@@ -46,7 +46,7 @@ class ProfileHeader extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.displayHeading.copyWith(
-                    color: AppColors.textOnPeachPrimary,
+                    color: AppColors.textOnBrandPrimary,
                   ),
                 ),
               ],
@@ -57,7 +57,7 @@ class ProfileHeader extends StatelessWidget {
           onPressed: onEdit,
           tooltip: 'Ubah nama',
           icon: const Icon(Icons.edit_outlined),
-          color: AppColors.textOnPeachSecondary,
+          color: AppColors.textOnBrandSecondary,
         ),
         if (hasName) ...[
           const SizedBox(width: AppSpacing.xs),
@@ -70,16 +70,12 @@ class ProfileHeader extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: avatarColor,
-                // The chip is a light tint on a light header: the default avatar measures 1.09:1
-                // against the peach, which is no boundary at all. The ring is what makes the
-                // placeholder read as a shape, and it keeps the near-black letter legible on the
-                // light fill instead of forcing both of them to change.
-                border: Border.all(color: AppColors.navInactiveOnPeach, width: 2),
+                border: Border.all(color: AppColors.textOnBrandPrimary, width: 2),
               ),
               child: Text(
                 name[0].toUpperCase(),
                 style: AppTextStyles.titleLarge.copyWith(
-                  color: AppColors.textOnPeachPrimary,
+                  color: AppColors.textOnBrandPrimary,
                 ),
               ),
             ),

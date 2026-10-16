@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/test_app.dart';
 
-/// The peach half is the only place the period can be chosen, so it has to actually change the
+/// The brand half is the only place the period can be chosen, so it has to actually change the
 /// numbers. This is the runnable check for that: before the segments existed, the summary was a
 /// dead end whose only escape was the Riwayat tab.
 void main() {

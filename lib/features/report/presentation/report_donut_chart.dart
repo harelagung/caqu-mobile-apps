@@ -58,7 +58,7 @@ class _DonutPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = thickness
-        ..color = AppColors.darkSheetElevated,
+        ..color = AppColors.hairline,
     );
 
     final total = slices.fold<int>(0, (sum, slice) => sum + slice.value);

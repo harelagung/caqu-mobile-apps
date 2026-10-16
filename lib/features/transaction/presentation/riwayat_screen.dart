@@ -103,8 +103,8 @@ class _Body extends ConsumerWidget {
     final list = ref.watch(transactionListProvider);
     return RefreshIndicator(
       onRefresh: () async => ref.invalidate(transactionListProvider),
-      color: AppColors.textOnPeachPrimary,
-      backgroundColor: AppColors.peachBackground,
+      color: AppColors.brand,
+      backgroundColor: AppColors.sheetElevated,
       child: ListView(
         padding: const EdgeInsets.only(
           top: AppSpacing.lg,
@@ -147,7 +147,7 @@ class _PeriodRow extends ConsumerWidget {
         children: [
           DecoratedBox(
             decoration: BoxDecoration(
-              color: AppColors.peachBackground,
+              color: AppColors.brandBackground,
               borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
             child: PeriodChip(
@@ -170,7 +170,7 @@ class _PeriodRow extends ConsumerWidget {
     final current = periodLabelFor(filter) ?? TransactionPeriod.semua;
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppColors.darkSheet,
+      backgroundColor: AppColors.sheetElevated,
       builder: (context) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -181,13 +181,11 @@ class _PeriodRow extends ConsumerWidget {
                 title: Text(
                   labelForPeriod(period),
                   style: AppTextStyles.bodyLarge.copyWith(
-                    color: period == current
-                        ? AppColors.peachBackground
-                        : AppColors.textOnDarkPrimary,
+                    color: period == current ? AppColors.brand : AppColors.textPrimary,
                   ),
                 ),
                 trailing: period == current
-                    ? const Icon(Icons.check, color: AppColors.peachBackground)
+                    ? const Icon(Icons.check, color: AppColors.brand)
                     : null,
                 onTap: () {
                   ref.read(transactionFilterProvider.notifier).setPeriod(period);
@@ -295,7 +293,7 @@ class _SwipeableRow extends StatelessWidget {
           SlidableAction(
             onPressed: (_) => onDelete(),
             backgroundColor: AppColors.expenseNegative,
-            foregroundColor: AppColors.textOnDarkPrimary,
+            foregroundColor: AppColors.onBrand,
             icon: Icons.delete_outline,
             label: 'Hapus',
             borderRadius: const BorderRadius.horizontal(
@@ -315,7 +313,7 @@ class _SwipeableRow extends StatelessWidget {
           // write.
           subtitle: isIncome ? (row.dompetNama ?? 'Tanpa dompet') : row.kategoriNama,
           icon: style.icon,
-          accent: style.color,
+          accent: style.ink,
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => TransactionDetailScreen(transactionId: row.id),
@@ -343,7 +341,7 @@ class _GroupHeading extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: AppTextStyles.bodySmall.copyWith(color: AppColors.textOnDarkSecondary),
+        style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
       ),
     );
   }
@@ -387,8 +385,8 @@ class _AddButton extends StatelessWidget {
     return FloatingActionButton.extended(
       heroTag: 'riwayatAdd',
       onPressed: onPressed,
-      backgroundColor: AppColors.peachBackground,
-      foregroundColor: AppColors.textOnPeachPrimary,
+      backgroundColor: AppColors.brand,
+      foregroundColor: AppColors.onBrand,
       elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.pill)),
       icon: const Icon(Icons.add),
@@ -408,7 +406,7 @@ class _HeaderAction extends StatelessWidget {
   Widget build(BuildContext context) {
     return IconButton(
       onPressed: onPressed,
-      icon: Icon(icon, color: AppColors.textOnPeachPrimary),
+      icon: Icon(icon, color: AppColors.textOnBrandPrimary),
       tooltip: label,
     );
   }
@@ -429,17 +427,17 @@ class _ClearChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppRadius.pill),
-          border: Border.all(color: AppColors.hairline),
+          border: Border.all(color: AppColors.inputBorder),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               'Hapus filter',
-              style: AppTextStyles.bodySmall.copyWith(color: AppColors.textOnDarkPrimary),
+              style: AppTextStyles.bodySmall.copyWith(color: AppColors.textPrimary),
             ),
             const SizedBox(width: AppSpacing.xs),
-            const Icon(Icons.close, size: 14, color: AppColors.textOnDarkPrimary),
+            const Icon(Icons.close, size: 14, color: AppColors.textPrimary),
           ],
         ),
       ),
@@ -460,7 +458,7 @@ class _ListSkeleton extends StatelessWidget {
             child: Container(
               height: AppSizes.listRowMinHeight,
               decoration: BoxDecoration(
-                color: AppColors.darkSheetElevated,
+                color: AppColors.hairline,
                 borderRadius: BorderRadius.circular(AppRadius.card),
               ),
             ),
@@ -478,7 +476,7 @@ class _SummarySkeleton extends StatelessWidget {
     return Container(
       height: 160,
       decoration: BoxDecoration(
-        color: AppColors.darkSheetElevated,
+        color: AppColors.hairline,
         borderRadius: BorderRadius.circular(AppRadius.tile),
       ),
     );
@@ -497,8 +495,9 @@ class _SummaryRetry extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.darkSheetElevated,
+        color: AppColors.sheetElevated,
         borderRadius: BorderRadius.circular(AppRadius.tile),
+        boxShadow: const [AppColors.cardShadow],
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(
@@ -512,15 +511,13 @@ class _SummaryRetry extends StatelessWidget {
             Expanded(
               child: Text(
                 'Ringkasan gagal dimuat',
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textOnDarkSecondary,
-                ),
+                style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
               ),
             ),
             TextButton(
               onPressed: onPressed,
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.peachBackground,
+                foregroundColor: AppColors.brand,
                 visualDensity: VisualDensity.compact,
               ),
               child: const Text('Coba lagi'),

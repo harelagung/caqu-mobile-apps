@@ -11,7 +11,7 @@ class EmptyState extends StatelessWidget {
     this.icon,
     this.actionLabel,
     this.onAction,
-    this.canvas = StateCanvas.dark,
+    this.canvas = StateCanvas.sheet,
     super.key,
   });
 

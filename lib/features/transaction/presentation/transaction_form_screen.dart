@@ -23,6 +23,7 @@ import 'package:caqu/features/wallet/presentation/wallet_name_dialog.dart';
 import 'package:caqu/features/wallet/presentation/wallet_providers.dart';
 import 'package:caqu/widgets/loading_state.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Mode C, and the only place money is entered. A [transaction] argument means edit: every field
@@ -111,52 +112,55 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   Widget _edit(BuildContext context) => _body(context, 'Edit Transaksi');
 
   Widget _body(BuildContext context, String title) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-        leading: IconButton(
-          tooltip: 'Tutup',
-          icon: const Icon(Icons.close),
-          onPressed: () => Navigator.of(context).pop(),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(title),
+          leading: IconButton(
+            tooltip: 'Tutup',
+            icon: const Icon(Icons.close),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
         ),
-      ),
-      body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-              AppSizes.screenPadding,
-              AppSpacing.sm,
-              AppSizes.screenPadding,
-              AppSpacing.xl,
-            ),
-            children: [
-              _amountField(),
-              const SizedBox(height: AppSpacing.xl),
-              _typeControl(),
-              const SizedBox(height: AppSpacing.lg),
-              if (!_isEditing && _wantsKategori) ...[
-                _scanAction(),
-                const SizedBox(height: AppSpacing.lg),
-              ],
-              _judulField(),
-              const SizedBox(height: AppSpacing.lg),
-              if (_wantsKategori) ...[
-                _categoryRow(),
-                const SizedBox(height: AppSpacing.lg),
-              ],
-              _walletRow(),
-              const SizedBox(height: AppSpacing.lg),
-              _dateRow(),
-              const SizedBox(height: AppSpacing.lg),
-              _catatanField(),
-              const SizedBox(height: AppSpacing.xl),
-              if (!_isEditing && _scanItems.isNotEmpty) ...[
-                _itemsRow(),
+        body: SafeArea(
+          child: Form(
+            key: _formKey,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSizes.screenPadding,
+                AppSpacing.sm,
+                AppSizes.screenPadding,
+                AppSpacing.xl,
+              ),
+              children: [
+                _amountField(),
                 const SizedBox(height: AppSpacing.xl),
+                _typeControl(),
+                const SizedBox(height: AppSpacing.lg),
+                if (!_isEditing && _wantsKategori) ...[
+                  _scanAction(),
+                  const SizedBox(height: AppSpacing.lg),
+                ],
+                _judulField(),
+                const SizedBox(height: AppSpacing.lg),
+                if (_wantsKategori) ...[
+                  _categoryRow(),
+                  const SizedBox(height: AppSpacing.lg),
+                ],
+                _walletRow(),
+                const SizedBox(height: AppSpacing.lg),
+                _dateRow(),
+                const SizedBox(height: AppSpacing.lg),
+                _catatanField(),
+                const SizedBox(height: AppSpacing.xl),
+                if (!_isEditing && _scanItems.isNotEmpty) ...[
+                  _itemsRow(),
+                  const SizedBox(height: AppSpacing.xl),
+                ],
+                _saveButton(),
               ],
-              _saveButton(),
-            ],
+            ),
           ),
         ),
       ),
@@ -180,12 +184,10 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           ),
           decoration: InputDecoration(
             hintText: '0',
-            hintStyle: AppTextStyles.amountLarge.copyWith(
-              color: AppColors.textOnDarkSecondary,
-            ),
+            hintStyle: AppTextStyles.amountLarge.copyWith(color: AppColors.textSecondary),
             prefixText: 'Rp ',
             prefixStyle: AppTextStyles.amountLarge.copyWith(
-              color: AppColors.textOnDarkSecondary,
+              color: AppColors.textSecondary,
             ),
           ),
           validator: (value) => (value ?? '').isEmpty || parseNominal(value!) == null
@@ -250,9 +252,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             padding: const EdgeInsets.only(top: AppSpacing.sm),
             child: Text(
               'Butuh koneksi internet',
-              style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textOnDarkSecondary,
-              ),
+              style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
             ),
           ),
       ],
@@ -440,7 +440,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           loading: () => _FieldRow(
             label: 'Kategori',
             value: 'Memuat kategori...',
-            valueColor: AppColors.textOnDarkSecondary,
+            valueColor: AppColors.textSecondary,
             onTap: null,
             busy: true,
           ),
@@ -456,8 +456,8 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
               label: 'Kategori',
               value: selected?.nama ?? 'Pilih kategori',
               valueColor: selected == null
-                  ? AppColors.textOnDarkSecondary
-                  : AppColors.textOnDarkPrimary,
+                  ? AppColors.textSecondary
+                  : AppColors.textPrimary,
               error: _submitted && selected == null ? 'Kategori wajib diisi' : null,
               onTap: () => _pickCategory(categories),
             );
@@ -475,7 +475,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           loading: () => _FieldRow(
             label: 'Dompet',
             value: 'Memuat dompet...',
-            valueColor: AppColors.textOnDarkSecondary,
+            valueColor: AppColors.textSecondary,
             onTap: null,
             busy: true,
           ),
@@ -491,7 +491,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
               return _FieldRow(
                 label: 'Dompet',
                 value: 'Buat dompet dulu',
-                valueColor: AppColors.peachBackground,
+                valueColor: AppColors.brand,
                 onTap: () => _createWallet(),
               );
             }
@@ -502,8 +502,8 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
               label: 'Dompet',
               value: selected?.nama ?? 'Pilih dompet',
               valueColor: selected == null
-                  ? AppColors.textOnDarkSecondary
-                  : AppColors.textOnDarkPrimary,
+                  ? AppColors.textSecondary
+                  : AppColors.textPrimary,
               error: _submitted
                   ? (insufficient
                         ? 'Saldo dompet tidak cukup'
@@ -537,8 +537,8 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     return FilledButton(
       onPressed: (_saving || _scanning) ? null : _save,
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.peachBackground,
-        foregroundColor: AppColors.textOnPeachPrimary,
+        backgroundColor: AppColors.brand,
+        foregroundColor: AppColors.onBrand,
         minimumSize: const Size.fromHeight(AppSizes.minTouchTarget + 4),
         textStyle: AppTextStyles.titleMedium,
       ),
@@ -702,16 +702,16 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
 }
 
 /// Material's date picker defaults to its own colours, which are neither token. This keeps the
-/// picker on the dark sheet instead of dropping a light M3 surface into a Mode C screen.
+/// picker on the sheet instead of dropping an untokened M3 surface into a Mode C screen.
 abstract final class AppThemeOverrides {
   static ThemeData forPicker(BuildContext context) {
     final base = Theme.of(context);
     return base.copyWith(
       colorScheme: base.colorScheme.copyWith(
-        surface: AppColors.darkSheetElevated,
-        onSurface: AppColors.textOnDarkPrimary,
-        primary: AppColors.peachBackground,
-        onPrimary: AppColors.textOnPeachPrimary,
+        surface: AppColors.sheetElevated,
+        onSurface: AppColors.textPrimary,
+        primary: AppColors.brand,
+        onPrimary: AppColors.onBrand,
       ),
     );
   }
@@ -728,7 +728,7 @@ class _ScanProgress extends StatelessWidget {
         const SizedBox(height: AppSpacing.sm),
         Text(
           'Membaca struk...',
-          style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textOnDarkPrimary),
+          style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary),
         ),
       ],
     );
@@ -752,14 +752,14 @@ class _TypeSegment extends StatelessWidget {
   Widget build(BuildContext context) {
     final isIncome = type.isIncome;
     final foreground = !enabled
-        ? AppColors.navInactiveOnDark
+        ? AppColors.navInactive
         : selected
-        ? AppColors.textOnPeachPrimary
-        : AppColors.textOnDarkSecondary;
+        ? AppColors.onBrand
+        : AppColors.textSecondary;
     final accent = !enabled
-        ? AppColors.navInactiveOnDark
+        ? AppColors.navInactive
         : selected
-        ? (isIncome ? AppColors.incomeOnPeach : AppColors.expenseOnPeach)
+        ? AppColors.onBrand
         : (isIncome ? AppColors.incomePositive : AppColors.expenseNegative);
     return Semantics(
       button: true,
@@ -776,11 +776,9 @@ class _TypeSegment extends StatelessWidget {
             vertical: AppSpacing.sm,
           ),
           decoration: BoxDecoration(
-            color: selected ? AppColors.peachBackground : Colors.transparent,
+            color: selected ? AppColors.brand : Colors.transparent,
             borderRadius: BorderRadius.circular(AppRadius.pill),
-            border: Border.all(
-              color: selected ? AppColors.peachBackground : AppColors.hairline,
-            ),
+            border: Border.all(color: selected ? AppColors.brand : AppColors.inputBorder),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -812,7 +810,7 @@ class _FieldRow extends StatelessWidget {
     required this.label,
     required this.value,
     required this.onTap,
-    this.valueColor = AppColors.textOnDarkPrimary,
+    this.valueColor = AppColors.textPrimary,
     this.busy = false,
     this.error,
   });
@@ -851,15 +849,11 @@ class _FieldRow extends StatelessWidget {
                 height: 14,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: AppColors.textOnDarkSecondary,
+                  color: AppColors.textSecondary,
                 ),
               )
             else
-              const Icon(
-                Icons.chevron_right,
-                size: 20,
-                color: AppColors.textOnDarkSecondary,
-              ),
+              const Icon(Icons.chevron_right, size: 20, color: AppColors.textSecondary),
           ],
         ),
       ),
@@ -952,7 +946,7 @@ class _WalletPickerSheet extends StatelessWidget {
                 : () => Navigator.of(context).pop(wallet.id),
             leading: const Icon(
               Icons.account_balance_wallet_outlined,
-              color: AppColors.textOnDarkSecondary,
+              color: AppColors.textSecondary,
             ),
           ),
       ],
@@ -985,9 +979,7 @@ class _PickerSheet extends StatelessWidget {
             ),
             child: Text(
               title,
-              style: AppTextStyles.titleLarge.copyWith(
-                color: AppColors.textOnDarkPrimary,
-              ),
+              style: AppTextStyles.titleLarge.copyWith(color: AppColors.textPrimary),
             ),
           ),
           if (emptyBody != null)
@@ -1000,9 +992,7 @@ class _PickerSheet extends StatelessWidget {
               ),
               child: Text(
                 emptyBody!,
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textOnDarkSecondary,
-                ),
+                style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
               ),
             ),
           ...children,
@@ -1033,9 +1023,7 @@ class _PickerRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onTap != null;
-    final foreground = enabled
-        ? AppColors.textOnDarkPrimary
-        : AppColors.navInactiveOnDark;
+    final foreground = enabled ? AppColors.textPrimary : AppColors.navInactive;
     return ListTile(
       enabled: enabled,
       onTap: onTap,
@@ -1047,13 +1035,11 @@ class _PickerRow extends StatelessWidget {
           : Text(
               subtitle!,
               style: AppTextStyles.bodySmall.copyWith(
-                color: enabled
-                    ? AppColors.textOnDarkSecondary
-                    : AppColors.navInactiveOnDark,
+                color: enabled ? AppColors.textSecondary : AppColors.navInactive,
               ),
             ),
       trailing: selected
-          ? const Icon(Icons.check, color: AppColors.peachBackground, size: 20)
+          ? const Icon(Icons.check, color: AppColors.brand, size: 20)
           : null,
     );
   }

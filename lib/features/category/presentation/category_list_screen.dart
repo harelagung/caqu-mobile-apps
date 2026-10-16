@@ -56,8 +56,8 @@ class CategoryListScreen extends ConsumerWidget {
           child: FloatingActionButton.extended(
             heroTag: 'kategoriAdd',
             onPressed: () => _openForm(context),
-            backgroundColor: AppColors.peachBackground,
-            foregroundColor: AppColors.textOnPeachPrimary,
+            backgroundColor: AppColors.brand,
+            foregroundColor: AppColors.onBrand,
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -93,7 +93,7 @@ class _Row extends StatelessWidget {
       button: true,
       label: category.nama,
       child: Material(
-        color: AppColors.darkSheet,
+        color: AppColors.sheet,
         child: InkWell(
           onTap: onTap,
           child: SizedBox(
@@ -109,7 +109,7 @@ class _Row extends StatelessWidget {
                       color: style.tiledBackground,
                       borderRadius: BorderRadius.circular(AppRadius.card),
                     ),
-                    child: Icon(style.icon, color: style.color, size: 22),
+                    child: Icon(style.icon, color: style.ink, size: 22),
                   ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
@@ -118,7 +118,7 @@ class _Row extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.bodyLarge.copyWith(
-                        color: AppColors.textOnDarkPrimary,
+                        color: AppColors.textPrimary,
                       ),
                     ),
                   ),
@@ -127,13 +127,13 @@ class _Row extends StatelessWidget {
                     Text(
                       '$count transaksi',
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.textOnDarkSecondary,
+                        color: AppColors.textSecondary,
                       ),
                     ),
                   ],
                   const Icon(
                     Icons.chevron_right,
-                    color: AppColors.textOnDarkSecondary,
+                    color: AppColors.textSecondary,
                     size: 22,
                   ),
                 ],

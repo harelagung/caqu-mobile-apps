@@ -69,14 +69,12 @@ class _Balance extends ConsumerWidget {
           Expanded(
             child: Text(
               'Saldo tidak bisa dihitung',
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textOnDarkSecondary,
-              ),
+              style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
             ),
           ),
           TextButton(
             onPressed: () => ref.invalidate(balanceProvider),
-            style: TextButton.styleFrom(foregroundColor: AppColors.peachBackground),
+            style: TextButton.styleFrom(foregroundColor: AppColors.brand),
             child: const Text('Coba lagi'),
           ),
         ],
@@ -88,7 +86,7 @@ class _Balance extends ConsumerWidget {
           children: [
             Text(
               'Saldo',
-              style: AppTextStyles.caption.copyWith(color: AppColors.textOnDarkSecondary),
+              style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
             ),
             const SizedBox(height: AppSpacing.xs),
             // A negative balance renders as negative. Clamping it to zero would tell a user who
@@ -96,7 +94,7 @@ class _Balance extends ConsumerWidget {
             Text(
               formatRupiahBalance(value),
               style: AppTextStyles.amountLarge.copyWith(
-                color: negative ? AppColors.expenseNegative : AppColors.neutralAmount,
+                color: negative ? AppColors.expenseNegative : AppColors.textPrimary,
               ),
             ),
           ],
@@ -161,15 +159,10 @@ class _WalletList extends ConsumerWidget {
           children: [
             ListTile(
               onTap: () => Navigator.of(context).pop(_WalletAction.rename),
-              leading: const Icon(
-                Icons.edit_outlined,
-                color: AppColors.textOnDarkPrimary,
-              ),
+              leading: const Icon(Icons.edit_outlined, color: AppColors.textPrimary),
               title: Text(
                 'Ubah nama',
-                style: AppTextStyles.bodyLarge.copyWith(
-                  color: AppColors.textOnDarkPrimary,
-                ),
+                style: AppTextStyles.bodyLarge.copyWith(color: AppColors.textPrimary),
               ),
             ),
             ListTile(
@@ -250,9 +243,9 @@ class _AddWalletButton extends StatelessWidget {
         label: const Text('Tambah Dompet'),
         style: FilledButton.styleFrom(
           backgroundColor: Colors.transparent,
-          foregroundColor: AppColors.peachBackground,
+          foregroundColor: AppColors.brand,
           minimumSize: const Size.fromHeight(AppSizes.minTouchTarget + 4),
-          side: const BorderSide(color: AppColors.peachBackground),
+          side: const BorderSide(color: AppColors.brand),
         ),
       ),
     );
@@ -273,7 +266,7 @@ class _WalletRow extends StatelessWidget {
       icon: Icons.account_balance_wallet_outlined,
       label: wallet.nama,
       amount: wallet.saldo,
-      amountColor: negative ? AppColors.expenseNegative : AppColors.textOnDarkSecondary,
+      amountColor: negative ? AppColors.expenseNegative : AppColors.textSecondary,
       trailing: true,
     );
   }
@@ -291,7 +284,7 @@ class _UnattachedRow extends StatelessWidget {
       icon: Icons.help_outline,
       label: 'Tanpa dompet',
       amount: balance,
-      amountColor: AppColors.textOnDarkSecondary,
+      amountColor: AppColors.textSecondary,
       trailing: false,
     );
   }
@@ -323,48 +316,54 @@ class _RowShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: Material(
-        color: AppColors.darkSheetElevated,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        child: InkWell(
-          onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppRadius.card),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.sm,
-            ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: AppSizes.menuRowHeight - 2 * AppSpacing.sm,
+          boxShadow: const [AppColors.cardShadow],
+        ),
+        child: Material(
+          color: AppColors.sheetElevated,
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.sm,
               ),
-              child: Row(
-                children: [
-                  Icon(icon, color: AppColors.textOnDarkSecondary, size: 20),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.bodyLarge.copyWith(
-                        color: AppColors.textOnDarkPrimary,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: AppSizes.menuRowHeight - 2 * AppSpacing.sm,
+                ),
+                child: Row(
+                  children: [
+                    Icon(icon, color: AppColors.textSecondary, size: 20),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.bodyLarge.copyWith(
+                          color: AppColors.textPrimary,
+                        ),
                       ),
                     ),
-                  ),
-                  if (trailing) ...[
-                    const SizedBox(width: AppSpacing.sm),
-                    const Icon(
-                      Icons.chevron_right,
-                      size: 20,
-                      color: AppColors.textOnDarkSecondary,
+                    if (trailing) ...[
+                      const SizedBox(width: AppSpacing.sm),
+                      const Icon(
+                        Icons.chevron_right,
+                        size: 20,
+                        color: AppColors.textSecondary,
+                      ),
+                    ],
+                    Text(
+                      formatRupiah(amount),
+                      style: AppTextStyles.amountMedium.copyWith(color: amountColor),
                     ),
                   ],
-                  Text(
-                    formatRupiah(amount),
-                    style: AppTextStyles.amountMedium.copyWith(color: amountColor),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -386,7 +385,7 @@ class _BalanceSkeleton extends StatelessWidget {
           width: 48,
           height: 12,
           decoration: BoxDecoration(
-            color: AppColors.darkSheetElevated,
+            color: AppColors.hairline,
             borderRadius: BorderRadius.circular(AppRadius.pill),
           ),
         ),
@@ -395,7 +394,7 @@ class _BalanceSkeleton extends StatelessWidget {
           width: 180,
           height: 24,
           decoration: BoxDecoration(
-            color: AppColors.darkSheetElevated,
+            color: AppColors.hairline,
             borderRadius: BorderRadius.circular(AppRadius.pill),
           ),
         ),
@@ -416,7 +415,7 @@ class _WalletSkeleton extends StatelessWidget {
             height: AppSizes.menuRowHeight,
             margin: const EdgeInsets.only(bottom: AppSpacing.sm),
             decoration: BoxDecoration(
-              color: AppColors.darkSheetElevated,
+              color: AppColors.hairline,
               borderRadius: BorderRadius.circular(AppRadius.card),
             ),
           ),

@@ -13,11 +13,32 @@ class CategoryStyle {
 
   static const double tileTint = 0.18;
 
+  static const double minInkContrast = 4.5;
+
   final Color color;
   final IconData icon;
 
   Color get tiledBackground =>
-      Color.alphaBlend(color.withValues(alpha: tileTint), AppColors.darkSheetElevated);
+      Color.alphaBlend(color.withValues(alpha: tileTint), AppColors.sheetElevated);
+
+  Color get ink {
+    var candidate = color;
+    final background = tiledBackground;
+    while (_contrast(candidate, background) < minInkContrast) {
+      final lightness = HSLColor.fromColor(candidate).lightness - 0.05;
+      if (lightness <= 0) return const HSLColor.fromAHSL(1, 0, 0, 0).toColor();
+      candidate = HSLColor.fromColor(candidate).withLightness(lightness).toColor();
+    }
+    return candidate;
+  }
+
+  static double _contrast(Color a, Color b) {
+    final l1 = a.computeLuminance();
+    final l2 = b.computeLuminance();
+    final lighter = l1 > l2 ? l1 : l2;
+    final darker = l1 > l2 ? l2 : l1;
+    return (lighter + 0.05) / (darker + 0.05);
+  }
 }
 
 const styleMakanan = CategoryStyle(

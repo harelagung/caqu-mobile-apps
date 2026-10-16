@@ -19,7 +19,7 @@ Future<bool?> showConfirmDialog({
     actions: [
       TextButton(
         onPressed: () => Navigator.of(context).pop(false),
-        style: TextButton.styleFrom(foregroundColor: AppColors.textOnDarkSecondary),
+        style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary),
         child: Text(cancelLabel),
       ),
       TextButton(

@@ -18,9 +18,9 @@ class SubRouteScaffold extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Not Scaffold, because the pushed screen supplies its own Material and would fight it. Only
     // the strip behind the bar needs painting: AppShell gets this from its Scaffold, and without
-    // it the bar sits on the window's black rather than on the dark canvas the other tabs use.
+    // it the bar sits on the window's black rather than on the sheet the other tabs use.
     return ColoredBox(
-      color: AppColors.darkSheet,
+      color: AppColors.sheet,
       child: Column(
         children: [
           Expanded(child: child),
@@ -30,8 +30,8 @@ class SubRouteScaffold extends ConsumerWidget {
               ref.read(selectedTabProvider.notifier).select(index);
               Navigator.of(context).pop();
             },
-            activeColor: AppColors.navActiveOnDark,
-            inactiveColor: AppColors.navInactiveOnDark,
+            activeColor: AppColors.navActive,
+            inactiveColor: AppColors.navInactive,
           ),
         ],
       ),

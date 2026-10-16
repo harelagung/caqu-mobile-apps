@@ -18,7 +18,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Mode B, and the only tab that is not a list.
 ///
-/// Peach header with the profile identity, then the dark sheet with the settings rows.
+/// Brand header with the profile identity, then the sheet with the settings rows.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -114,7 +114,7 @@ class ProfileScreen extends ConsumerWidget {
             ),
             child: Text(
               appVersionLabel,
-              style: AppTextStyles.caption.copyWith(color: AppColors.textOnDarkSecondary),
+              style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
             ),
           ),
         ],
@@ -202,16 +202,13 @@ class _LockSwitch extends StatelessWidget {
     return Switch(
       value: enabled,
       onChanged: onChanged,
-      // The stock M3 thumb is a rounded rectangle that reads as a slider on a dark sheet, and it
+      // The stock M3 thumb is a rounded rectangle that reads as a slider, and it
       // ignores the app's type. Painting it from the tokens keeps the row looking like this app.
-      //
-      // The off track is `darkSheetElevated`, not `darkSheet`: the row already sits on
-      // `darkSheet`, so a track in that colour is a track the user cannot see.
-      activeThumbColor: AppColors.peachBackground,
-      activeTrackColor: AppColors.darkSheetElevated,
-      inactiveThumbColor: AppColors.textOnDarkSecondary,
-      inactiveTrackColor: AppColors.darkSheetElevated,
-      trackOutlineColor: const WidgetStatePropertyAll(AppColors.hairline),
+      activeThumbColor: AppColors.onBrand,
+      activeTrackColor: AppColors.brand,
+      inactiveThumbColor: AppColors.textSecondary,
+      inactiveTrackColor: AppColors.hairline,
+      trackOutlineColor: const WidgetStatePropertyAll(AppColors.inputBorder),
     );
   }
 }
@@ -266,7 +263,7 @@ Future<void> showBantuanSheet(BuildContext context) => showModalBottomSheet<void
         children: [
           Text(
             'Bantuan',
-            style: AppTextStyles.titleLarge.copyWith(color: AppColors.textOnDarkPrimary),
+            style: AppTextStyles.titleLarge.copyWith(color: AppColors.textPrimary),
           ),
           SizedBox(height: AppSpacing.md),
           IconTextRow(

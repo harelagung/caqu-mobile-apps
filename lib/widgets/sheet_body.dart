@@ -2,9 +2,8 @@ import 'package:caqu/design/app_colors.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:flutter/material.dart';
 
-/// The dark lower half of a Mode B screen. The child scrolls, never this.
-class DarkSheet extends StatelessWidget {
-  const DarkSheet({required this.headerHeight, required this.child, super.key});
+class SheetBody extends StatelessWidget {
+  const SheetBody({required this.headerHeight, required this.child, super.key});
 
   final double headerHeight;
   final Widget child;
@@ -14,7 +13,7 @@ class DarkSheet extends StatelessWidget {
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.sheetTop)),
       child: Material(
-        color: AppColors.darkSheet,
+        color: AppColors.sheet,
         child: SizedBox.expand(
           child: Padding(
             padding: EdgeInsets.only(top: headerHeight),

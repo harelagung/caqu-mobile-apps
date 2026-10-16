@@ -26,14 +26,14 @@ class PeriodChip extends StatelessWidget {
             Text(
               label,
               style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textOnPeachPrimary,
+                color: AppColors.textOnBrandPrimary,
               ),
             ),
             const SizedBox(width: AppSpacing.xs),
             const Icon(
               Icons.keyboard_arrow_down,
               size: 18,
-              color: AppColors.textOnPeachSecondary,
+              color: AppColors.textOnBrandSecondary,
             ),
           ],
         ),

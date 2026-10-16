@@ -88,10 +88,8 @@ class _Dot extends StatelessWidget {
       height: _PinDotsState._dotSize,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: isFilled ? AppColors.peachBackground : Colors.transparent,
-        border: isFilled
-            ? null
-            : Border.all(color: AppColors.textOnDarkSecondary, width: 1.5),
+        color: isFilled ? AppColors.brand : Colors.transparent,
+        border: isFilled ? null : Border.all(color: AppColors.textSecondary, width: 1.5),
       ),
     );
   }

@@ -17,9 +17,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'transaction_form_screen.dart';
 
-/// The two canvases are one `Expanded` each, so the peach and the dark sheet are always the same
+/// The two canvases are one `Expanded` each, so the brand and the sheet are always the same
 /// height whichever screen size or text scale arrives. The top inset is padding rather than a
-/// [SafeArea] so the peach gradient reaches the status bar, and [SystemUiOverlayStyle.dark] keeps
+/// [SafeArea] so the brand gradient reaches the status bar, and [SystemUiOverlayStyle.dark] keeps
 /// the status bar icons readable on it. Do not swap either one back.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -36,7 +36,7 @@ class HomeScreen extends ConsumerWidget {
           Expanded(
             child: Container(
               decoration: BoxDecoration(
-                gradient: AppColors.peachCanvasGradient,
+                gradient: AppColors.brandCanvasGradient,
                 borderRadius: BorderRadius.vertical(
                   bottom: Radius.circular(AppRadius.sheetTop),
                 ),
@@ -48,14 +48,14 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
-                  child: _PeachSummary(filter: ref.watch(transactionFilterProvider)),
+                  child: _BrandSummary(filter: ref.watch(transactionFilterProvider)),
                 ),
               ),
             ),
           ),
           Expanded(
             child: Container(
-              color: AppColors.darkSheet,
+              color: AppColors.sheet,
               // The grid is 302 dp tall by aspect ratio and this half is whatever the screen
               // leaves over, so on a short screen it does not fit. minHeight is the viewport, which
               // centres the grid when there is room and scrolls when there is not.
@@ -88,7 +88,7 @@ class HomeScreen extends ConsumerWidget {
                             ),
                             CategoryTile(
                               icon: Icons.account_balance_wallet,
-                              accent: AppColors.textOnDarkPrimary,
+                              accent: AppColors.textPrimary,
                               label: 'Dompet',
                               onTap: () => Navigator.of(context).push(
                                 MaterialPageRoute(builder: (_) => const DompetScreen()),
@@ -96,7 +96,7 @@ class HomeScreen extends ConsumerWidget {
                             ),
                             CategoryTile(
                               icon: Icons.bar_chart,
-                              accent: AppColors.textOnDarkPrimary,
+                              accent: AppColors.textPrimary,
                               label: 'Laporan',
                               onTap: () => Navigator.of(context).push(
                                 MaterialPageRoute(builder: (_) => const LaporanScreen()),
@@ -117,7 +117,7 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-/// The summary on the peach header, in three vertical slots: the period control flush to the top,
+/// The summary on the brand header, in three vertical slots: the period control flush to the top,
 /// the balance in the middle, the period's two totals at the bottom above the seam.
 ///
 /// The balance is the all-time figure from [balanceProvider], so it holds still while the period
@@ -130,8 +130,8 @@ class HomeScreen extends ConsumerWidget {
 /// height. They are not (48 against 70), so on a 432 x 864 dp device the balance's label lands 22
 /// dp above centre. A `Stack` with `Alignment.center` would fix that and cost three lines; 22 dp
 /// is not worth a second layout.
-class _PeachSummary extends ConsumerWidget {
-  const _PeachSummary({required this.filter});
+class _BrandSummary extends ConsumerWidget {
+  const _BrandSummary({required this.filter});
 
   final TransactionFilter filter;
 
@@ -151,7 +151,7 @@ class _PeachSummary extends ConsumerWidget {
           const SizedBox(height: AppSpacing.sm),
           Text(
             periodLabelText(filter),
-            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textOnPeachPrimary),
+            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textOnBrandPrimary),
           ),
         ],
         const Spacer(),
@@ -159,7 +159,7 @@ class _PeachSummary extends ConsumerWidget {
         // checking their spending cannot afford to be wrong about.
         if (failed)
           ErrorState(
-            canvas: StateCanvas.peach,
+            canvas: StateCanvas.brand,
             message: 'Saldo dan ringkasan gagal dimuat dari penyimpanan.',
             onRetry: () {
               ref.invalidate(balanceProvider);
@@ -187,7 +187,7 @@ class _PeachSummary extends ConsumerWidget {
 /// Three-way period control, segmented rather than a dropdown. It is a different widget from
 /// [PeriodChip] because a chip is a trigger for one menu and this is the choice itself.
 ///
-/// The selected segment is the only near-black thing on the peach half, which is what makes the
+/// The selected segment is the only near-black thing on the brand half, which is what makes the
 /// current period readable at a glance without a label above it.
 class _PeriodSegments extends ConsumerWidget {
   const _PeriodSegments({required this.filter});
@@ -199,7 +199,7 @@ class _PeriodSegments extends ConsumerWidget {
     final selected = periodLabelFor(filter);
     return DecoratedBox(
       decoration: BoxDecoration(
-        border: Border.all(color: AppColors.hairline),
+        border: Border.all(color: AppColors.textOnBrandPrimary),
         borderRadius: BorderRadius.circular(AppRadius.card),
       ),
       child: ClipRRect(
@@ -240,7 +240,7 @@ class _Segment extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       child: Material(
-        color: isSelected ? AppColors.textOnPeachPrimary : Colors.transparent,
+        color: isSelected ? AppColors.textOnBrandPrimary : Colors.transparent,
         child: InkWell(
           onTap: onTap,
           child: Center(
@@ -256,8 +256,8 @@ class _Segment extends StatelessWidget {
                   maxLines: 1,
                   style: AppTextStyles.titleMedium.copyWith(
                     color: isSelected
-                        ? AppColors.peachBackground
-                        : AppColors.textOnPeachPrimary,
+                        ? AppColors.brandGradientTop
+                        : AppColors.textOnBrandPrimary,
                   ),
                 ),
               ),
@@ -270,7 +270,7 @@ class _Segment extends StatelessWidget {
 }
 
 /// The middle slot: everything left over across all time, not per period. The only 44 dp figure in
-/// the app, and the one number the peach half exists to answer. A negative balance renders as
+/// the app, and the one number the brand half exists to answer. A negative balance renders as
 /// negative rather than clamped, the same rule the Dompet screen states for the same figure.
 class _BalanceFigure extends StatelessWidget {
   const _BalanceFigure({required this.amount});
@@ -282,7 +282,7 @@ class _BalanceFigure extends StatelessWidget {
     return _Figure(
       label: 'Sisa Uang',
       amount: formatRupiahBalance(amount),
-      color: amount < 0 ? AppColors.expenseOnPeach : AppColors.incomeOnPeach,
+      color: amount < 0 ? AppColors.expenseOnBrand : AppColors.incomeOnBrand,
       style: AppTextStyles.amountHero,
     );
   }
@@ -311,7 +311,7 @@ class _TotalsPair extends StatelessWidget {
               child: _Figure(
                 label: 'Pengeluaran',
                 amount: formatRupiah(expense),
-                color: AppColors.expenseOnPeach,
+                color: AppColors.expenseOnBrand,
                 style: AppTextStyles.amountSubtitle,
               ),
             ),
@@ -319,7 +319,7 @@ class _TotalsPair extends StatelessWidget {
               child: _Figure(
                 label: 'Pemasukan',
                 amount: formatRupiah(income),
-                color: AppColors.incomeOnPeach,
+                color: AppColors.incomeOnBrand,
                 style: AppTextStyles.amountSubtitle,
               ),
             ),
@@ -353,7 +353,7 @@ class _Figure extends StatelessWidget {
       children: [
         Text(
           label,
-          style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textOnPeachPrimary),
+          style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textOnBrandPrimary),
         ),
         const SizedBox(height: AppSpacing.xs),
         FittedBox(
@@ -367,7 +367,7 @@ class _Figure extends StatelessWidget {
 }
 
 /// Mirrors the two real slots: the balance in the middle, the pair below the divider. Sized to the
-/// blocks they replace so the peach half does not jump when the figures arrive.
+/// blocks they replace so the brand half does not jump when the figures arrive.
 class _SummaryPlaceholder extends StatelessWidget {
   const _SummaryPlaceholder();
 

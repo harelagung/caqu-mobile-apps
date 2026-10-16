@@ -28,7 +28,7 @@ abstract final class AppSizes {
   static const profileHeaderHeight = 96.0;
   static const quickActionRowHeight = 88.0;
 
-  /// How much of the quick action row sits above the peach/dark seam. The rest hangs into the
+  /// How much of the quick action row sits above the brand/sheet seam. The rest hangs into the
   /// dark sheet, which is what makes the cards read as crossing it. At 28 the band reached the
   /// name line at the bottom of the header and covered it; 16 clears the text with a few dp to
   /// spare and still crosses the seam.

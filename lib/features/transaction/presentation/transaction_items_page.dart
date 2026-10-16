@@ -117,7 +117,7 @@ class _TransactionItemsPageState extends State<TransactionItemsPage> {
       title: 'Perubahan belum disimpan?',
       body: 'Batal akan membuang perubahan rincian. Ketuk Tetap disini untuk kembali ke halaman.',
       confirmLabel: 'Tetap disini',
-      destructiveColor: AppColors.peachBackground,
+      destructiveColor: AppColors.brand,
     );
     if (stay == false && mounted) {
       Navigator.of(context).pop();
@@ -135,68 +135,71 @@ class _TransactionItemsPageState extends State<TransactionItemsPage> {
       onPopInvokedWithResult: (didPop, _) async {
         if (!didPop) await _maybeClose();
       },
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Rincian Struk'),
-          leading: IconButton(
-            tooltip: 'Tutup',
-            icon: const Icon(Icons.close),
-            onPressed: _maybeClose,
-          ),
-        ),
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-              AppSizes.screenPadding,
-              AppSpacing.sm,
-              AppSizes.screenPadding,
-              AppSpacing.xl,
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark,
+        child: Scaffold(
+          appBar: AppBar(
+            title: const Text('Rincian Struk'),
+            leading: IconButton(
+              tooltip: 'Tutup',
+              icon: const Icon(Icons.close),
+              onPressed: _maybeClose,
             ),
-            children: [
-              if (widget.readOnly)
-                for (final row in _rows) ...[
-                  _ViewRow(row: row),
-                  const Divider(height: AppSpacing.md, color: AppColors.hairline),
-                ]
-              else
-                for (final row in _rows)
-                  _ItemRow(
-                    key: ValueKey(row.id),
-                    row: row,
-                    onChanged: (_) => setState(() {}),
-                    onDelete: () => _remove(row.id),
-                  ),
-              if (!widget.readOnly) ...[
+          ),
+          body: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSizes.screenPadding,
+                AppSpacing.sm,
+                AppSizes.screenPadding,
+                AppSpacing.xl,
+              ),
+              children: [
+                if (widget.readOnly)
+                  for (final row in _rows) ...[
+                    _ViewRow(row: row),
+                    const Divider(height: AppSpacing.md, color: AppColors.hairline),
+                  ]
+                else
+                  for (final row in _rows)
+                    _ItemRow(
+                      key: ValueKey(row.id),
+                      row: row,
+                      onChanged: (_) => setState(() {}),
+                      onDelete: () => _remove(row.id),
+                    ),
+                if (!widget.readOnly) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  _AddRowButton(onTap: _addRow),
+                ],
                 const SizedBox(height: AppSpacing.sm),
-                _AddRowButton(onTap: _addRow),
-              ],
-              const SizedBox(height: AppSpacing.sm),
-              _SumLine(rows: _rows),
-              if (widget.discount != null) ...[
-                const SizedBox(height: AppSpacing.xs),
-                _Adjustment(rows: _rows, discount: widget.discount),
-              ],
-              if (!widget.readOnly) ...[
-                const SizedBox(height: AppSpacing.sm),
-                FilledButton(
-                  onPressed: _save,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.peachBackground,
-                    foregroundColor: AppColors.textOnPeachPrimary,
-                    minimumSize: const Size.fromHeight(AppSizes.minTouchTarget),
-                    textStyle: AppTextStyles.titleMedium,
+                _SumLine(rows: _rows),
+                if (widget.discount != null) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  _Adjustment(rows: _rows, discount: widget.discount),
+                ],
+                if (!widget.readOnly) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  FilledButton(
+                    onPressed: _save,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.brand,
+                      foregroundColor: AppColors.onBrand,
+                      minimumSize: const Size.fromHeight(AppSizes.minTouchTarget),
+                      textStyle: AppTextStyles.titleMedium,
+                    ),
+                    child: const Text('Simpan'),
                   ),
-                  child: const Text('Simpan'),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  _saveHint,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textOnDarkSecondary,
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    _saveHint,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
                   ),
-                ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -236,23 +239,19 @@ class _ViewRow extends StatelessWidget {
           Expanded(
             child: Text(
               item.nama,
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textOnDarkPrimary,
-              ),
+              style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary),
             ),
           ),
           if (!row.isFee) ...[
             Text(
               '×${item.qty}',
-              style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.textOnDarkSecondary,
-              ),
+              style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
             ),
             const SizedBox(width: AppSpacing.sm),
           ],
           Text(
             formatRupiah(item.lineTotal),
-            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textOnDarkPrimary),
+            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary),
           ),
         ],
       ),
@@ -378,7 +377,7 @@ class _RowTotal extends StatelessWidget {
       alignment: Alignment.centerRight,
       child: Text(
         item == null ? 'Total —' : 'Total ${formatRupiah(item.lineTotal)}',
-        style: AppTextStyles.bodySmall.copyWith(color: AppColors.textOnDarkSecondary),
+        style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
       ),
     );
   }
@@ -404,7 +403,7 @@ class _SumLine extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       'Jumlah rincian ${formatRupiah(_sumRows(rows))}',
-      style: AppTextStyles.bodySmall.copyWith(color: AppColors.textOnDarkSecondary),
+      style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
     );
   }
 }
@@ -447,9 +446,9 @@ class _AddRowButton extends StatelessWidget {
         label: const Text('Tambah Lainnya'),
         style: FilledButton.styleFrom(
           backgroundColor: Colors.transparent,
-          foregroundColor: AppColors.peachBackground,
+          foregroundColor: AppColors.brand,
           minimumSize: const Size.fromHeight(AppSizes.minTouchTarget + 4),
-          side: const BorderSide(color: AppColors.peachBackground),
+          side: const BorderSide(color: AppColors.brand),
         ),
       ),
     );
@@ -466,8 +465,8 @@ class _AdjustmentRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = emphasis
-        ? AppTextStyles.bodyMedium.copyWith(color: AppColors.textOnDarkPrimary)
-        : AppTextStyles.bodySmall.copyWith(color: AppColors.textOnDarkSecondary);
+        ? AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary)
+        : AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(

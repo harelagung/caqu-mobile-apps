@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 class LoadingState extends StatelessWidget {
   const LoadingState({
     this.label = 'Memuat...',
-    this.canvas = StateCanvas.dark,
+    this.canvas = StateCanvas.sheet,
     super.key,
   });
 

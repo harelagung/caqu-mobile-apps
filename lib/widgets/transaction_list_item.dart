@@ -53,7 +53,7 @@ class TransactionListItem extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.bodyLarge.copyWith(
-                        color: AppColors.textOnDarkPrimary,
+                        color: AppColors.textPrimary,
                       ),
                     ),
                     Text(
@@ -61,7 +61,7 @@ class TransactionListItem extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.textOnDarkSecondary,
+                        color: AppColors.textSecondary,
                       ),
                     ),
                   ],
@@ -91,14 +91,15 @@ class _IconTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final glyph = icon ?? Icons.help_outline;
+    final style = CategoryStyle(color: accent, icon: glyph);
     return Container(
       width: AppSizes.categoryIconTile,
       height: AppSizes.categoryIconTile,
       decoration: BoxDecoration(
-        color: CategoryStyle(color: accent, icon: glyph).tiledBackground,
+        color: style.tiledBackground,
         borderRadius: BorderRadius.circular(AppRadius.card / 2),
       ),
-      child: Icon(glyph, color: accent, size: 20),
+      child: Icon(glyph, color: style.ink, size: 20),
     );
   }
 }

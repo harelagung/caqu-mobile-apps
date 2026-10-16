@@ -45,7 +45,7 @@ class PinKeypad extends StatelessWidget {
             _Key(
               label: 'Hapus',
               onTap: onBackspace,
-              child: Icon(icon, color: AppColors.textOnDarkPrimary, size: 24),
+              child: Icon(icon, color: AppColors.textPrimary, size: 24),
             )
           else if (digit.isEmpty)
             const SizedBox.shrink()

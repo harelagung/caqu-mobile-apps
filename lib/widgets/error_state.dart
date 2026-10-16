@@ -9,7 +9,7 @@ class ErrorState extends StatelessWidget {
   const ErrorState({
     required this.message,
     required this.onRetry,
-    this.canvas = StateCanvas.dark,
+    this.canvas = StateCanvas.sheet,
     super.key,
   });
 

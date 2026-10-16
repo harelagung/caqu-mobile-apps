@@ -43,14 +43,12 @@ class SettingsMenuTile extends StatelessWidget {
           height: AppSizes.menuRowHeight,
           child: Row(
             children: [
-              Icon(icon, color: AppColors.textOnDarkSecondary, size: 22),
+              Icon(icon, color: AppColors.textSecondary, size: 22),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
                   label,
-                  style: AppTextStyles.bodyLarge.copyWith(
-                    color: AppColors.textOnDarkPrimary,
-                  ),
+                  style: AppTextStyles.bodyLarge.copyWith(color: AppColors.textPrimary),
                 ),
               ),
               if (trailing != null)
@@ -58,9 +56,7 @@ class SettingsMenuTile extends StatelessWidget {
               else if (trailingLabel != null)
                 Text(
                   trailingLabel!,
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.textOnDarkSecondary,
-                  ),
+                  style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
                 )
               else if (dotColor != null)
                 Container(
@@ -69,11 +65,7 @@ class SettingsMenuTile extends StatelessWidget {
                   decoration: BoxDecoration(shape: BoxShape.circle, color: dotColor),
                 )
               else if (showChevron)
-                const Icon(
-                  Icons.chevron_right,
-                  color: AppColors.textOnDarkSecondary,
-                  size: 22,
-                ),
+                const Icon(Icons.chevron_right, color: AppColors.textSecondary, size: 22),
             ],
           ),
         ),

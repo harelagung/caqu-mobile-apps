@@ -6,6 +6,7 @@ import 'package:caqu/features/category/domain/category.dart';
 import 'package:caqu/features/category/presentation/category_providers.dart';
 import 'package:caqu/widgets/confirm_dialog.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Fixed so the field does not grow when a validation message appears. Flutter's `errorText` adds
@@ -59,72 +60,75 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEditing ? 'Edit Kategori' : 'Tambah Kategori'),
-        leading: IconButton(
-          tooltip: 'Tutup',
-          icon: const Icon(Icons.close),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        actions: [
-          if (_isEditing)
-            IconButton(
-              tooltip: 'Hapus kategori',
-              icon: const Icon(Icons.delete_outline),
-              color: AppColors.expenseNegative,
-              onPressed: _saving ? null : _confirmDelete,
-            ),
-        ],
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSizes.screenPadding,
-            AppSpacing.md,
-            AppSizes.screenPadding,
-            AppSpacing.xl,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(_isEditing ? 'Edit Kategori' : 'Tambah Kategori'),
+          leading: IconButton(
+            tooltip: 'Tutup',
+            icon: const Icon(Icons.close),
+            onPressed: () => Navigator.of(context).pop(),
           ),
-          children: [
-            _preview(),
-            const SizedBox(height: AppSpacing.xl),
-            TextField(
-              controller: _nama,
-              autofocus: !_isEditing,
-              textInputAction: TextInputAction.done,
-              textCapitalization: TextCapitalization.sentences,
-              maxLines: 1,
-              onChanged: (_) {
-                if (_nameError != null) setState(() => _nameError = null);
-              },
-              onSubmitted: (_) => _save(),
-              decoration: InputDecoration(
-                labelText: 'Nama kategori',
-                hintText: 'Contoh: Cicilan',
-                error: SizedBox(
-                  height: _nameErrorSlotHeight,
-                  child: _nameError == null
-                      ? null
-                      : Text(
-                          _nameError!,
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: AppColors.expenseNegative,
+          actions: [
+            if (_isEditing)
+              IconButton(
+                tooltip: 'Hapus kategori',
+                icon: const Icon(Icons.delete_outline),
+                color: AppColors.expenseNegative,
+                onPressed: _saving ? null : _confirmDelete,
+              ),
+          ],
+        ),
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSizes.screenPadding,
+              AppSpacing.md,
+              AppSizes.screenPadding,
+              AppSpacing.xl,
+            ),
+            children: [
+              _preview(),
+              const SizedBox(height: AppSpacing.xl),
+              TextField(
+                controller: _nama,
+                autofocus: !_isEditing,
+                textInputAction: TextInputAction.done,
+                textCapitalization: TextCapitalization.sentences,
+                maxLines: 1,
+                onChanged: (_) {
+                  if (_nameError != null) setState(() => _nameError = null);
+                },
+                onSubmitted: (_) => _save(),
+                decoration: InputDecoration(
+                  labelText: 'Nama kategori',
+                  hintText: 'Contoh: Cicilan',
+                  error: SizedBox(
+                    height: _nameErrorSlotHeight,
+                    child: _nameError == null
+                        ? null
+                        : Text(
+                            _nameError!,
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: AppColors.expenseNegative,
+                            ),
                           ),
-                        ),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            _sectionLabel('Warna'),
-            const SizedBox(height: AppSpacing.sm),
-            _colorRow(),
-            const SizedBox(height: AppSpacing.xl),
-            _sectionLabel('Ikon'),
-            const SizedBox(height: AppSpacing.sm),
-            _iconGrid(),
-            const SizedBox(height: AppSpacing.xl),
-            _saveButton(),
-          ],
+              const SizedBox(height: AppSpacing.xl),
+              _sectionLabel('Warna'),
+              const SizedBox(height: AppSpacing.sm),
+              _colorRow(),
+              const SizedBox(height: AppSpacing.xl),
+              _sectionLabel('Ikon'),
+              const SizedBox(height: AppSpacing.sm),
+              _iconGrid(),
+              const SizedBox(height: AppSpacing.xl),
+              _saveButton(),
+            ],
+          ),
         ),
       ),
     );
@@ -132,9 +136,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
 
   Widget _sectionLabel(String text) => Text(
     text,
-    style: AppTextStyles.titleMedium.copyWith(
-      color: AppColors.textOnDarkSecondary,
-    ),
+    style: AppTextStyles.titleMedium.copyWith(color: AppColors.textSecondary),
   );
 
   /// The choice rendered the way the list will render it, so picking is not an act of faith.
@@ -148,7 +150,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
           color: style.tiledBackground,
           borderRadius: BorderRadius.circular(AppRadius.card),
         ),
-        child: Icon(style.icon, color: style.color, size: 36),
+        child: Icon(style.icon, color: style.ink, size: 36),
       ),
     );
   }
@@ -184,7 +186,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
         return _IconTile(
           icon: icon,
           selected: isSelected,
-          accent: isSelected ? selected.color : AppColors.textOnDarkSecondary,
+          accent: isSelected ? selected.color : AppColors.textSecondary,
           onTap: () => setState(() => _iconCode = icon.codePoint),
         );
       },
@@ -194,8 +196,8 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
   Widget _saveButton() => FilledButton(
     onPressed: _saving ? null : _save,
     style: FilledButton.styleFrom(
-      backgroundColor: AppColors.peachBackground,
-      foregroundColor: AppColors.textOnPeachPrimary,
+      backgroundColor: AppColors.brand,
+      foregroundColor: AppColors.onBrand,
       minimumSize: const Size.fromHeight(AppSizes.minTouchTarget),
     ),
     child: Text(_isEditing ? 'Simpan Perubahan' : 'Simpan Kategori'),
@@ -240,11 +242,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
         );
       } else {
         await repo.update(
-          existing.copyWith(
-            nama: nama,
-            iconCode: _iconCode,
-            colorValue: _colorValue,
-          ),
+          existing.copyWith(nama: nama, iconCode: _iconCode, colorValue: _colorValue),
         );
       }
     });
@@ -265,9 +263,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
     if (existing == null) return;
     final repo = ref.read(categoryRepositoryProvider);
 
-    final count = await AsyncValue.guard(
-      () => repo.countTransactions(existing.id),
-    );
+    final count = await AsyncValue.guard(() => repo.countTransactions(existing.id));
     if (!mounted) return;
     if (count.hasError) {
       _reportFailure('Gagal menghitung transaksi');
@@ -302,19 +298,14 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
   }
 
   void _reportFailure(String message) =>
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 }
 
 /// A colour choice. The hit box is [AppSizes.minTouchTarget] and the circle inside it is
 /// [AppSizes.colorSwatchSize], because a 40 dp circle is under the 44 dp floor for a control the
 /// user has to hit precisely rather than swipe past.
 class _Swatch extends StatelessWidget {
-  const _Swatch({
-    required this.color,
-    required this.selected,
-    required this.onTap,
-  });
+  const _Swatch({required this.color, required this.selected, required this.onTap});
 
   final Color color;
   final bool selected;
@@ -341,11 +332,7 @@ class _Swatch extends StatelessWidget {
               // Near-black on every one of the eight, which are all light enough to carry it.
               // A ring outside the circle would have to fight the circle's own edge instead.
               child: selected
-                  ? const Icon(
-                      Icons.check,
-                      size: 22,
-                      color: AppColors.textOnPeachPrimary,
-                    )
+                  ? const Icon(Icons.check, size: 22, color: AppColors.textOnBrandPrimary)
                   : null,
             ),
           ),
@@ -370,6 +357,9 @@ class _IconTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ink = selected
+        ? CategoryStyle(color: accent, icon: icon).ink
+        : AppColors.textSecondary;
     return Semantics(
       button: true,
       selected: selected,
@@ -377,9 +367,9 @@ class _IconTile extends StatelessWidget {
         color: selected
             ? Color.alphaBlend(
                 accent.withValues(alpha: CategoryStyle.tileTint),
-                AppColors.darkSheetElevated,
+                AppColors.sheetElevated,
               )
-            : AppColors.darkSheetElevated,
+            : AppColors.sheetElevated,
         borderRadius: BorderRadius.circular(AppRadius.card),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -388,11 +378,11 @@ class _IconTile extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppRadius.card),
               border: Border.all(
-                color: selected ? accent : AppColors.hairline,
+                color: selected ? ink : AppColors.inputBorder,
                 width: selected ? 2 : 1,
               ),
             ),
-            child: Icon(icon, color: accent, size: 24),
+            child: Icon(icon, color: ink, size: 24),
           ),
         ),
       ),
