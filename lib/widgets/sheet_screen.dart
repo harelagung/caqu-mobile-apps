@@ -53,16 +53,22 @@ class SheetScreen extends StatelessWidget {
       value: SystemUiOverlayStyle.dark,
       child: Container(
         decoration: const BoxDecoration(gradient: AppColors.brandCanvasGradient),
-        child: Padding(
-          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
-          child: Column(
-            children: [
-              SizedBox(
-                height: header == null ? AppSizes.headerBarHeight : headerHeight,
-                child: header ?? _titleBar(),
-              ),
-              Expanded(child: SheetBody(headerHeight: 0, child: child)),
-            ],
+        // Transparency keeps the gradient visible. The Material itself is the point:
+        // pushed routes have no Scaffold above them, so without this the title and
+        // every ink effect on the screen lose their Material context.
+        child: Material(
+          type: MaterialType.transparency,
+          child: Padding(
+            padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+            child: Column(
+              children: [
+                SizedBox(
+                  height: header == null ? AppSizes.headerBarHeight : headerHeight,
+                  child: header ?? _titleBar(),
+                ),
+                Expanded(child: SheetBody(headerHeight: 0, child: child)),
+              ],
+            ),
           ),
         ),
       ),
