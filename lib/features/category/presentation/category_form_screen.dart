@@ -100,7 +100,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
               onSubmitted: (_) => _save(),
               decoration: InputDecoration(
                 labelText: 'Nama kategori',
-                hintText: 'Contoh:ogarut',
+                hintText: 'Contoh: Cicilan',
                 error: SizedBox(
                   height: _nameErrorSlotHeight,
                   child: _nameError == null
@@ -132,7 +132,9 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
 
   Widget _sectionLabel(String text) => Text(
     text,
-    style: AppTextStyles.titleMedium.copyWith(color: AppColors.textOnDarkSecondary),
+    style: AppTextStyles.titleMedium.copyWith(
+      color: AppColors.textOnDarkSecondary,
+    ),
   );
 
   /// The choice rendered the way the list will render it, so picking is not an act of faith.
@@ -238,7 +240,11 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
         );
       } else {
         await repo.update(
-          existing.copyWith(nama: nama, iconCode: _iconCode, colorValue: _colorValue),
+          existing.copyWith(
+            nama: nama,
+            iconCode: _iconCode,
+            colorValue: _colorValue,
+          ),
         );
       }
     });
@@ -259,7 +265,9 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
     if (existing == null) return;
     final repo = ref.read(categoryRepositoryProvider);
 
-    final count = await AsyncValue.guard(() => repo.countTransactions(existing.id));
+    final count = await AsyncValue.guard(
+      () => repo.countTransactions(existing.id),
+    );
     if (!mounted) return;
     if (count.hasError) {
       _reportFailure('Gagal menghitung transaksi');
@@ -294,14 +302,19 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
   }
 
   void _reportFailure(String message) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
 }
 
 /// A colour choice. The hit box is [AppSizes.minTouchTarget] and the circle inside it is
 /// [AppSizes.colorSwatchSize], because a 40 dp circle is under the 44 dp floor for a control the
 /// user has to hit precisely rather than swipe past.
 class _Swatch extends StatelessWidget {
-  const _Swatch({required this.color, required this.selected, required this.onTap});
+  const _Swatch({
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
 
   final Color color;
   final bool selected;
@@ -328,7 +341,11 @@ class _Swatch extends StatelessWidget {
               // Near-black on every one of the eight, which are all light enough to carry it.
               // A ring outside the circle would have to fight the circle's own edge instead.
               child: selected
-                  ? const Icon(Icons.check, size: 22, color: AppColors.textOnPeachPrimary)
+                  ? const Icon(
+                      Icons.check,
+                      size: 22,
+                      color: AppColors.textOnPeachPrimary,
+                    )
                   : null,
             ),
           ),
