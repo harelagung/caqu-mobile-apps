@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#F29A4B</color>
+    <color name="ic_launcher_background">#2DD4BF</color>
     <!-- AppColors.brandBackground. The native launch screen must land on the same
          colour the Flutter _Splash does, or the handoff flashes. -->
     <color name="splash_background">#2DD4BF</color>
