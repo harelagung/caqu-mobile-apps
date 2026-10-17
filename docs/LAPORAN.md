@@ -1,6 +1,6 @@
 # LAPORAN PENGEMBANGAN CAQU
 
-Aplikasi **Caqu** (*Catatan Saku*) — pencatat keuangan pribadi yang berjalan sepenuhnya luring,
+Aplikasi **Caqu** (*Catatan Saku*) — pencatat keuangan pribadi yang berjalan luring secara default,
 dibangun dengan Flutter dan seluruh datanya tersimpan di perangkat.
 
 | | |
@@ -22,8 +22,9 @@ pencatat keuangan umumnya menyelesaikan ini dengan daftar atau catatan teks, yan
 memberi jawaban atas satu pertanyaan sederhana: *ke mana uang saya bulan ini?*
 
 Caqu menjawab pertanyaan itu dengan satu layar ringkasan bulanan dan laporan per kategori yang
-sudah dihitung. Karena seluruh data keuangan bersifat pribadi, aplikasi tidak membuka koneksi
-internet sama sekali dan mengunci aksesnya dengan PIN 4 digit.
+sudah dihitung. Seluruh data keuangan bersifat pribadi dan tetap di perangkat: aplikasi luring
+secara default, dan satu-satunya penggunaan jaringan adalah scan struk opsional yang mati kecuali
+build diberi `CAQU_API_BASE_URL`. Aksesnya dikunci dengan PIN 4 digit.
 
 ### 1.2 Cakupan v1
 
@@ -31,8 +32,9 @@ Cakupan v1 sengaja dibatasi pada yang benar-benar dipakai sehari-hari:
 
 - Transaksi pengeluaran dan pemasukan, dengan tambah, ubah, hapus, dan undo
 - Delapan kategori bawaan plus kategori buatan sendiri
-- Dompet tunggal dengan saldo turunan
-- Ringkasan bulanan dan laporan per kategori
+- Dompet buatan pengguna, dengan saldo turunan per dompet
+- Ringkasan bulanan, laporan per kategori dan per dompet, serta scan struk opsional
+- Mode tampilan (Otomatis/Terang/Gelap)
 - Profil, ganti PIN, dan hapus semua data
 
 Fitur yang **tidak** dikerjakan di v1 dan alasannya tercatat di §5.2.
@@ -45,14 +47,14 @@ Fitur yang **tidak** dikerjakan di v1 dan alasannya tercatat di §5.2.
 
 ```
 lib/
-  design/     token visual: warna, tipografi, spasi, radius, tema
+  design/     token visual: warna, tipografi, spasi, radius, tema, palet terang/gelap
   core/
     db/       AppDatabase (SQFlite) + seedData
     utils/     format mata uang dan tanggal
   features/
-    auth/  category/  transaction/  wallet/  report/
+    auth/  category/  transaction/  wallet/  report/  receipt/
       domain/        model, interface repository, use case (Dart murni)
-      data/          implementasi SQFlite / shared_preferences
+      data/          implementasi SQFlite / shared_preferences / HTTP
       presentation/  provider Riverpod + layar
   widgets/    komponen yang dipakai lintas fitur
 ```
@@ -92,14 +94,17 @@ Yang perlu diperhatikan di Riverpod 3.4.3:
 
 ### 2.3 Model Data
 
-Ringkasan skema ada di `docs/DATABASE.md`. Dua keputusan yang paling menentukan:
+Ringkasan skema ada di `docs/DATABASE.md`. Tiga keputusan yang paling menentukan:
 
-- **`ON DELETE SET NULL` untuk `kategori_id`.** Menghapus kategori cukup satu `DELETE`;
-  transaksi yang terpaut otomatis menjadi "Tanpa Kategori". Menolol `kategori_id` secara manual
-  sebelum `DELETE` justru menggandakan jaminan yang sudah dimiliki database.
+- **`ON DELETE SET NULL` untuk `kategori_id` dan `dompet_id`.** Menghapus kategori atau dompet
+  cukup satu `DELETE`; transaksi yang terpaut otomatis menjadi "Tanpa Kategori" atau "Tanpa
+  Dompet". Menyetel kolom itu ke null secara manual sebelum `DELETE` justru menggandakan jaminan
+  yang sudah dimiliki database.
 - **`AUTOINCREMENT` pada tabel transaksi.** Undo menyisipkan kembali dengan id asli. Tanpa
   `AUTOINCREMENT`, SQLite bisa memberikan id yang terlepas ke baris lain sehingga transaksi
   yang dipulihkan mendarat di posisi yang salah.
+- **`transaksi_item` dengan `ON DELETE CASCADE`.** Baris rincian belanja hasil scan ikut terhapus
+  bersama transaksinya; kolom `is_fee` menandai satu baris sebagai biaya (pajak) yang tidak punya qty.
 
 Uang disimpan sebagai `int` rupiah tanpa desimal, tanggal sebagai epoch milidetik UTC, dan
 diformat ke teks hanya di lapisan UI.
@@ -111,7 +116,12 @@ diformat ke teks hanya di lapisan UI.
 ### 3.1 Alur yang Diverifikasi di Perangkat
 
 Seluruh alur berikut dijalankan di emulator `Pixel_3a_XL_API_35` (Android API 35, 1080×2160,
-400 dpi) pada build `1.0.0+1`, bukan hanya diuji secara otomatis.
+400 dpi) pada build awal `1.0.0+1`, bukan hanya diuji secara otomatis.
+
+> **Cakupan.** Tabel ini adalah rekaman build T27. Fitur yang menyusul setelahnya — dompet ganda
+> (F06), periode dan grafik Laporan (F07–F09), mode gelap (T28), retema terang+teal, dan scan struk
+> (R00–R07) — belum diverifikasi ulang di perangkat; verifikasi terakhirnya masih tertunda pada
+> task R08. Yang bisa dibuktikan kode dan 292 test ada di §5.1.
 
 | Alur | Hasil di perangkat | Bukti |
 |---|---|---|
@@ -134,8 +144,9 @@ Dua catatan hasil observasi di perangkat:
 
 ### 3.2 Daftar User Story
 
-Seluruh 11 user story pada `docs/PRD.md` diimplementasikan. Rincian kriteria penerimaan per story
-tercantum di `docs/PRD.md`; verifikasi otomatisnya tercakup dalam 172 test pada §5.1.
+Seluruh 12 user story pada `docs/PRD.md` (US-1 sampai US-12, termasuk US-9a) diimplementasikan.
+Rincian kriteria penerimaan per story tercantum di `docs/PRD.md`; verifikasi otomatisnya tercakup
+dalam 292 test pada §5.1.
 
 | Story | Ringkasan |
 |---|---|
@@ -145,22 +156,24 @@ tercantum di `docs/PRD.md`; verifikasi otomatisnya tercakup dalam 172 test pada 
 | US-4 | Ubah transaksi |
 | US-5 | Hapus transaksi beserta undo |
 | US-6 | Ringkasan bulanan |
-| US-7 | Cari, filter, dan urutkan |
+| US-7 | Filter dan urutkan |
 | US-8 | Kelola kategori |
 | US-9 | Dompet dan saldo |
-| US-10 | Laporan per kategori |
+| US-9a | Transaksi milik satu dompet, pengeluaran milik satu kategori |
+| US-10 | Laporan per kategori dan per dompet |
 | US-11 | Profil dan pengaturan |
+| US-12 | Scan struk |
 
 ### 3.3 Catatan Implementasi yang Menarik
 
-**Pemisahan canvas pada Home.** Layar Home memakai latar peach dengan grid tile gelap
-(`darkSheetElevated`), sedangkan layar Riwayat, Laporan, dan Profil memakai latar gelap. Home
-adalah satu-satunya layar yang penuh, dan tile gelap di atasnya yang membuat hierarkinya terbaca
-tanpa perlu garis pemisah.
+**Pemisahan canvas pada Home.** Layar Home memakai kanvas brand dengan grid tile di atasnya,
+sedangkan layar Riwayat, Laporan, dan Profil memakai kanvas sheet. Home membagi tingginya 50:50
+antara ringkasan (di kanvas brand, tanpa kartu) dan grid aksi (di sheet), dan pembagian itulah yang
+membuat hierarkinya terbaca tanpa perlu garis pemisah. Tokennya ada di `DESIGN.md` §1.
 
 **Bar proporsional tanpa pustaka grafik.** Laporan menampilkan persentase tiap kategori memakai
-`FractionallySizedBox` di dalam `Row` — murni layout, tanpa charting library. Grafik adalah
-dependensi besar untuk satu layar; proporsi cukup dijawab oleh lebar.
+donut `CustomPaint` dan bar `FractionallySizedBox` di dalam `Row` — murni layout, tanpa charting
+library. Grafik adalah dependensi besar untuk satu layar; proporsi cukup dijawab oleh lebar.
 
 **Kontrol tipe dua kolom.** Label "Pengeluaran" dan "Pemasukan" membutuhkan 381 dp dalam
 ukuran alaminya, sedangkan baris hanya punya 353 dp di ponsel tersempit yang dituju — meluap
@@ -171,13 +184,14 @@ oleh panjang kata, dengan label 12 sp yang boleh ellipsis.
 dirender sendiri dengan titik penanda. Ini menghindari keyboard sistem yang ukurannya berubah
  sesuai aplikasi IME, sehingga tinggi layar PIN selalu sama.
 
-**Search bar harus opt-out dari theme global.** `inputDecorationTheme` di `app_theme.dart:67`
-mengisi setiap `TextField` dengan `darkSheetElevated`, karena sebagian besar form memang berada di
-atas kanvas gelap. Search bar dikecualikan dengan `filled: false` pada `InputDecoration`-nya
-sendiri. Tanpa itu, isian gelap menimpa pil putih dan menyisakan rim putih 2–3 px — persis
-kebalikan dari keputusan "jangan gelapkan bar ini" di `DESIGN.md` §2.1. Cacat ini tidak terlihat
-oleh `flutter analyze` maupun seluruh 172 test yang ada, karena tidak ada satu pun yang membaca
-piksel hasil render.
+**Home tidak lagi punya kolom pencarian.** Search bar putih pernah menjadi satu-satunya jalan ke
+pencarian teks; rework Home menjadi pembagian 50:50 ringkasan-dan-grid menghapusnya, dan fitur
+pencarian ikut hilang. Penyaringan kini lewat kategori, tipe, dan periode di sheet filter. Lihat
+`DESIGN.md` §6.
+
+**Mode tampilan terang dan gelap.** Profil menyediakan pilihan Otomatis/Terang/Gelap yang disimpan
+di `theme_choice_v1`; warna di seluruh layar dibaca dari palet (`AppPalette`), bukan konstanta
+tunggal, sehingga kanvas brand dan kanvas sheet punya pasangan token masing-masing di kedua mode.
 
 **Navigasi bawah pada layar yang di-push.** Dompet dan Laporan bukan tab; keduanya dibuka dengan
 `Navigator.push` dari tile Home, sehingga posisinya di atas `AppShell` dan tidak mewarisi bar
@@ -219,23 +233,25 @@ Semua screenshot diambil dari build yang sama di emulator yang sama. Ukuran 1080
 | 20 | Dialog hapus semua data | [`20-reset-data.png`](screenshots/20-reset-data.png) |
 | 21 | Setelah data dihapus | [`21-setelah-reset.png`](screenshots/21-setelah-reset.png) |
 
-Layar PIN (01–03) dan sheet pengurutan (07) didominasi warna `#161616`. Itu memang desainnya:
-`PinScreenShell` memakai `darkSheet`, dan isinya hanya header, subjudul, titik PIN, satu baris
+Layar PIN (01–03) dan sheet pengurutan (07) didominasi satu warna latar. Itu memang desainnya:
+`PinScreenShell` memakai kanvas sheet, dan isinya hanya header, subjudul, titik PIN, satu baris
 teks, serta keypad — sisanya memang latar.
 
-> **Perlu direkam ulang:** `04-home.png`, `15-dompet.png`, dan `16-laporan.png` masih menunjukkan
-> render sebelum dua cacat pada §3.3 diperbaiki — search bar yang gelap, dan Dompet serta Laporan
-> tanpa bar navigasi. Ketiganya perlu diambil ulang dari build final sebelum laporan ini
-> dikumpulkan.
+> **Perlu direkam ulang:** seluruh screenshot diambil dari build T27 (gelap+peach) dan sudah
+> mendahului retema terang+teal, mode gelap (T28), periode dan grafik Laporan (F07–F09), dompet
+> ganda (F06), serta scan struk. Layar yang benar-benar baru belum ada sama sekali — scan, pilihan
+> tema, dan Laporan dengan donut. `04-home.png` masih memuat search bar yang sudah dihapus, dan
+> `15-dompet.png`/`16-laporan.png` mendahului perbaikan bar navigasi maupun perubahan Laporan.
+> Semuanya perlu diambil ulang dari build final sebelum laporan ini dikumpulkan.
 
 ### 4.2 Ikon Launcher
 
 Ikon dibuat dari nol, bukan templat Flutter.
 
-- **Adaptive icon (Android 8+).** Foreground berupa huruf "C" berwarna `#1A1A1A` di atas
-  latar solid `#F3A968`.
-- **Ikon legacy.** Versi pra-adaptive memakai gradien peach `#F7BE87` → `#EF9A56` dengan "C"
-  yang sama, dibaca penuh sampai ke tepi.
+- **Adaptive icon (Android 8+).** Foreground berupa huruf "C" berwarna `#0F172A` di atas latar
+  solid `#2DD4BF`.
+- **Ikon legacy.** Versi pra-adaptive memakai gradien teal `#5DE9D3` → `#2DD4BF` dengan "C" yang
+  sama, dibaca penuh sampai ke tepi.
 - Tipografi memakai Sora 700, huruf kapital, tinggi huruf sekitar 600 px pada kanvas 1024 px
   untuk ikon legacy dan 725 px untuk foreground adaptive.
 
@@ -263,22 +279,21 @@ namun langsung terlihat di perangkat.
 
 ```
 flutter analyze     → 0 issues
-flutter test        → 175 tests, semua lulus
+flutter test        → 292 tests, semua lulus
 flutter build apk --debug → APK terbentuk
 ```
 
-175 test mencakup pemformatan mata uang dan tanggal, parsing nominal, hashing PIN, repository
+292 test mencakup pemformatan mata uang dan tanggal, parsing nominal, hashing PIN, repository
 SQFlite, use case, provider Riverpod, serta widget test untuk setiap layar pada viewport
 393×785 dp — 39 dp lebih sempit daripada emulator, dipilih supaya batas sempit yang paling
 ber kecenderungan meluap ikut teruji.
 
-Tiga di antaranya adalah regression test untuk cacat yang ditemukan pada T27, yaitu pada tahap
-menilai screenshot terhadap token di `DESIGN.md` §7. `search_bar_fill_test.dart` membaca piksel
-pil hasil render dan gagal bila `darkSheetElevated` muncul di dalamnya atau bila putih bukan
-warna yang paling sering. `sub_route_nav_test.dart` memastikan Dompet dan Laporan sama-sama
-memiliki bar navigasi dengan slot Home menyala, dan bahwa memilih tab mengembalikan kendali ke
-shell. Ketiganya sudah diverifikasi gagal saat perbaikannya dibatalkan — satu-satunya cara untuk
-tahu bahwa sebuah regression test memang bisa gagal.
+Dua di antaranya adalah regression test untuk cacat yang ditemukan pada T27, yaitu pada tahap
+menilai screenshot terhadap token di `DESIGN.md` §7. Keduanya ada di `sub_route_nav_test.dart`,
+yang memastikan Dompet dan Laporan sama-sama memiliki bar navigasi dengan slot Home menyala, dan
+bahwa memilih tab mengembalikan kendali ke shell. Keduanya sudah diverifikasi gagal saat
+perbaikannya dibatalkan — satu-satunya cara untuk tahu bahwa sebuah regression test memang bisa
+gagal.
 
 Satu batasan pada suite: `flutter test` tidak dapat mengunjungi layar Profil. Font fallback pada
 `flutter_test` menggambar setiap glif selebar satu em, sehingga "Kategori" terbungkus ke baris
@@ -287,7 +302,7 @@ jadi ini artefak test, bukan cacat produk, dan kode produk tidak diubah untuk me
 
 ### 5.2 Keterbatasan
 
-Tiga keterbatasan berikut perlu diketahui sebelum aplikasi dipakai:
+Empat keterbatasan berikut perlu diketahui sebelum aplikasi dipakai:
 
 1. **Tidak ada pemulihan PIN.** Jika PIN terlupa, satu-satunya jalan adalah menghapus data
    aplikasi — dan bersama dengan itu seluruh riwayat transaksi ikut hilang. Aplikasi tidak
@@ -299,14 +314,19 @@ Tiga keterbatasan berikut perlu diketahui sebelum aplikasi dipakai:
    laporan punya sesuatu untuk ditampilkan. Aplikasi menandainya dengan chip "Data contoh"
    sebagai pengingat, tetapi penghapusannya tetap manual oleh pengguna.
 
-3. **Dua proyek lain di mesin ini tidak lagi bisa dibuild untuk Android.** consequence dari
+3. **Dua proyek lain di mesin ini tidak lagi bisa dibuild untuk Android.** Konsekuensi dari
    upgrade Flutter ke 3.47.5 pada T00, bukan cacat pada Caqu. `D:/android/presensi` dan
    `D:/android/sewa_mobil` masih dikunci ke AGP 8.7.0 / Gradle 8.10.2 / Kotlin 1.8.22, sedangkan
    Flutter 3.47.5 memerlukan AGP 9.x dan Gradle 9.x. Keduanya harus di-upgrade terpisah.
 
-Keterbatasan yang sengaja tidak dikerjakan di v1: fitur anggaran, ekspor CSV/PDF, grafik
-(chart), notifikasi, riwayat pencarian, UI multi-dompet, tipe transaksi `transfer`, dan
-sinkronisasi cloud.
+4. **Scan struk memerlukan backend dan mengirim foto ke layanan AI.** Hasil bacaan tidak
+   disimpan di server mana pun, tetapi foto struk meninggalkan perangkat selama satu permintaan.
+   Build tanpa `CAQU_API_BASE_URL` menonaktifkan aksi ini sepenuhnya, sehingga aplikasi kembali
+   berperilaku seperti v1. Rinciannya ada di `docs/features/receipt-scan/`.
+
+Keterbatasan yang sengaja tidak dikerjakan di v1: fitur anggaran, ekspor CSV/PDF, notifikasi,
+riwayat pencarian, tipe transaksi `transfer`, dan sinkronisasi cloud. Grafik dan UI multi-dompet
+yang dulu ada di daftar ini sudah dikerjakan (F07–F09 dan F06).
 
 ### 5.3 Catatan Teknis Mesin
 
@@ -349,7 +369,7 @@ terpasang di `android/`:
 
 | Dokumen | Isi |
 |---|---|
-| `docs/PRD.md` | Product requirements, 11 user story, data model |
+| `docs/PRD.md` | Product requirements, 12 user story, data model |
 | `docs/DESIGN.md` | Token warna, tipografi, spasi, spesifikasi layar |
 | `docs/DATABASE.md` | DDL, ERD, rationale kolom dan indeks, katalog query |
 | `docs/ARCHITECTURE.md` | Aturan layer dan ketergantungan |

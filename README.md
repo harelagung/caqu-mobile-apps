@@ -50,7 +50,7 @@ lib/core/utils/    format mata uang dan tanggal, versi aplikasi
 lib/features/<f>/  satu folder per fitur, masing-masing terbagi domain/ data/ presentation/
 lib/widgets/       komponen bersama. Tidak boleh import apa pun dari features/
 test/              mencerminkan lib/. support/ berisi setup tes bersama.
-docs/              PRD, DESIGN, DATABASE, ARCHITECTURE, LAPORAN, dan tasks/T00..T27
+docs/              PRD, DESIGN, DATABASE, ARCHITECTURE, LAPORAN, features/, fixes/, tasks/
 ```
 
 `domain/` adalah Dart murni — tanpa `package:flutter`, tanpa `package:sqflite`. Itulah yang membuat
@@ -67,7 +67,7 @@ flutter emulators --launch Pixel_3a_XL_API_35   # jika tidak ada
 flutter run
 ```
 
-Peluncuran pertama meminta Anda membuat PIN. Database men-seed 4 kategori dan 12 transaksi contoh
+Peluncuran pertama meminta Anda membuat PIN. Database men-seed 8 kategori dan 12 transaksi contoh
 agar layar tidak kosong; baris contoh ditandai chip "Data contoh" dan sebaiknya dihapus sebelum
 pemakaian nyata — lihat seksi Keterbatasan di [`docs/LAPORAN.md`](docs/LAPORAN.md).
 
@@ -129,7 +129,7 @@ Tiga hal di `android/` akan merusak build jika "dibersihkan". Semuanya disengaja
 ## Tes
 
 ```bash
-flutter test                                        # 175 tes
+flutter test                                        # 292 tes
 flutter test test/data/                             # sqflite_common_ffi, SQL asli
 flutter test test/widget/create_transaction_flow_test.dart   # satu alur end-to-end
 ```

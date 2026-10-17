@@ -482,6 +482,16 @@ need `flutter test` green.
   — no color-only figures · grep Color(0x outside app_colors: only home _bar · no
   peach/OnDark/darkSheet left in lib+test`
 
+- [x] **Docs synced with the code** — `292 tests green (flutter test) · docs only, no code` ·
+  docs checked against `lib/` and corrected where they disagreed: `DATABASE.md` (COLLATE NOCASE,
+  `is_fee` in the ERD and DDL), `ARCHITECTURE.md` (provider map types, directory tree, schema
+  version), `PRD.md` (preference keys), `README.md` (8 seeded categories, test count),
+  `LAPORAN.md` (offline-by-default plus the optional scan, multi-wallet, light+teal, 12 user
+  stories, test count, icon colours), `DESIGN.md` (the header no longer claims a single theme with
+  no toggle — dark mode is a Flutter-level choice since T28 — and the splash/launcher paragraph now
+  records the teal `#2DD4BF` icon and gradient) · still open from R08: the on-device pass and the
+  screenshot re-record, so `LAPORAN.md` §3.1 keeps the T27 table and marks it as such
+
 ---
 
 ## Environment

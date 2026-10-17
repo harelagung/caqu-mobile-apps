@@ -216,7 +216,8 @@ What matters here:
   the list it summarises.
 
 Settings that are not relational live in `shared_preferences`: `pin_hash`, `pin_salt`,
-`user_name`, `avatar_color`.
+`user_name`, `avatar_color`, `theme_choice_v1`, and the scan's `scan_device_token` and
+`scan_consent_v1`.
 
 ## 7. Seed data
 

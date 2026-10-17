@@ -16,7 +16,7 @@
 │       kategori        │              │        dompet         │
 ├───────────────────────┤              ├───────────────────────┤
 │ id           PK  AI   │              │ id           PK  AI   │
-│ nama         UNIQUE   │              │ nama                  │
+│ nama   UNIQUE NOCASE   │              │ nama                  │
 │ icon_code             │              │ saldo                 │
 │ color_value           │              │ created_at            │
 │ created_at            │              └───────────────────────┘
@@ -55,6 +55,7 @@
                       │ nama  NOT NULL  │
                       │ qty   CHECK (>0)│
                       │ harga CHECK (>0)│
+                      │ is_fee DEFAULT 0│
                       └─────────────────┘
 
    legend:  PK = primary key · AI = AUTOINCREMENT · FK = foreign key
@@ -72,10 +73,11 @@ form requires one anyway (§3), and the difference between the two is where the 
 are written.
 
 `transaksi_item` is the receipt line-item list: one row per `{"name", "qty", "price"}` the scan
-read, edited by the user before save, shown read-only on the detail screen. Its foreign key is
-`ON DELETE CASCADE`, not `SET NULL` like the other two: an item without its transaction is
-meaningless, so deleting the transaction deletes its items in the same statement. The undo
-snapshot therefore carries the items as well as the row (§5.7).
+read, edited by the user before save, shown read-only on the detail screen. `is_fee` marks the one
+row a scan returned as a lump-sum tax with no quantity. Its foreign key is `ON DELETE CASCADE`,
+not `SET NULL` like the other two: an item without its transaction is meaningless, so deleting the
+transaction deletes its items in the same statement. The undo snapshot therefore carries the items
+as well as the row (§5.7).
 
 ---
 
@@ -84,7 +86,7 @@ snapshot therefore carries the items as well as the row (§5.7).
 ```sql
 CREATE TABLE kategori (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  nama        TEXT    NOT NULL UNIQUE,
+  nama        TEXT    NOT NULL COLLATE NOCASE UNIQUE,
   icon_code   INTEGER NOT NULL,
   color_value INTEGER NOT NULL,
   created_at  INTEGER NOT NULL
@@ -119,7 +121,8 @@ CREATE TABLE transaksi_item (
   transaksi_id INTEGER NOT NULL REFERENCES transaksi(id) ON DELETE CASCADE,
   nama         TEXT    NOT NULL,
   qty          INTEGER NOT NULL CHECK (qty > 0),
-  harga        INTEGER NOT NULL CHECK (harga > 0)
+  harga        INTEGER NOT NULL CHECK (harga > 0),
+  is_fee       INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE INDEX idx_item_transaksi ON transaksi_item(transaksi_id);
@@ -612,8 +615,8 @@ is added to any existing table and no existing query changes.
 ## 7. Migration strategy
 
 Schema version is 4. `onUpgrade` is a switch on the old version because the order the versions
-were introduced has to stay readable; with one version that is a shape rather than a necessity, and
-this is the case it was written for.
+were introduced has to stay readable: a v1 database runs steps 2, 3, and 4 in order, and each
+step is a `case` that falls into the next.
 
 ```dart
 onUpgrade: (db, oldVersion, newVersion) async {
@@ -697,11 +700,11 @@ schema change convenient.
 
 ### Known constraints to be aware of
 
-`kategori.nama` is `UNIQUE`, so renaming a category to a name already in use is rejected by the
-database. The form checks for this first (US-8) so the user gets "Kategori sudah ada" as a field
-error rather than a constraint violation as a crash. Any future multi-tenant or case-insensitive
-naming will need this index dropped, which is a migration with real consequences and should not
-be done casually.
+`kategori.nama` is `COLLATE NOCASE UNIQUE`, so renaming a category to a name that differs only in
+case is rejected by the database — "Makanan" and "makanan" cannot both exist. The form checks for
+this first (US-8) so the user gets "Kategori sudah ada" as a field error rather than a constraint
+violation as a crash. Dropping the collation to allow such a pair is a migration with real
+consequences and should not be done casually.
 
 `AUTOINCREMENT` is what makes the undo restore work (§5.7). Removing it in a future migration
 would break undo unless the snapshot also captured a monotonic timestamp to sort by instead.

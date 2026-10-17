@@ -5,10 +5,12 @@
 > canvas colours below are not a Material colour scheme, and forcing them through one breaks the
 > brand/sheet split.
 >
-> **[DECISION] Light + teal.** The app shipped dark + peach through T27, then rethemed to light +
-> teal in one cross-layer change (tokens, theme, category ink, status bar, Android assets). Dark
-> mode was removed deliberately: there is exactly one theme and no toggle. `docs/screenshots/`
-> still shows the dark + peach builds and is obsolete; do not re-take the screenshots.
+> **[DECISION] Light + teal, with a user-chosen dark mode.** The app shipped dark + peach through
+> T27, then rethemed to light + teal in one cross-layer change (tokens, theme, category ink, status
+> bar, Android assets); T28 then added a second palette and an Otomatis/Terang/Gelap choice in
+> Profile, stored in `theme_choice_v1`. Widgets read `context.palette`, not `AppColors` directly.
+> `docs/screenshots/` still shows the dark + peach builds and is obsolete; do not re-take the
+> screenshots.
 >
 > **Provenance.** The reference for this system is a single design brief plus a screenshot the
 > agent could not view (no image input capability). Colour values and layout composition were
@@ -411,24 +413,26 @@ wait that always ends, and the gate's wait does not always end.
 
 ### 5.2.2 Native launch screen
 
-The Android launch screen that runs before Flutter draws anything is `sheet` too, so the handoff
+The Android launch screen that runs before Flutter draws anything is the brand teal, so the handoff
 has no flash. On API 31+ that is `android:windowSplashScreenBackground` in `LaunchTheme`; below 31 it
-is `@drawable/launch_background`, the same colour in a layer-list. `NormalTheme` carries the same
-colour because `?android:colorBackground` is white under `Theme.Light` and shows through the gap
-between the splash being torn down and Flutter's first frame.
+is `@drawable/launch_background`, the brand gradient in a layer-list. `NormalTheme` carries the same
+solid colour because `?android:colorBackground` is white under `Theme.Light` and shows through the
+gap between the splash being torn down and Flutter's first frame.
 
-`values-night/styles.xml` was deleted in the light retheme: with one theme there is no night
-variant to carry, and a stale one would leave the app half-dark on a device in dark mode.
+`values-night/styles.xml` was deleted in the retheme. Dark mode is a Flutter-level choice
+(`ThemeMode` plus `AppPalette.dark`), not an Android night resource, so a night styles.xml would
+have nothing to carry and would fight the in-app toggle.
 
-The Dart token cannot be read from native XML, so `#F8FAFC` is duplicated in `res/values/colors.xml`
-as `splash_background`. Change one and you owe the other. `ic_launcher_background` is still the
-old peach: the launcher icon PNGs were deliberately not regenerated, so the icon stays peach with
-a near-black glyph (sampled `#F7BE87` top, `#EF9A56` bottom) while the app is teal.
+The Dart token cannot be read from native XML, so `#2DD4BF` is duplicated in `res/values/colors.xml`
+as `splash_background`, and the launch gradient in `drawable/splash_gradient.xml` (`#5EEAD4` to
+`#2DD4BF`) repeats `brandGradientTop` and `brandGradientBottom`. Change one and you owe the other.
+`ic_launcher_background` is `#2DD4BF` too: the launcher PNGs are teal (`#5DE9D3` top to `#2DD4BF`
+bottom) with the `#0F172A` "C", matching the app.
 
-The native splash shows the launcher icon; `_Splash` shows
-the `Caqu` wordmark as text. Android 12+ requires an icon on the splash, so the swap from icon to
-text at handoff cannot be removed in XML — if it ever reads as a defect, it is `_Splash` that needs
-to change, not the themes.
+The native splash shows the launcher foreground on the brand gradient; `_Splash` shows the same
+gradient with `assets/images/logo_glyph.png` centred. Android 12+ requires an icon on the splash,
+so the swap from the launcher foreground to the glyph cannot be removed in XML — if it ever reads
+as a defect, it is `_Splash` that needs to change, not the themes.
 
 ### 5.3 Home (Mode A)
 
