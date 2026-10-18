@@ -214,25 +214,28 @@ class _PeriodSegments extends ConsumerWidget {
     final selected = periodLabelFor(filter);
     return DecoratedBox(
       decoration: BoxDecoration(
-        border: Border.all(color: AppColors.textOnBrandPrimary),
-        borderRadius: BorderRadius.circular(AppRadius.card),
+        color: AppColors.segmentTrackOnBrand,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.card),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
         child: SizedBox(
           height: AppSizes.minTouchTarget,
-          child: Row(
-            children: [
-              for (final period in TransactionPeriod.values)
-                Expanded(
-                  child: _Segment(
-                    label: labelForPeriod(period),
-                    isSelected: selected == period,
-                    onTap: () =>
-                        ref.read(transactionFilterProvider.notifier).setPeriod(period),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.xs),
+            child: Row(
+              children: [
+                for (final period in TransactionPeriod.values)
+                  Expanded(
+                    child: _Segment(
+                      label: labelForPeriod(period),
+                      isSelected: selected == period,
+                      onTap: () =>
+                          ref.read(transactionFilterProvider.notifier).setPeriod(period),
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -254,25 +257,32 @@ class _Segment extends StatelessWidget {
       selected: isSelected,
       label: label,
       excludeSemantics: true,
-      child: Material(
-        color: isSelected ? AppColors.textOnBrandPrimary : Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          child: Center(
-            // Not overflow safety. flutter_test draws every glyph a full em wide, which puts
-            // "Bulan Lalu" at 140 dp inside a 118 dp segment; Sora on the device fits at full size
-            // and this never scales there.
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  style: AppTextStyles.titleMedium.copyWith(
-                    color: isSelected
-                        ? AppColors.brandGradientTop
-                        : AppColors.textOnBrandPrimary,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.textOnBrandPrimary : Colors.transparent,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            onTap: onTap,
+            child: Center(
+              // Not overflow safety. flutter_test draws every glyph a full em wide, which puts
+              // "Bulan Lalu" at 140 dp inside a 118 dp segment; Sora on the device fits at full size
+              // and this never scales there.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: AppTextStyles.titleMedium.copyWith(
+                      color: isSelected
+                          ? AppColors.brandGradientTop
+                          : AppColors.textOnBrandPrimary,
+                    ),
                   ),
                 ),
               ),

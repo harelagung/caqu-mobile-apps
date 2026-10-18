@@ -72,6 +72,7 @@ const brand                = Color(0xFF0F766E);
 const onBrand              = Color(0xFFFFFFFF);
 const textOnBrandPrimary   = Color(0xFF0F172A);
 const textOnBrandSecondary = Color(0xFF134E4A);
+const segmentTrackOnBrand  = Color(0x1FFFFFFF);
 ```
 
 #### Mode B — sheet
@@ -86,6 +87,7 @@ const navActive        = Color(0xFF0F766E);
 const navInactive      = Color(0xFF64748B);
 const navGlass         = Color(0xB3FFFFFF);
 const inputBorder      = Color(0xFF64748B);
+const segmentTrack     = Color(0x140F172A);
 ```
 
 #### Mode B — sheet, dark
@@ -105,6 +107,7 @@ const navGlass         = Color(0x991E293B);
 const inputBorder      = Color(0xFF94A3B8);
 const incomePositive   = Color(0xFF4ADE80);
 const expenseNegative  = Color(0xFFF87171);
+const segmentTrack     = Color(0x1FFFFFFF);
 ```
 
 `navActive` cannot stay `brand` in the dark: it measures 3.41:1 on the dark sheet, too dim for
@@ -260,7 +263,7 @@ const spacingXxl = 32.0;
 const radiusTile        = 20.0;  // Home tiles
 const radiusSheetTop    = 32.0;  // sheet top corners
 const radiusCard        = 16.0;  // summary card, list rows, forms
-const radiusPill        = 999.0; // badges, chips, avatar
+const radiusPill        = 999.0; // badges, chips, avatar, segmented track/thumb
 ```
 
 Horizontal screen padding is `spacingLg` (20) on every screen, without exception. Nothing
@@ -462,7 +465,7 @@ as a defect, it is `_Splash` that needs to change, not the themes.
 ```
 [brandGradientTop → brandGradientBottom, vertical]
   ┌ top slot, flush under the status bar ────────────────┐
-  │ _PeriodSegments: Bulan Ini | Bulan Lalu | Semua      │ 48 dp, one segment filled
+  │ _PeriodSegments: Bulan Ini | Bulan Lalu | Semua      │ 48 dp, pill track + inset thumb
   └──────────────────────────────────────────────────────┘
                        ↕ Spacer
   "Sisa Uang"                                            bodyMedium, textOnBrandPrimary
@@ -522,8 +525,10 @@ reduced half scrolls, but its viewport now ends at the pill, so no row can be co
 only way to change the period was to leave for Riwayat, so the one number the brand half exists to
 show could not be asked a different question. `_PeriodSegments` writes the shared filter, so
 Riwayat and Laporan follow it — one period, one truth. It is segmented rather than a `PeriodChip`
-dropdown because with three named options a menu is a detour; `radiusCard` rather than a pill
-because it is a control with a chosen state, not a chip. The selected segment is the only near-black
+dropdown because with three named options a menu is a detour. The control is a `radiusPill` track
+(`segmentTrackOnBrand`, white at 12%) holding a `radiusPill` thumb inset by `spacingXs`, the same
+shape as the nav pill's active indicator: the chosen state is a rounded thumb that sits inside its
+track, never a full-width bar with square corners. The selected segment is the only near-black
 thing on the brand half, so the current period is readable without a label above it, and the three
 named periods need no label of their own. A custom range from the date picker has no segment to
 light up, so the text label comes back for that case alone; a control with nothing selected and no
@@ -792,7 +797,9 @@ Dial: ENERGY 1 / RHYTHM 1 / MOTION 1. Uniform and quiet, like the rest of the sh
 The direction toggle is the report's lens: Pengeluaran groups by category (`Q_BREAKDOWN`),
 Pemasukan groups by wallet (`Q_INCOME_BY_WALLET`), because income carries no category. It is two
 local states, not two screens, and it resets to Pengeluaran on each visit. Both controls are the
-same segmented control, so the screen speaks one vocabulary; the order is what then when.
+same segmented control — a `radiusPill` `segmentTrack` track holding an inset `radiusPill` thumb,
+matching Home's period control and the nav pill's active indicator — so the screen speaks one
+vocabulary; the order is what then when.
 
 The period control writes the one shared filter, so a range chosen here is the range Home and
 Riwayat describe too. The three named periods are a segmented control, the same control Home

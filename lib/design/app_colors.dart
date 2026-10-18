@@ -11,6 +11,7 @@ abstract final class AppColors {
 
   static const textOnBrandPrimary = Color(0xFF0F172A);
   static const textOnBrandSecondary = Color(0xFF134E4A);
+  static const segmentTrackOnBrand = Color(0x1FFFFFFF);
 
   static const sheet = Color(0xFFF8FAFC);
   static const sheetElevated = Color(0xFFFFFFFF);

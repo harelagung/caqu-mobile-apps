@@ -32,6 +32,7 @@ class AppPalette {
     required this.navShadow,
     required this.navGlass,
     required this.navActiveFill,
+    required this.segmentTrack,
     required this.categoryMakanan,
     required this.categoryBelanja,
     required this.categoryTransport,
@@ -64,6 +65,7 @@ class AppPalette {
     navShadow: AppColors.navShadow,
     navGlass: AppColors.navGlass,
     navActiveFill: AppColors.navActiveFill,
+    segmentTrack: Color(0x140F172A),
     categoryMakanan: AppColors.categoryMakanan,
     categoryBelanja: AppColors.categoryBelanja,
     categoryTransport: AppColors.categoryTransport,
@@ -96,6 +98,7 @@ class AppPalette {
     navShadow: BoxShadow(color: Color(0xA6000000), blurRadius: 24, offset: Offset(0, 10)),
     navGlass: Color(0x991E293B),
     navActiveFill: Color(0x332DD4BF),
+    segmentTrack: Color(0x1FFFFFFF),
     categoryMakanan: AppColors.categoryMakanan,
     categoryBelanja: AppColors.categoryBelanja,
     categoryTransport: AppColors.categoryTransport,
@@ -127,6 +130,7 @@ class AppPalette {
   final BoxShadow navShadow;
   final Color navGlass;
   final Color navActiveFill;
+  final Color segmentTrack;
   final Color categoryMakanan;
   final Color categoryBelanja;
   final Color categoryTransport;

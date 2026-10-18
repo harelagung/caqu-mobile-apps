@@ -404,7 +404,7 @@ String _rangeLabel(TransactionFilter filter) {
   return '${formatTanggalPendek(from)} - ${formatTanggalPendek(lastDay)}';
 }
 
-/// The bordered, clipped box both segmented controls share, so the direction and the period read
+/// The tinted, clipped pill both segmented controls share, so the direction and the period read
 /// as the same kind of control.
 class _SegmentedBox extends StatelessWidget {
   const _SegmentedBox({required this.children});
@@ -415,14 +415,17 @@ class _SegmentedBox extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        border: Border.all(color: context.palette.inputBorder),
-        borderRadius: BorderRadius.circular(AppRadius.card),
+        color: context.palette.segmentTrack,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.card),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
         child: SizedBox(
           height: AppSizes.minTouchTarget,
-          child: Row(children: [for (final child in children) Expanded(child: child)]),
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.xs),
+            child: Row(children: [for (final child in children) Expanded(child: child)]),
+          ),
         ),
       ),
     );
@@ -446,22 +449,29 @@ class _Segment extends StatelessWidget {
       button: true,
       selected: selected,
       excludeSemantics: true,
-      child: Material(
-        color: selected ? context.palette.focusBorder : Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          child: Center(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  style: AppTextStyles.titleMedium.copyWith(
-                    color: selected
-                        ? context.palette.focusForeground
-                        : context.palette.textSecondary,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: selected ? context.palette.focusBorder : Colors.transparent,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            onTap: onTap,
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: AppTextStyles.titleMedium.copyWith(
+                      color: selected
+                          ? context.palette.focusForeground
+                          : context.palette.textSecondary,
+                    ),
                   ),
                 ),
               ),
