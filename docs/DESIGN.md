@@ -471,11 +471,11 @@ as a defect, it is `_Splash` that needs to change, not the themes.
   ————————————————— hairline —————————————————
   Pengeluaran                    Pemasukan              bodyMedium + amountSubtitle 24
   (expenseOnBrand)               (incomeOnBrand)
-[sheet, 32 px rounded top]
+[sheet, 32 px rounded top]  — the column stops navBarClearance above the screen bottom
   Grid 2x2, centred:
     CategoryTile(Pengeluaran)  CategoryTile(Pemasukan)
     CategoryTile(Dompet)       CategoryTile(Laporan)
-AppBottomNavBar(Home active, sheet colours)
+AppBottomNavBar(Home active)  — floats on the reserved strip, not over the grid
 ```
 
 **Each tile carries its own accent, and the icon is never the raw colour.** Pengeluaran is
@@ -509,6 +509,15 @@ scroll view with a `minHeight` of the viewport — centred when it fits, scrolla
 The brand half carries 194 dp of fixed content inside the 308 dp the insets leave it, so its two
 `Spacer`s have roughly 57 dp each and it cannot overrun.
 
+**[DECISION] Home is the one screen that reserves the nav pill instead of scrolling under it.** The
+whole column carries `navBarClearance` as bottom padding, so both halves are measured from
+`screen − navBarClearance` and the seam and the grid stop at the pill's top edge. The bar elsewhere
+floats over content, but a centred 2×2 grid cannot read as scrollable behind a bar: the bottom row
+slid under the pill once the bar stopped pushing the layout, worst on short (16:9) screens and
+systems with a tall bottom inset. Reserving puts the geometry back to what the old pushed bar gave,
+and the strip below the seam is `sheet`, so the reserve is invisible. A grid still taller than the
+reduced half scrolls, but its viewport now ends at the pill, so no row can be covered.
+
 **The period is a control here, not a label.** Before the segments the summary was a dead end: the
 only way to change the period was to leave for Riwayat, so the one number the brand half exists to
 show could not be asked a different question. `_PeriodSegments` writes the shared filter, so
@@ -541,8 +550,11 @@ see §2.1.
 `AppShell` owns the nav bar and overlays it on the IndexedStack, so the tab bodies run the full
 height behind it. The bar is a floating glass pill (`navGlass` + `BackdropFilter` + `navShadow`),
 not a strip on `scaffoldBackgroundColor`: it frosts and reads above content wherever it is
-scrolled, so its fill does not depend on the screen. Every tab reserves `navBarClearance` at its bottom so the last row, the
-FAB, or a pinned control clears the pill. The brand is a header here, not the bar's canvas.
+scrolled, so its fill does not depend on the screen. Every tab reserves `navBarClearance` at its
+bottom so the last row, the FAB, or a pinned control clears the pill — Riwayat, Kategori, Profile,
+Dompet and Laporan by padding their content, and Home by reserving a strip below the whole column
+so its centred grid never slides under the pill (see §5.3). The brand is a header here, not the
+bar's canvas.
 
 ### 5.4 Riwayat (Mode B)
 

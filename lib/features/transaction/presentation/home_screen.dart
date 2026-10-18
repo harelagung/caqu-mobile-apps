@@ -23,6 +23,11 @@ import 'transaction_form_screen.dart';
 /// height whichever screen size or text scale arrives. The top inset is padding rather than a
 /// [SafeArea] so the brand gradient reaches the status bar, and [SystemUiOverlayStyle.dark] keeps
 /// the status bar icons readable on it. Do not swap either one back.
+///
+/// The whole column reserves `navBarClearance` at the bottom, so both halves end at the top of the
+/// floating pill: Home is the one screen that does not scroll under it. A centred 2x2 grid cannot
+/// read as scrollable behind a bar, so the tiles stay clear instead. The strip below is `sheet`, so
+/// the reserve is invisible.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -33,83 +38,86 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
-      child: Column(
-        children: [
-          Expanded(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: AppColors.brandCanvasGradient,
-                borderRadius: BorderRadius.vertical(
-                  bottom: Radius.circular(AppRadius.sheetTop),
-                ),
-              ),
-              child: Padding(
-                padding: EdgeInsets.only(
-                  top: MediaQuery.paddingOf(context).top + AppSpacing.md,
-                  bottom: AppSpacing.md,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: navBarClearance(context)),
+        child: Column(
+          children: [
+            Expanded(
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: AppColors.brandCanvasGradient,
+                  borderRadius: BorderRadius.vertical(
+                    bottom: Radius.circular(AppRadius.sheetTop),
+                  ),
                 ),
                 child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
-                  child: _BrandSummary(filter: ref.watch(transactionFilterProvider)),
+                  padding: EdgeInsets.only(
+                    top: MediaQuery.paddingOf(context).top + AppSpacing.md,
+                    bottom: AppSpacing.md,
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
+                    child: _BrandSummary(filter: ref.watch(transactionFilterProvider)),
+                  ),
                 ),
               ),
             ),
-          ),
-          Expanded(
-            child: Container(
-              color: context.palette.sheet,
-              // The grid is 302 dp tall by aspect ratio and this half is whatever the screen
-              // leaves over, so on a short screen it does not fit. minHeight is the viewport, which
-              // centres the grid when there is room and scrolls when there is not.
-              child: LayoutBuilder(
-                builder: (context, constraints) => SingleChildScrollView(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                    child: Center(
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          AppSizes.screenPadding,
-                          0,
-                          AppSizes.screenPadding,
-                          navBarClearance(context),
-                        ),
-                        child: GridView.count(
-                          crossAxisCount: 2,
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          mainAxisSpacing: AppSpacing.md,
-                          crossAxisSpacing: AppSpacing.md,
-                          childAspectRatio: AppSizes.homeTileAspectRatio,
-                          children: [
-                            CategoryTile(
-                              icon: Icons.arrow_upward,
-                              accent: context.palette.expenseNegative,
-                              label: 'Pengeluaran',
-                              onTap: () => _openForm(context, TransactionType.expense),
-                            ),
-                            CategoryTile(
-                              icon: Icons.arrow_downward,
-                              accent: context.palette.incomePositive,
-                              label: 'Pemasukan',
-                              onTap: () => _openForm(context, TransactionType.income),
-                            ),
-                            CategoryTile(
-                              icon: Icons.account_balance_wallet,
-                              accent: context.palette.categoryTransport,
-                              label: 'Dompet',
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(builder: (_) => const DompetScreen()),
+            Expanded(
+              child: Container(
+                color: context.palette.sheet,
+                // The grid is 302 dp tall by aspect ratio and this half is (screen minus the pill)
+                // over two, so on a very short screen it still does not fit. minHeight is the
+                // viewport, which centres the grid when there is room and scrolls when there is
+                // not; the viewport ends at the pill, so the rows never slide under it.
+                child: LayoutBuilder(
+                  builder: (context, constraints) => SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                      child: Center(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: AppSizes.screenPadding,
+                          ),
+                          child: GridView.count(
+                            crossAxisCount: 2,
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            mainAxisSpacing: AppSpacing.md,
+                            crossAxisSpacing: AppSpacing.md,
+                            childAspectRatio: AppSizes.homeTileAspectRatio,
+                            children: [
+                              CategoryTile(
+                                icon: Icons.arrow_upward,
+                                accent: context.palette.expenseNegative,
+                                label: 'Pengeluaran',
+                                onTap: () => _openForm(context, TransactionType.expense),
                               ),
-                            ),
-                            CategoryTile(
-                              icon: Icons.bar_chart,
-                              accent: context.palette.categoryHiburan,
-                              label: 'Laporan',
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(builder: (_) => const LaporanScreen()),
+                              CategoryTile(
+                                icon: Icons.arrow_downward,
+                                accent: context.palette.incomePositive,
+                                label: 'Pemasukan',
+                                onTap: () => _openForm(context, TransactionType.income),
                               ),
-                            ),
-                          ],
+                              CategoryTile(
+                                icon: Icons.account_balance_wallet,
+                                accent: context.palette.categoryTransport,
+                                label: 'Dompet',
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute(builder: (_) => const DompetScreen()),
+                                ),
+                              ),
+                              CategoryTile(
+                                icon: Icons.bar_chart,
+                                accent: context.palette.categoryHiburan,
+                                label: 'Laporan',
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const LaporanScreen(),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -117,8 +125,8 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
