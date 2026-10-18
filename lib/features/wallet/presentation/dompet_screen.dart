@@ -5,6 +5,7 @@ import 'package:caqu/design/app_text_styles.dart';
 import 'package:caqu/features/wallet/domain/wallet.dart';
 import 'package:caqu/features/wallet/presentation/wallet_name_dialog.dart';
 import 'package:caqu/features/wallet/presentation/wallet_providers.dart';
+import 'package:caqu/widgets/app_bottom_nav_bar.dart';
 import 'package:caqu/widgets/confirm_dialog.dart';
 import 'package:caqu/widgets/empty_state.dart';
 import 'package:caqu/widgets/error_state.dart';
@@ -29,11 +30,11 @@ class DompetScreen extends ConsumerWidget {
         title: 'Dompet',
         leading: const SheetBackButton(),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(
+          padding: EdgeInsets.fromLTRB(
             AppSizes.screenPadding,
             AppSpacing.lg,
             AppSizes.screenPadding,
-            AppSpacing.xxl,
+            navBarClearance(context) + AppSpacing.xxl,
           ),
           children: [
             _Balance(balance: balance),

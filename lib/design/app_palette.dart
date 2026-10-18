@@ -29,6 +29,9 @@ class AppPalette {
     required this.snackbarText,
     required this.snackbarAction,
     required this.cardShadow,
+    required this.navShadow,
+    required this.navGlass,
+    required this.navActiveFill,
     required this.categoryMakanan,
     required this.categoryBelanja,
     required this.categoryTransport,
@@ -58,6 +61,9 @@ class AppPalette {
     snackbarText: AppColors.snackbarText,
     snackbarAction: AppColors.snackbarAction,
     cardShadow: AppColors.cardShadow,
+    navShadow: AppColors.navShadow,
+    navGlass: AppColors.navGlass,
+    navActiveFill: AppColors.navActiveFill,
     categoryMakanan: AppColors.categoryMakanan,
     categoryBelanja: AppColors.categoryBelanja,
     categoryTransport: AppColors.categoryTransport,
@@ -75,7 +81,7 @@ class AppPalette {
     textPrimary: Color(0xFFF1F5F9),
     textSecondary: Color(0xFF94A3B8),
     navActive: Color(0xFF2DD4BF),
-    navInactive: AppColors.navInactive,
+    navInactive: Color(0xFF94A3B8),
     inactiveNavOpacity: 0.9,
     inputBorder: Color(0xFF94A3B8),
     focusBorder: Color(0xFF2DD4BF),
@@ -87,6 +93,9 @@ class AppPalette {
     snackbarText: Color(0xFFF8FAFC),
     snackbarAction: Color(0xFF2DD4BF),
     cardShadow: BoxShadow(color: Color(0x73000000), blurRadius: 8, offset: Offset(0, 2)),
+    navShadow: BoxShadow(color: Color(0xA6000000), blurRadius: 24, offset: Offset(0, 10)),
+    navGlass: Color(0x991E293B),
+    navActiveFill: Color(0x332DD4BF),
     categoryMakanan: AppColors.categoryMakanan,
     categoryBelanja: AppColors.categoryBelanja,
     categoryTransport: AppColors.categoryTransport,
@@ -115,6 +124,9 @@ class AppPalette {
   final Color snackbarText;
   final Color snackbarAction;
   final BoxShadow cardShadow;
+  final BoxShadow navShadow;
+  final Color navGlass;
+  final Color navActiveFill;
   final Color categoryMakanan;
   final Color categoryBelanja;
   final Color categoryTransport;

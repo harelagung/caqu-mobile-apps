@@ -18,20 +18,26 @@ class SubRouteScaffold extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Not Scaffold, because the pushed screen supplies its own Material and would fight it. Only
     // the strip behind the bar needs painting: AppShell gets this from its Scaffold, and without
-    // it the bar sits on the window's black rather than on the sheet the other tabs use.
+    // it the bar floats over the window's black rather than over the sheet the other tabs use.
     return ColoredBox(
       color: context.palette.sheet,
-      child: Column(
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          Expanded(child: child),
-          AppBottomNavBar(
-            activeIndex: 0,
-            onTap: (index) {
-              ref.read(selectedTabProvider.notifier).select(index);
-              Navigator.of(context).pop();
-            },
-            activeColor: context.palette.navActive,
-            inactiveColor: context.palette.navInactive,
+          Positioned.fill(child: child),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: AppBottomNavBar(
+              activeIndex: 0,
+              onTap: (index) {
+                ref.read(selectedTabProvider.notifier).select(index);
+                Navigator.of(context).pop();
+              },
+              activeColor: context.palette.navActive,
+              inactiveColor: context.palette.navInactive,
+            ),
           ),
         ],
       ),

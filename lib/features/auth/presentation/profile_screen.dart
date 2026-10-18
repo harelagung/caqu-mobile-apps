@@ -10,6 +10,7 @@ import 'package:caqu/features/auth/presentation/create_pin_screen.dart';
 import 'package:caqu/features/auth/domain/theme_repository.dart';
 import 'package:caqu/features/auth/presentation/reset_data_dialog.dart';
 import 'package:caqu/features/auth/presentation/theme_choice_sheet.dart';
+import 'package:caqu/widgets/app_bottom_nav_bar.dart';
 import 'package:caqu/widgets/confirm_dialog.dart';
 import 'package:caqu/widgets/icon_text_row.dart';
 import 'package:caqu/widgets/profile_header.dart';
@@ -136,11 +137,11 @@ class ProfileScreen extends ConsumerWidget {
           ),
           const Spacer(),
           Padding(
-            padding: const EdgeInsets.fromLTRB(
+            padding: EdgeInsets.fromLTRB(
               AppSizes.screenPadding,
               AppSpacing.md,
               AppSizes.screenPadding,
-              AppSpacing.lg,
+              navBarClearance(context) + AppSpacing.md,
             ),
             child: Text(
               appVersionLabel,

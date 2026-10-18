@@ -5,6 +5,7 @@ import 'package:caqu/design/category_style.dart';
 import 'package:caqu/features/category/domain/category.dart';
 import 'package:caqu/features/category/presentation/category_form_screen.dart';
 import 'package:caqu/features/category/presentation/category_providers.dart';
+import 'package:caqu/widgets/app_bottom_nav_bar.dart';
 import 'package:caqu/widgets/empty_state.dart';
 import 'package:caqu/widgets/error_state.dart';
 import 'package:caqu/widgets/loading_state.dart';
@@ -39,7 +40,10 @@ class CategoryListScreen extends ConsumerWidget {
                     onAction: () => _openForm(context),
                   )
                 : ListView.separated(
-                    padding: const EdgeInsets.only(top: AppSpacing.sm),
+                    padding: EdgeInsets.only(
+                      top: AppSpacing.sm,
+                      bottom: navBarClearance(context) + AppSizes.menuRowHeight,
+                    ),
                     itemCount: rows.length,
                     separatorBuilder: (context, index) => const Divider(height: 1),
                     itemBuilder: (context, index) => _Row(
@@ -52,7 +56,7 @@ class CategoryListScreen extends ConsumerWidget {
         ),
         Positioned(
           right: AppSizes.screenPadding,
-          bottom: AppSpacing.lg,
+          bottom: navBarClearance(context) + AppSpacing.sm,
           child: FloatingActionButton.extended(
             heroTag: 'kategoriAdd',
             onPressed: () => _openForm(context),

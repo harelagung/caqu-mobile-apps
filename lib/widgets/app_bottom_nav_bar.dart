@@ -1,14 +1,27 @@
+import 'dart:ui';
+
 import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:flutter/material.dart';
 
-const _navBottomClearance = AppSpacing.sm;
+/// How much vertical room a scrollable or pinned bottom edge needs to stay clear of the floating
+/// bar. The bar overlays content, so a screen reserves this at its bottom instead of the bar
+/// consuming layout height.
+double navBarClearance(BuildContext context) =>
+    MediaQuery.paddingOf(context).bottom +
+    AppSizes.navBarMargin +
+    AppSizes.bottomNavBarHeight;
 
-/// Four icon slots, evenly spaced, clear of the bottom system inset.
+/// A floating glass pill of four icon slots, sitting just above the bottom system inset.
 ///
-/// Colours are parameters, not a theme read. This bar sits on the brand canvas on Home and on
-/// the sheet on Riwayat, Kategori and Profile, and ambient lookup is how one of the two
-/// ends up wrong.
+/// It overlays the screen rather than sitting in its layout. `BackdropFilter` frosts what scrolls
+/// under it, `navGlass` tints the pane and `navShadow` lifts it off the content; there is no
+/// border, so the blur and the shadow are what separate it. Its side and bottom margins let a tap
+/// beside the pill fall through to the content underneath.
+///
+/// Colours are parameters, not a theme read. The glass fill does not depend on the canvas, but
+/// the glyph colours do, and passing them keeps the two call sites from reading an ambient theme
+/// that only one of them wants.
 class AppBottomNavBar extends StatelessWidget {
   const AppBottomNavBar({
     required this.activeIndex,
@@ -40,31 +53,54 @@ class AppBottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      clipBehavior: Clip.hardEdge,
-      child: Padding(
-        padding: EdgeInsets.only(
-          top: AppSpacing.xs,
-          bottom: MediaQuery.paddingOf(context).bottom + _navBottomClearance,
+    final palette = context.palette;
+    return Padding(
+      padding: EdgeInsets.only(
+        left: AppSizes.screenPadding,
+        right: AppSizes.screenPadding,
+        bottom: MediaQuery.paddingOf(context).bottom + AppSizes.navBarMargin,
+      ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          boxShadow: [palette.navShadow],
         ),
-        child: SizedBox(
-          height: AppSizes.bottomNavBarHeight,
-          child: Row(
-            children: [
-              for (final (index, tab) in _tabs.indexed)
-                Expanded(
-                  child: _NavSlot(
-                    label: tab.label,
-                    activeIcon: tab.activeIcon,
-                    inactiveIcon: tab.inactiveIcon,
-                    isActive: index == activeIndex,
-                    activeColor: activeColor,
-                    inactiveColor: inactiveColor,
-                    onTap: () => onTap(index),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(
+              sigmaX: AppSizes.navGlassBlur,
+              sigmaY: AppSizes.navGlassBlur,
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: palette.navGlass,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+              child: Material(
+                type: MaterialType.transparency,
+                child: SizedBox(
+                  height: AppSizes.bottomNavBarHeight,
+                  child: Row(
+                    children: [
+                      for (final (index, tab) in _tabs.indexed)
+                        Expanded(
+                          child: _NavSlot(
+                            label: tab.label,
+                            activeIcon: tab.activeIcon,
+                            inactiveIcon: tab.inactiveIcon,
+                            isActive: index == activeIndex,
+                            activeColor: activeColor,
+                            inactiveColor: inactiveColor,
+                            activeFill: palette.navActiveFill,
+                            onTap: () => onTap(index),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-            ],
+              ),
+            ),
           ),
         ),
       ),
@@ -80,6 +116,7 @@ class _NavSlot extends StatelessWidget {
     required this.isActive,
     required this.activeColor,
     required this.inactiveColor,
+    required this.activeFill,
     required this.onTap,
   });
 
@@ -92,29 +129,39 @@ class _NavSlot extends StatelessWidget {
   final bool isActive;
   final Color activeColor;
   final Color inactiveColor;
+  final Color activeFill;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: SizedBox(
-        width: AppSizes.minTouchTarget,
-        height: AppSizes.minTouchTarget,
-        child: Semantics(
-          label: label,
-          button: true,
-          selected: isActive,
-          child: InkWell(
-            excludeFromSemantics: true,
-            borderRadius: BorderRadius.circular(AppRadius.pill),
-            onTap: onTap,
-            child: Icon(
-              isActive ? activeIcon : inactiveIcon,
-              color: isActive
-                  ? activeColor
-                  : inactiveColor.withValues(alpha: context.palette.inactiveNavOpacity),
-              size: isActive ? _activeSize : _inactiveSize,
-            ),
+    final glyph = Icon(
+      isActive ? activeIcon : inactiveIcon,
+      color: isActive
+          ? activeColor
+          : inactiveColor.withValues(alpha: context.palette.inactiveNavOpacity),
+      size: isActive ? _activeSize : _inactiveSize,
+    );
+    return Semantics(
+      label: label,
+      button: true,
+      selected: isActive,
+      child: InkWell(
+        excludeFromSemantics: true,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        onTap: onTap,
+        child: Center(
+          child: SizedBox(
+            width: AppSizes.navActiveIndicatorWidth,
+            height: AppSizes.navActiveIndicatorHeight,
+            child: isActive
+                ? DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: activeFill,
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
+                    child: Center(child: glyph),
+                  )
+                : Center(child: glyph),
           ),
         ),
       ),

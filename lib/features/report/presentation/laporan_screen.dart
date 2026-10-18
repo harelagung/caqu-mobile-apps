@@ -12,6 +12,7 @@ import 'package:caqu/features/report/presentation/report_providers.dart';
 import 'package:caqu/features/transaction/domain/transaction_filter.dart';
 import 'package:caqu/features/transaction/presentation/transaction_providers.dart';
 import 'package:caqu/features/wallet/presentation/wallet_providers.dart';
+import 'package:caqu/widgets/app_bottom_nav_bar.dart';
 import 'package:caqu/widgets/empty_state.dart';
 import 'package:caqu/widgets/error_state.dart';
 import 'package:caqu/widgets/sheet_back_button.dart';
@@ -67,7 +68,10 @@ class _LaporanScreenState extends ConsumerState<LaporanScreen> {
                 ],
               ),
             ),
-            _PeriodSegments(filter: filter),
+            Padding(
+              padding: EdgeInsets.only(bottom: navBarClearance(context) + AppSpacing.sm),
+              child: _PeriodSegments(filter: filter),
+            ),
           ],
         ),
       ),

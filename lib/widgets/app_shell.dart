@@ -20,9 +20,8 @@ class SelectedTab extends Notifier<int> {
 ///
 /// Dompet and Laporan are pushed on top of this rather than sitting in the IndexedStack, so they
 /// get [SubRouteScaffold] instead. The bar itself is one widget either way — four screens each
-/// carrying their own is how they drift out of alignment. It sits on `sheet` on all six
-/// screens, including Home: the brand is a header there, not the bar's backdrop, so the bar
-/// takes the sheet pair unconditionally.
+/// carrying their own is how they drift out of alignment. It floats over the content in a Stack,
+/// so the tab bodies run the full height and each one reserves `navBarClearance` at its bottom.
 class AppShell extends ConsumerWidget {
   const AppShell({super.key});
 
@@ -30,9 +29,11 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final index = ref.watch(selectedTabProvider);
     return Scaffold(
-      body: Column(
+      body: Stack(
+        // The pill's shadow reaches past its own box; a hard edge would cut it off.
+        clipBehavior: Clip.none,
         children: [
-          Expanded(
+          Positioned.fill(
             child: IndexedStack(
               index: index,
               children: const [
@@ -43,11 +44,16 @@ class AppShell extends ConsumerWidget {
               ],
             ),
           ),
-          AppBottomNavBar(
-            activeIndex: index,
-            onTap: ref.read(selectedTabProvider.notifier).select,
-            activeColor: context.palette.navActive,
-            inactiveColor: context.palette.navInactive,
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: AppBottomNavBar(
+              activeIndex: index,
+              onTap: ref.read(selectedTabProvider.notifier).select,
+              activeColor: context.palette.navActive,
+              inactiveColor: context.palette.navInactive,
+            ),
           ),
         ],
       ),

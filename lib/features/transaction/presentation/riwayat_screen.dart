@@ -13,6 +13,7 @@ import 'package:caqu/features/transaction/presentation/sort_sheet.dart';
 import 'package:caqu/features/transaction/presentation/transaction_detail_screen.dart';
 import 'package:caqu/features/transaction/presentation/transaction_form_screen.dart';
 import 'package:caqu/features/transaction/presentation/transaction_providers.dart';
+import 'package:caqu/widgets/app_bottom_nav_bar.dart';
 import 'package:caqu/widgets/empty_state.dart';
 import 'package:caqu/widgets/error_state.dart';
 import 'package:caqu/widgets/monthly_summary_card.dart';
@@ -52,7 +53,7 @@ class RiwayatScreen extends ConsumerWidget {
         ),
         Positioned(
           right: AppSizes.screenPadding,
-          bottom: AppSpacing.lg,
+          bottom: navBarClearance(context) + AppSpacing.sm,
           child: _AddButton(onPressed: () => _openForm(context)),
         ),
       ],
@@ -107,9 +108,9 @@ class _Body extends ConsumerWidget {
       color: context.palette.focusBorder,
       backgroundColor: context.palette.sheetElevated,
       child: ListView(
-        padding: const EdgeInsets.only(
+        padding: EdgeInsets.only(
           top: AppSpacing.lg,
-          bottom: AppSpacing.xxl + AppSizes.menuRowHeight,
+          bottom: navBarClearance(context) + AppSizes.menuRowHeight + AppSpacing.sm,
         ),
         children: [
           _PeriodRow(filter: filter),

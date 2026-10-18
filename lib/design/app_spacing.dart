@@ -18,7 +18,11 @@ abstract final class AppSizes {
   static const screenPadding = AppSpacing.lg;
   static const minTouchTarget = 48.0;
   static const homeTileAspectRatio = 1 / 0.85;
-  static const bottomNavBarHeight = 56.0;
+  static const bottomNavBarHeight = 64.0;
+  static const navBarMargin = AppSpacing.sm;
+  static const navGlassBlur = 20.0;
+  static const navActiveIndicatorWidth = 64.0;
+  static const navActiveIndicatorHeight = 36.0;
   static const categoryIconTile = 40.0;
   static const listRowMinHeight = 64.0;
   static const menuRowHeight = 56.0;

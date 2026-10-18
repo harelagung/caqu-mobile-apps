@@ -10,6 +10,7 @@ import 'package:caqu/features/transaction/domain/transaction_filter.dart';
 import 'package:caqu/features/transaction/presentation/transaction_providers.dart';
 import 'package:caqu/features/wallet/presentation/dompet_screen.dart';
 import 'package:caqu/features/wallet/presentation/wallet_providers.dart';
+import 'package:caqu/widgets/app_bottom_nav_bar.dart';
 import 'package:caqu/widgets/category_tile.dart';
 import 'package:caqu/widgets/error_state.dart';
 import 'package:flutter/material.dart';
@@ -66,7 +67,12 @@ class HomeScreen extends ConsumerWidget {
                     constraints: BoxConstraints(minHeight: constraints.maxHeight),
                     child: Center(
                       child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
+                        padding: EdgeInsets.fromLTRB(
+                          AppSizes.screenPadding,
+                          0,
+                          AppSizes.screenPadding,
+                          navBarClearance(context),
+                        ),
                         child: GridView.count(
                           crossAxisCount: 2,
                           shrinkWrap: true,

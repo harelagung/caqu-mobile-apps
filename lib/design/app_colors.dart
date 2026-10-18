@@ -50,6 +50,16 @@ abstract final class AppColors {
     blurRadius: 8,
     offset: Offset(0, 2),
   );
+
+  static const navGlass = Color(0xB3FFFFFF);
+
+  static const navShadow = BoxShadow(
+    color: Color(0x330F172A),
+    blurRadius: 24,
+    offset: Offset(0, 10),
+  );
+
+  static const navActiveFill = Color(0x1F0F766E);
 }
 
 enum StateCanvas { sheet, brand }

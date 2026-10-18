@@ -84,6 +84,7 @@ const textPrimary      = Color(0xFF0F172A);
 const textSecondary    = Color(0xFF475569);
 const navActive        = Color(0xFF0F766E);
 const navInactive      = Color(0xFF64748B);
+const navGlass         = Color(0xB3FFFFFF);
 const inputBorder      = Color(0xFF64748B);
 ```
 
@@ -99,7 +100,8 @@ const hairline         = Color(0xFF334155);
 const textPrimary      = Color(0xFFF1F5F9);
 const textSecondary    = Color(0xFF94A3B8);
 const navActive        = Color(0xFF2DD4BF);
-const navInactive      = Color(0xFF64748B);
+const navInactive      = Color(0xFF94A3B8);
+const navGlass         = Color(0x991E293B);
 const inputBorder      = Color(0xFF94A3B8);
 const incomePositive   = Color(0xFF4ADE80);
 const expenseNegative  = Color(0xFFF87171);
@@ -107,8 +109,11 @@ const expenseNegative  = Color(0xFFF87171);
 
 `navActive` cannot stay `brand` in the dark: it measures 3.41:1 on the dark sheet, too dim for
 the lit tab, so the lit tab uses `brandBackground`. `inputBorder` and the focused border follow
-the same move for the same reason. The snackbar is `sheetElevated` with near-white text rather
-than near-black — a `#0F172A` snackbar would melt into a `#0F172A` sheet.
+the same move for the same reason. `navInactive` moved from `#64748B` to `#94A3B8` when the nav
+bar became a floating glass pill: at 90% opacity `#64748B` measures 2.77:1 on the pane, below the
+3:1 a UI icon needs, while `#94A3B8` measures 5.31:1. The snackbar is
+`sheetElevated` with near-white text rather than near-black — a `#0F172A` snackbar would melt
+into a `#0F172A` sheet.
 
 #### Semantic — amount colours
 
@@ -164,7 +169,12 @@ large text and UI icons. Gradient backgrounds are measured at both ends; the bin
 | dark `textSecondary` on dark `sheetElevated` | 5.71 | AAA body |
 | dark `navActive` on dark `sheet` | 9.59 | AAA body |
 | dark `navActive` on dark `sheetElevated` | 7.86 | AAA body |
-| dark `navInactive` at 90% on dark `sheet` | 3.29 | passes 3:1 UI icon, the binding surface |
+| `navInactive` at 85% on light glass over `sheet` | 3.40 | passes 3:1 UI icon, the composite pane |
+| `navActive` on light glass over `sheet` | 5.38 | AAA body |
+| dark `navInactive` at 90% on dark glass over dark `sheet` | 5.31 | passes 3:1 UI icon, the composite pane |
+| dark `navActive` on dark glass over dark `sheet` | 8.56 | AAA body |
+| `navActive` on `navActiveFill` over light glass | 4.54 | passes 4.5:1, the active slot indicator |
+| dark `navActive` on dark `navActiveFill` over dark glass | 5.53 | passes 4.5:1, the active slot indicator |
 | dark `inputBorder` on dark `sheet` / `sheetElevated` | 6.96 / 5.71 | passes 3:1 input boundary |
 | dark `incomePositive` on dark `sheet` / `sheetElevated` | 10.25 / 8.40 | AAA body |
 | dark `expenseNegative` on dark `sheet` / `sheetElevated` | 6.45 / 5.29 | AAA body |
@@ -256,16 +266,29 @@ const radiusPill        = 999.0; // badges, chips, avatar
 Horizontal screen padding is `spacingLg` (20) on every screen, without exception. Nothing
 overrides it.
 
-**Elevation: one shadow.** `[DECISION]` Cards and Home tiles carry `AppColors.cardShadow`, a thin
+**Elevation: two shadows.** `[DECISION]` Cards and Home tiles carry `AppColors.cardShadow`, a thin
 `#0F172A`-at-8% shadow, blur 8, offset (0, 2). On the dark theme separation came from colour
 contrast alone; on the light theme `sheetElevated` on `sheet` is 1.05:1, which is not a surface
-edge, so the shadow is what stops a card melting into the sheet. Nothing else has a shadow:
-headers, rows, dialogs, and sheets stay flat, and the shadow never grows beyond the one token.
+edge, so the shadow is what stops a card melting into the sheet. The floating nav pill carries
+`AppColors.navShadow` — `#0F172A` at 20%, blur 24, offset (0, 10), dark `#000000` at 65% — a
+deeper lift because the pill crosses live content it must read above, not a static sheet. Nothing
+else has a shadow: headers, rows, dialogs, and sheets stay flat, and no shadow is invented beyond
+these two tokens.
+
+**The nav pill is glass.** `[DECISION]` It is the one surface that departs from the flat rule:
+`AppColors.navGlass` (white at 70%, dark `#1E293B` at 60%) over a `BackdropFilter` blur of
+`navGlassBlur` (20), so content scrolling under it is frosted rather than hidden. There is no
+border; the blur and `navShadow` are what separate it from the sheet, which is why the shadow is
+deeper than the card token. Contrast is measured against the pane composited over `sheet`, not
+against a solid fill — see §2.1.
 
 ### 2.4 Grid and layout
 
 - Home tile grid: 2 columns × 2 rows, `spacingMd` gutter, aspect ratio 1:0.85.
-- Bottom nav: 3 icon-only slots, evenly spaced, 56 dp bar plus a 5 dp home indicator pill.
+- Bottom nav: four icon slots in a floating glass pill (`navGlass` + `navGlassBlur`), 64 dp tall,
+  `screenPadding` side margins and `spacingSm` from the bottom inset. It overlays the screen in a
+  `Stack`; a screen reserves `navBarClearance` at its bottom instead of the bar consuming layout
+  height.
 - Minimum touch target 48 dp, including the Home tiles and every swipe action.
 - List rows are 64 dp minimum so the amount column has room at `amountMedium`.
 
@@ -347,8 +370,8 @@ in a 40 dp tile.
 | `QuickActionCard` | `lib/widgets/quick_action_card.dart` | Overlaps the brand/sheet seam via `Stack` plus `Transform.translate`. **Highest layout risk in the app — build and check this one on a device first.** |
 | `SettingsMenuTile` | `lib/widgets/settings_menu_tile.dart` | Icon, label, optional chevron, optional leading dot. 56 dp. Takes an optional `trailing` widget for a row that owns a control instead of navigating; it wins over the chevron, which on a switch row would promise a destination the row does not have. |
 | `ThemeChoiceSheet` | `lib/features/auth/presentation/theme_choice_sheet.dart` | Bottom sheet with the three theme options as radio rows: Otomatis, Terang, Gelap. Opened from the "Mode Tampilan" `SettingsMenuTile`, whose trailing slot shows the current choice. The write goes through `themeChoiceProvider`; only a write failure surfaces a snackbar, mirroring the name edit. |
-| `AppBottomNavBar` | `lib/widgets/app_bottom_nav_bar.dart` | Four labelless icon slots with 8 dp clearance below plus the bottom system inset. Takes the active index and an `onTap`. Takes explicit active/inactive colours as parameters — the bar is used on both canvases. Each tab carries a filled/outline pair: the active slot shows the filled glyph at 28 dp in the full active colour, inactive slots show the outline glyph at 22 dp in the inactive colour at 85% opacity. The faded inactive colour must still hold 3:1 against the sheet — it is a UI icon, not decoration. |
-| `SubRouteScaffold` | `lib/widgets/sub_route_scaffold.dart` | The bar and the home indicator for a screen pushed above `AppShell`. Holds `activeIndex: 0`, because a pushed screen is not a tab, and pops back to the shell on a tab tap so the shell keeps owning the tab state. |
+| `AppBottomNavBar` | `lib/widgets/app_bottom_nav_bar.dart` | A floating glass pill of four labelless icon slots: `navGlass` fill over a `BackdropFilter` blur (`navGlassBlur`), `radiusPill`, `navShadow`, `screenPadding` side margins and `spacingSm` above the bottom inset. No border — the blur and the shadow separate it. It overlays content, and the margin around the pill lets a tap beside it fall through. Takes the active index and an `onTap`, plus explicit active/inactive colours. Each tab carries a filled/outline pair: the active slot sits in a `navActiveFill` pill (64×36) with the filled glyph at 28 dp in the full active colour, inactive slots show the outline glyph at 22 dp in the inactive colour at 85% light / 90% dark. The faded inactive colour must still hold 3:1 against the composited pane — it is a UI icon, not decoration. Exposes `navBarClearance(context)` so a screen knows how much room to reserve. |
+| `SubRouteScaffold` | `lib/widgets/sub_route_scaffold.dart` | The floating bar over a screen pushed above `AppShell`. Paints the `sheet` backdrop the pushed route has no `Scaffold` for, then stacks the child under the bar. Holds `activeIndex: 0`, because a pushed screen is not a tab, and pops back to the shell on a tab tap so the shell keeps owning the tab state. |
 | `SheetScreen` | `lib/widgets/sheet_screen.dart` | The brand header plus the sheet body every Mode B screen is built from. A screen passes either a `title` or a custom `header` with its `headerHeight`, and an optional `leading`. A `leading` centres the title, because a back arrow on the left would otherwise push a left-aligned title off centre. A tab passes no `leading` and keeps the title against the left edge next to its actions: there is no previous screen to return to, so a back arrow there would be a control that cannot do anything. |
 | `SheetBackButton` | `lib/widgets/sheet_back_button.dart` | The header back affordance for a pushed `SheetScreen`. `arrow_back` in `textOnBrandPrimary` at the default 48 dp `IconButton` size, `maybePop` back to the shell, labelled `Kembali`. One widget rather than an `IconButton` written twice, because the glyph, the colour and the announced label have to agree between Dompet and Laporan. Modals use `Icons.close` instead — see §5.6. |
 | `PeriodChip` | `lib/widgets/period_chip.dart` | Pill with a label and a caret, dropped into a `brandBackground` fill by the caller. Riwayat only, as a dropdown trigger. Home uses its own three-way `_PeriodSegments` instead — same filter, but the choice itself is on screen; see §5.3. |
@@ -515,9 +538,11 @@ The tile accents are the sheet pair. The `OnBrand` variants are dark figures bui
 gradient and have no business on a tile that sits on the sheet. The tiles carry `cardShadow` —
 see §2.1.
 
-`AppShell` owns the nav bar and paints it below the IndexedStack, so its backdrop is
-`scaffoldBackgroundColor` — `sheet` on every screen, Home included. The brand is a header here,
-not the bar's canvas.
+`AppShell` owns the nav bar and overlays it on the IndexedStack, so the tab bodies run the full
+height behind it. The bar is a floating glass pill (`navGlass` + `BackdropFilter` + `navShadow`),
+not a strip on `scaffoldBackgroundColor`: it frosts and reads above content wherever it is
+scrolled, so its fill does not depend on the screen. Every tab reserves `navBarClearance` at its bottom so the last row, the
+FAB, or a pinned control clears the pill. The brand is a header here, not the bar's canvas.
 
 ### 5.4 Riwayat (Mode B)
 
