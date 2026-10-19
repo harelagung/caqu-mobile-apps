@@ -35,7 +35,7 @@ abstract final class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: AppTextStyles.titleLarge,
+        titleTextStyle: AppTextStyles.titleLarge.copyWith(color: palette.textPrimary),
         iconTheme: IconThemeData(color: palette.textPrimary),
       ),
       snackBarTheme: SnackBarThemeData(
