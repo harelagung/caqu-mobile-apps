@@ -6,7 +6,12 @@ Version 1.0 · 2026-09-27 · Status: agreed, ready for build
 
 Caqu is an offline Android expense tracker. A person records what they spend and earn,
 groups it into colour-coded categories, and reviews it per month. Everything is stored on the
-device in SQLite. There is no account, no server, and no network call at runtime.
+device in SQLite. There is no account and no server; the optional receipt scan is the only
+network call, and it is absent from builds without an API URL.
+
+The report also answers the forward-looking question: which categories are the best candidates
+for saving next month. A SAW (Simple Additive Weighting) ranking scores each category on its share
+of spending, its increase over the previous month, how often it was used, and how essential it is.
 
 The app lock is optional. On first launch the app opens straight in; the user can turn on a
 4-digit PIN from Profile, and once it is on the app re-locks whenever it leaves the foreground.
@@ -28,6 +33,8 @@ wants three things at once: fast capture, a plain answer per category, and no ba
 5. Offer an app lock the user can turn on, so the record can be kept private on a shared phone.
    Not a default: the lock is opt-in, and a user who never turns it on has no lock at all.
 6. Work with no network connection, indefinitely.
+7. Rank categories by how much sense it makes to cut them, using SAW over the month's expenses,
+   so the report produces a recommendation rather than only a history.
 
 ### Non-goals for v1
 Bank sync, shared/multi-user budgets, receipt photos, recurring transaction rules, export to
@@ -188,6 +195,27 @@ As a user, I photograph a shopping receipt so the expense form is prefilled and 
 - Given any failure, then the form stays usable by hand and shows the matching message for offline, timeout, not-a-receipt, rate limit, too large, unsupported format, or generic failure; no message contains a status code, a URL, a token, or a stack trace.
 - Given I tap "Simpan" after a scan, then a normal transaction row is written through the existing save path.
 
+### US-13 Prioritise which spending to cut
+As a user, I see which categories are the best candidates for saving, with the arithmetic visible
+instead of a black-box score.
+
+- Laporan offers "Prioritas Hemat" in both directions; tapping it opens the ranking for the current
+  month, and the month control can step back to earlier months but not forward past the current one.
+- The ranking lists only categories with an expense in the selected month, highest SAW score first.
+  A category spent on only in the previous month is not an alternative.
+- Each row shows its rank, category name, and score; the screen also shows the four weights, the
+  month's total expense, and a per-criterion table with the raw value and the normalised value.
+- The four criteria are fixed from the questionnaire: share of expense (C1, benefit), increase over
+  the previous month (C2, benefit), transaction frequency (C3, benefit), and necessity (C4, cost).
+  The weights are 0.2651, 0.2465, 0.2419, and 0.2465.
+- Necessity is a property of the category, set 1–5 in the category form, not a property of one
+  transaction. A category without an explicit value reads 3.
+- Given the selected month has no expense, the screen shows an empty state and no ranking.
+- Given the previous month has no expense at all, C2 is zero for every category rather than making
+  the score undefined. A category that grew from zero in a month that does have data receives its
+  full current expense as the increase.
+- Uncategorised spending appears as "Tanpa Kategori" with necessity 3 rather than disappearing.
+
 ## 6. Data model
 
 Three tables: `kategori`, `dompet`, `transaksi`. A transaction belongs to at most one category
@@ -205,6 +233,8 @@ What matters here:
 - An expense carries a category, and the form requires one. An income has none, so an income row
   written from the form stores a null there. A stored null on an expense means its category was
   deleted, or the row predates the rule: either way it reads "Tanpa Kategori".
+- A category stores a necessity level from 1 to 5, with 5 the most essential. It is the C4 input
+  for the SAW ranking and is edited on the category form; existing categories default to 3.
 - A transaction carries a wallet, and the form requires one. A stored null means the wallet was
   deleted, or the row predates the picker; those transactions read "Tanpa dompet" and their money
   stays in the balance.
@@ -223,11 +253,14 @@ Settings that are not relational live in `shared_preferences`: `pin_hash`, `pin_
 
 Applied once when the database is created:
 
-- 8 categories: Makanan, Belanja, Transport, Hiburan, Tagihan, Kesehatan, Pendidikan, Lainnya
+- 10 categories: Makanan, Belanja, Transport, Hiburan, Tagihan, Cicilan, Kebutuhan Keluarga,
+  Kesehatan, Pendidikan, Lainnya
 - 1 wallet: "Dompet Utama"
-- 12 sample transactions spread across the current month so the summary card and the report
-  screen have something to show on first launch. The one sample income carries no category,
-  because the form does not offer one.
+- 23 sample transactions across the current and previous month so the summary card, the report,
+  and the SAW ranking have something to show on first launch. The previous-month rows give C2 a
+  real comparison, and the two extra categories (Cicilan, Kebutuhan Keluarga) add a fixed monthly
+  obligation and a high-necessity category to the ranking. The one sample income carries no
+  category, because the form does not offer one.
 
 Consequence: the empty states are not reachable on a clean install and must be covered by tests
 that inject empty state rather than by manual inspection. "Hapus Semua Data" is the one exception,
@@ -271,7 +304,7 @@ more saturated variants.
 
 ## 11. Definition of done for v1
 
-- [ ] All eleven user stories satisfy their acceptance criteria
+- [ ] All user stories satisfy their acceptance criteria
 - [ ] `flutter analyze` reports zero issues
 - [ ] `flutter test` is green
 - [ ] `flutter build apk --debug` produces an installable APK

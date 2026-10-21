@@ -5,8 +5,13 @@ lokal dan aplikasi dikunci dengan PIN 4 digit. Aplikasi ini offline secara defau
 penggunaan jaringan adalah scan struk opsional, yang mati kecuali `CAQU_API_BASE_URL` diberikan
 saat build.
 
-Dibangun sebagai tugas coursework CRUD. Rasional desain, keputusan database, dan riwayat task
-ada di [`docs/`](docs); file ini berisi yang Anda butuhkan agar bisa build dan jalan.
+Laporan bulanan juga memberi peringkat kategori mana yang paling masuk akal untuk dihemat, memakai
+metode **SAW** (*Simple Additive Weighting*) dengan bobot dari kuesioner. Hasilnya bisa diperiksa:
+layar Prioritas Hemat menampilkan bobot, nilai asli, nilai ternormalisasi, dan skor `V`.
+
+Dibangun sebagai tugas coursework: aplikasi CRUD plus perankingan SAW. Rasional desain, keputusan
+database, dan riwayat task ada di [`docs/`](docs); file ini berisi yang Anda butuhkan agar bisa
+build dan jalan.
 
 ## Prasyarat
 
@@ -67,9 +72,10 @@ flutter emulators --launch Pixel_3a_XL_API_35   # jika tidak ada
 flutter run
 ```
 
-Peluncuran pertama meminta Anda membuat PIN. Database men-seed 8 kategori dan 12 transaksi contoh
-agar layar tidak kosong; baris contoh ditandai chip "Data contoh" dan sebaiknya dihapus sebelum
-pemakaian nyata — lihat seksi Keterbatasan di [`docs/LAPORAN.md`](docs/LAPORAN.md).
+Peluncuran pertama meminta Anda membuat PIN. Database men-seed 10 kategori dan 23 transaksi contoh
+(bulan berjalan dan bulan sebelumnya) agar layar tidak kosong, laporan punya data, dan C2 pada SAW
+punya pembanding; baris contoh ditandai chip "Data contoh" dan sebaiknya dihapus sebelum pemakaian
+nyata — lihat seksi Keterbatasan di [`docs/LAPORAN.md`](docs/LAPORAN.md).
 
 ## Scan struk opsional (API lokal)
 
@@ -129,8 +135,9 @@ Tiga hal di `android/` akan merusak build jika "dibersihkan". Semuanya disengaja
 ## Tes
 
 ```bash
-flutter test                                        # 292 tes
+flutter test                                        # 318 tes
 flutter test test/data/                             # sqflite_common_ffi, SQL asli
+flutter test test/saw_calculator_test.dart          # normalisasi dan perankingan SAW
 flutter test test/widget/create_transaction_flow_test.dart   # satu alur end-to-end
 ```
 

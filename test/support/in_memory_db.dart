@@ -20,7 +20,7 @@ Future<AppDatabase> openTestDatabase({DatabaseFactory? factory}) async {
   );
 }
 
-/// `onCreate` seeds 12 sample transactions. The categories are wanted; the sample rows are not,
+/// `onCreate` seeds sample transactions. The categories are wanted; the sample rows are not,
 /// because these tests assert absolute totals.
 Future<AppDatabase> openTestDatabaseWithoutSamples({DatabaseFactory? factory}) async {
   final appDatabase = await openTestDatabase(factory: factory);

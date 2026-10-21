@@ -5,7 +5,7 @@ import 'seed_data.dart';
 
 /// Schema version. Bump when `DATABASE.md` gains a version, and add the matching `case` to
 /// `_migrate` at the same time.
-const schemaVersion = 4;
+const schemaVersion = 5;
 
 const _kategoriTable = 'kategori';
 const _dompetTable = 'dompet';
@@ -15,11 +15,13 @@ const _transaksiItemTable = 'transaksi_item';
 const createKategoriTable =
     '''
 CREATE TABLE $_kategoriTable (
-  id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  nama        TEXT    NOT NULL COLLATE NOCASE UNIQUE,
-  icon_code   INTEGER NOT NULL,
-  color_value INTEGER NOT NULL,
-  created_at  INTEGER NOT NULL
+  id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+  nama               TEXT    NOT NULL COLLATE NOCASE UNIQUE,
+  icon_code          INTEGER NOT NULL,
+  color_value        INTEGER NOT NULL,
+  created_at         INTEGER NOT NULL,
+  tingkat_kebutuhan  INTEGER NOT NULL DEFAULT 3
+                     CHECK (tingkat_kebutuhan BETWEEN 1 AND 5)
 )''';
 
 const createDompetTable =
@@ -84,6 +86,10 @@ const _indexItem =
 const _addItemIsFee =
     'ALTER TABLE $_transaksiItemTable ADD COLUMN is_fee INTEGER NOT NULL DEFAULT 0';
 
+const _addKategoriTingkatKebutuhan =
+    'ALTER TABLE $_kategoriTable ADD COLUMN tingkat_kebutuhan INTEGER NOT NULL '
+    'DEFAULT 3 CHECK (tingkat_kebutuhan BETWEEN 1 AND 5)';
+
 const createIndexes = [_indexTanggal, _indexKategori, _indexDompet, _indexTipe];
 
 /// One handle for the process lifetime. `sqflite` serialises access internally, so a second
@@ -133,7 +139,7 @@ class AppDatabase {
     return opened;
   }
 
-  /// Backs "Hapus Semua Data". Leaves the 8 seeded categories in place, so the button removes a
+  /// Backs "Hapus Semua Data". Leaves the seeded categories in place, so the button removes a
   /// history rather than undoing the install. Nothing is re-seeded afterwards: see DATABASE.md 6.
   ///
   /// The seeded categories are matched by name against [seedCategories] rather than by id, so the
@@ -167,7 +173,29 @@ class AppDatabase {
       v3:
       case 3:
         await db.execute(_addItemIsFee);
+        continue v4;
+      v4:
+      case 4:
+        await _addKategoriNecessity(db);
         break;
+    }
+  }
+
+  /// Column first, then the backfill. The column check is the same guard as `_indexDompet`:
+  /// a hand-built v4 database in a test may already carry the column, and a plain `ALTER` would
+  /// abort the open. A real v4 database never does.
+  Future<void> _addKategoriNecessity(Database db) async {
+    final columns = await db.rawQuery('PRAGMA table_info($_kategoriTable)');
+    final hasColumn = columns.any((row) => row['name'] == 'tingkat_kebutuhan');
+    if (!hasColumn) await db.execute(_addKategoriTingkatKebutuhan);
+
+    for (final category in seedCategories) {
+      await db.update(
+        _kategoriTable,
+        {'tingkat_kebutuhan': category.necessity},
+        where: 'nama = ?',
+        whereArgs: [category.nama],
+      );
     }
   }
 

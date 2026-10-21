@@ -4,6 +4,7 @@ import 'package:caqu/design/app_colors.dart';
 import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
+import 'package:caqu/features/priority/presentation/priority_screen.dart';
 import 'package:caqu/features/report/domain/category_breakdown.dart';
 import 'package:caqu/features/report/domain/wallet_breakdown.dart';
 import 'package:caqu/features/report/presentation/breakdown_style.dart';
@@ -60,6 +61,8 @@ class _LaporanScreenState extends ConsumerState<LaporanScreen> {
                   ),
                   const SizedBox(height: AppSpacing.md),
                   _RangeRow(filter: filter),
+                  const SizedBox(height: AppSpacing.md),
+                  const _PriorityLink(),
                   const SizedBox(height: AppSpacing.xl),
                   if (_direction == _ReportDirection.pengeluaran)
                     _ExpenseSection(filter: filter)
@@ -519,6 +522,65 @@ class _CustomRangeButton extends StatelessWidget {
                   color: context.palette.focusBorder,
                 ),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PriorityLink extends StatelessWidget {
+  const _PriorityLink();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Material(
+      color: palette.sheetElevated,
+      borderRadius: BorderRadius.circular(AppRadius.card),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        onTap: () =>
+            Navigator.of(context)
+                .push(MaterialPageRoute<void>(builder: (_) => const PriorityScreen())),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Row(
+            children: [
+              Container(
+                width: AppSizes.categoryIconTile,
+                height: AppSizes.categoryIconTile,
+                decoration: BoxDecoration(
+                  color: Color.alphaBlend(
+                    palette.focusBorder.withValues(alpha: 0.12),
+                    palette.sheetElevated,
+                  ),
+                  borderRadius: BorderRadius.circular(AppRadius.card / 2),
+                ),
+                child: Icon(Icons.savings_outlined, color: palette.focusBorder, size: 20),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Prioritas Hemat',
+                      style: AppTextStyles.titleMedium.copyWith(
+                        color: palette.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      'Lihat kategori yang perlu dihemat',
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: palette.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: palette.textSecondary),
             ],
           ),
         ),

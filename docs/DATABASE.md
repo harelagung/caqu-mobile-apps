@@ -19,8 +19,9 @@
 │ nama   UNIQUE NOCASE   │              │ nama                  │
 │ icon_code             │              │ saldo                 │
 │ color_value           │              │ created_at            │
-│ created_at            │              └───────────────────────┘
-└───────────┬───────────┘                            ▲
+│ created_at            │              │                       │
+│ tingkat_kebutuhan     │              │                       │
+└───────────┬───────────┘              └───────────────────────┘                            ▲
             │                                        │
             │ 0..N                                   │ 0..N
             │ ON DELETE SET NULL                     │ ON DELETE SET NULL
@@ -85,11 +86,13 @@ as well as the row (§5.7).
 
 ```sql
 CREATE TABLE kategori (
-  id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  nama        TEXT    NOT NULL COLLATE NOCASE UNIQUE,
-  icon_code   INTEGER NOT NULL,
-  color_value INTEGER NOT NULL,
-  created_at  INTEGER NOT NULL
+  id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+  nama               TEXT    NOT NULL COLLATE NOCASE UNIQUE,
+  icon_code          INTEGER NOT NULL,
+  color_value        INTEGER NOT NULL,
+  created_at         INTEGER NOT NULL,
+  tingkat_kebutuhan  INTEGER NOT NULL DEFAULT 3
+                     CHECK (tingkat_kebutuhan BETWEEN 1 AND 5)
 );
 
 CREATE TABLE dompet (
@@ -180,6 +183,21 @@ Nullable for two independent reasons, and both are load-bearing:
 The repository deletes the row and does nothing else. It does not null the column first — that
 would be a second source of truth for a guarantee the schema already owns, and it would leave a
 window where both are true and neither is.
+
+### `kategori.tingkat_kebutuhan INTEGER CHECK (BETWEEN 1 AND 5)`
+
+How essential the category is, from 1 (not needed) to 5 (essential). It is stored per category
+rather than per transaction because the question is about the kind of spending, not one purchase:
+"Transport" is essential whether the user took one bus or five. The default is 3 so a category
+created before the SAW feature, or by a write path that does not set it, still has a usable value.
+
+The SAW calculation reads it as **C4, a cost criterion** — a higher necessity lowers a
+category's normalised value and therefore its savings priority. See `docs/features/saw/README.md`
+for the method and `Q_SAW` (§5.10) for the read.
+
+The version 5 migration adds the column with `DEFAULT 3` and then backfills the seeded names from
+`seedCategories`, so an existing install keeps the questionnaire scores for Makanan through
+Lainnya. A user's own category stays at 3 until they edit it in the category form.
 
 ### `dompet_id INTEGER NULL ... ON DELETE SET NULL`
 
@@ -554,17 +572,60 @@ then the user's edits. The item sum (`SUM(qty * harga)`) is computed in Dart at 
 not in SQL: it is displayed next to `nominal`, never stored, and never part of any
 aggregation. Storing it would be a second source of truth beside `nominal` (§6).
 
+### 5.10 Priority ranking
+
+`Q_SAW` drives the Prioritas Hemat screen. It is one row per category with current-month expense,
+and `Q_SAW_PREV` supplies the previous month's totals that C2 compares against.
+
+```sql
+SELECT
+  k.id                            AS kategori_id,
+  coalesce(k.nama, 'Tanpa Kategori') AS nama,
+  coalesce(k.icon_code, 0)        AS icon_code,
+  coalesce(k.color_value, 0)      AS color_value,
+  coalesce(k.tingkat_kebutuhan, 3) AS necessity,
+  SUM(t.nominal)                  AS total,
+  COUNT(*)                        AS frekuensi
+FROM transaksi t
+LEFT JOIN kategori k ON k.id = t.kategori_id
+WHERE t.tipe = 'expense'
+  AND t.tanggal >= :from
+  AND t.tanggal <  :to
+GROUP BY k.id
+ORDER BY total DESC;
+```
+
+```sql
+SELECT t.kategori_id AS kategori_id, COALESCE(SUM(t.nominal), 0) AS total
+FROM transaksi t
+WHERE t.tipe = 'expense'
+  AND t.tanggal >= :previous_from
+  AND t.tanggal <  :from
+GROUP BY t.kategori_id;
+```
+
+The `LEFT JOIN` and the `coalesce` calls are the same rule as `Q_BREAKDOWN`: uncategorised money
+is still an alternative, labelled "Tanpa Kategori" with necessity 3. `COUNT(*)` is C3 and
+`SUM` is C1's numerator; C1's denominator is the sum of the `total` column, computed in Dart.
+The previous query is a separate statement because a category with no current expense is not an
+alternative, so it must not appear in the ranking just because it was spent on last month.
+
+`hasPreviousMonthData` is whether `Q_SAW_PREV` returned any row. When it is false, the repository
+passes a null `previousExpense` to every alternative and C2 is zero; when it is true, a category
+missing from the result grew from zero and its whole current expense is the increase. The two
+cases are different and the null is what keeps them apart.
+
 ### 5.8 Wipe everything
 
 `Q_WIPE`. Backs "Hapus Semua Data". Three deletes, one transaction, in FK-safe order:
 
 ```sql
 DELETE FROM transaksi;
-DELETE FROM kategori WHERE nama NOT IN (:seed_0, :seed_1, ... :seed_7);
+DELETE FROM kategori WHERE nama NOT IN (:seed_0, :seed_1, ... :seed_n);
 DELETE FROM dompet;
 ```
 
-`:seed_n` are the eight `seedCategories` names. The transactions go first so the `kategori` and
+`:seed_n` are the `seedCategories` names. The transactions go first so the `kategori` and
 `dompet` deletes meet an already-empty child table, and `ON DELETE SET NULL` never fires — there is
 nothing left to detach. Deleting `transaksi` cascades to `transaksi_item` in the same statement,
 so the wipe needs no fourth delete and no new order: the items cannot outlive their parent by
@@ -593,29 +654,31 @@ migration ends up half-applied.
 process lifetime. `sqflite` serialises access internally and a second handle is a second
 connection with its own transaction scope.
 
-**Seed data is applied once, inside `onCreate`.** 8 categories, 1 wallet, 12 sample
-transactions dated relative to install time and spread across the current month. It runs in
+**Seed data is applied once, inside `onCreate`.** 10 categories, 1 wallet, and 23 sample
+transactions dated relative to install time: the current month plus enough of the previous month
+for C2 to have a real comparison. The two extra categories, Cicilan and Kebutuhan Keluarga, exist
+so the ranking has a spread of necessity values and a fixed monthly obligation. It runs in
 `onCreate` rather than in `onUpgrade` so it happens exactly once. The consequence — that the
 empty states are unreachable on a clean install — is dealt with explicitly in `PRD.md` §7 and
 `docs/tasks/T24.md`.
 
 **Reset does not re-seed.** "Hapus Semua Data" empties `transaksi` and `dompet` and deletes every
-category except the 8 seeded ones, and nothing repopulates them afterwards. A reset that brought the
+category except the seeded ones, and nothing repopulates them afterwards. A reset that brought the
 sample transactions back would make the button a lie. The seeded categories are matched by name
 against `seedCategories`, not by id: an id range is only correct while the seed happens to land on
-1..8, and a deleted seeded row leaves a hole. `AppDatabase.clearAllData` is the only caller and
+a fixed range, and a deleted seeded row leaves a hole. `AppDatabase.clearAllData` is the only caller and
 runs all three deletes in one `db.transaction(...)`.
 
 The receipt scan feature (`docs/features/receipt-scan/`) adds the table `transaksi_item` and its
-index (v3), then the column `transaksi_item.is_fee` (v4) that marks a scanned fee line. No column
-is added to any existing table and no existing query changes.
+index (v3), then the column `transaksi_item.is_fee` (v4) that marks a scanned fee line. The SAW
+feature adds `kategori.tingkat_kebutuhan` (v5), the C4 input, and backfills the seeded categories.
 
 ---
 
 ## 7. Migration strategy
 
-Schema version is 4. `onUpgrade` is a switch on the old version because the order the versions
-were introduced has to stay readable: a v1 database runs steps 2, 3, and 4 in order, and each
+Schema version is 5. `onUpgrade` is a switch on the old version because the order the versions
+were introduced has to stay readable: a v1 database runs steps 2, 3, 4, and 5 in order, and each
 step is a `case` that falls into the next.
 
 ```dart
@@ -634,6 +697,10 @@ onUpgrade: (db, oldVersion, newVersion) async {
     v3:
     case 3:
       await db.execute('ALTER TABLE transaksi_item ADD COLUMN is_fee INTEGER NOT NULL DEFAULT 0');
+      continue v4;
+    v4:
+    case 4:
+      await _addKategoriNecessity(db);
       break;
   }
 }
@@ -671,9 +738,23 @@ sum with no quantity, and the user edits it beside the goods rows. `is_fee` mark
 form hides the quantity field and the detail screen drops the `×`; every other row is a good and
 keeps both. It is additive and safe: `ALTER TABLE ... ADD COLUMN is_fee INTEGER NOT NULL DEFAULT 0`
 adds no table, moves no row, and backfills every existing item as a good, which is what they are.
-The same `continue` chain runs all three earlier steps for a v1 database, so `case 2` now flows
+The same `continue` chain runs all earlier steps for a v1 database, so `case 2` now flows
 into `v3` rather than breaking, and `case 2` builds the table in its version 3 shape (`createTransaksiItemTableV3`,
 no `is_fee`) so that `case 3` can add the column without a duplicate.
+
+**Version 5 is one column: `kategori.tingkat_kebutuhan`.** It is the C4 input for SAW, an integer
+1–5 with a `CHECK`, `NOT NULL DEFAULT 3`. The `ALTER` is additive and safe: it adds no table,
+moves no row, and every existing category becomes level 3. The migration then backfills the ten
+seeded names from `seedCategories`, so an install that already scored "Makanan" as essential keeps
+that meaning instead of silently resetting it to the default. Categories the user created keep
+level 3 until edited; there is no honest way to infer their score from the data on the device.
+
+The backfill is a name match, not an id range, for the same reason the reset is: ids are only
+stable while the seed happens to land on them, and a deleted seeded row leaves a gap. The
+migration also checks `PRAGMA table_info(kategori)` before the `ALTER` because a hand-built v4
+test database may already carry the column, and a plain `ALTER` would abort the open. A real v4
+database never does. The check costs one pragma and makes the migration idempotent, which is the
+same trade `_indexDompet` makes with `IF NOT EXISTS`.
 
 ### The three kinds of change
 

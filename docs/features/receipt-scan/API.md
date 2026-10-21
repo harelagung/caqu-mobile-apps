@@ -51,7 +51,7 @@ Body: `multipart/form-data`.
 | Field | Type | Rules |
 |---|---|---|
 | `image` | file | required; real MIME `image/jpeg`, `image/png` or `image/webp`; max 4 MB |
-| `categories[]` | string | optional; max 20 items; each 1–40 chars; defaults to the 8 seeded names |
+| `categories[]` | string | optional; max 20 items; each 1–40 chars; defaults to the 10 seeded names |
 
 Default categories: `Makanan`, `Belanja`, `Transport`, `Hiburan`, `Tagihan`, `Kesehatan`,
 `Pendidikan`, `Lainnya`. The app sends its own list because users can create categories.

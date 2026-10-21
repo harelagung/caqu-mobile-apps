@@ -18,6 +18,7 @@ Future<void> seedDatabase(DatabaseExecutor db) async {
       'icon_code': category.style.icon.codePoint,
       'color_value': category.style.color.toARGB32(),
       'created_at': _now,
+      'tingkat_kebutuhan': category.necessity,
     });
     kategoriIds[category.nama] = id;
   }
@@ -36,7 +37,7 @@ Future<void> seedDatabase(DatabaseExecutor db) async {
       'tipe': sample.tipe,
       'kategori_id': sample.kategori == null ? null : kategoriIds[sample.kategori],
       'dompet_id': walletId,
-      'tanggal': _epochDaysAgo(today, sample.dayOffset),
+      'tanggal': _epochDate(today, sample),
       'catatan': null,
       'created_at': _now,
     });
@@ -50,27 +51,37 @@ DateTime _localToday() {
   return DateTime(now.year, now.month, now.day);
 }
 
-/// Calendar arithmetic rather than `subtract(Duration(days: n))`, so stepping back a day across a
-/// daylight-saving boundary cannot land on the wrong date.
-int _epochDaysAgo(DateTime today, int days) =>
-    DateTime(today.year, today.month, today.day - days).millisecondsSinceEpoch;
+int _epochDate(DateTime today, SeedTransaction sample) {
+  if (sample.monthsAgo == 0) {
+    final day = today.day - sample.dayOffset;
+    return DateTime(today.year, today.month, day < 1 ? 1 : day).millisecondsSinceEpoch;
+  }
+  return DateTime(
+    today.year,
+    today.month - sample.monthsAgo,
+    sample.dayOfMonth ?? 15,
+  ).millisecondsSinceEpoch;
+}
 
 class SeedCategory {
-  const SeedCategory(this.nama, this.style);
+  const SeedCategory(this.nama, this.style, this.necessity);
 
   final String nama;
   final CategoryStyle style;
+  final int necessity;
 }
 
 const seedCategories = <SeedCategory>[
-  SeedCategory('Makanan', styleMakanan),
-  SeedCategory('Belanja', styleBelanja),
-  SeedCategory('Transport', styleTransport),
-  SeedCategory('Hiburan', styleHiburan),
-  SeedCategory('Tagihan', styleTagihan),
-  SeedCategory('Kesehatan', styleKesehatan),
-  SeedCategory('Pendidikan', stylePendidikan),
-  SeedCategory('Lainnya', styleLainnya),
+  SeedCategory('Makanan', styleMakanan, 5),
+  SeedCategory('Belanja', styleBelanja, 3),
+  SeedCategory('Transport', styleTransport, 5),
+  SeedCategory('Hiburan', styleHiburan, 2),
+  SeedCategory('Tagihan', styleTagihan, 4),
+  SeedCategory('Cicilan', styleCicilan, 4),
+  SeedCategory('Kebutuhan Keluarga', styleKeluarga, 5),
+  SeedCategory('Kesehatan', styleKesehatan, 5),
+  SeedCategory('Pendidikan', stylePendidikan, 4),
+  SeedCategory('Lainnya', styleLainnya, 3),
 ];
 
 class SeedTransaction {
@@ -78,8 +89,10 @@ class SeedTransaction {
     required this.judul,
     required this.nominal,
     required this.tipe,
-    required this.dayOffset,
+    this.dayOffset = 0,
     this.kategori,
+    this.monthsAgo = 0,
+    this.dayOfMonth,
   });
 
   final String judul;
@@ -90,12 +103,19 @@ class SeedTransaction {
   /// would be a state no user can reproduce.
   final String? kategori;
 
+  /// Days before install day, for a row in the current month.
   final int dayOffset;
+
+  /// Whole calendar months before the install month. Non-zero rows use [dayOfMonth].
+  final int monthsAgo;
+
+  final int? dayOfMonth;
 }
 
-/// Twelve rows spread across the current month so the summary card and the report screen have
-/// something to show on first launch. Dated relative to install time rather than hard-coded,
-/// because a fixed date puts every sample in a past period within a month.
+/// Twenty-three rows: fourteen in the current month and nine in the previous one, so the summary
+/// card, the report, and C2 on the SAW ranking all have data on first launch. Dated relative to
+/// install time rather than hard-coded, because a fixed date puts every sample in a past period
+/// within a month.
 const seedTransactions = <SeedTransaction>[
   SeedTransaction(
     judul: 'Makan siang warung',
@@ -179,5 +199,91 @@ const seedTransactions = <SeedTransaction>[
     tipe: 'expense',
     kategori: 'Makanan',
     dayOffset: 12,
+  ),
+  SeedTransaction(
+    judul: 'Angsuran motor',
+    nominal: 500000,
+    tipe: 'expense',
+    kategori: 'Cicilan',
+    dayOffset: 9,
+  ),
+  SeedTransaction(
+    judul: 'Belanja kebutuhan rumah',
+    nominal: 350000,
+    tipe: 'expense',
+    kategori: 'Kebutuhan Keluarga',
+    dayOffset: 11,
+  ),
+  SeedTransaction(
+    judul: 'Belanja bulan lalu',
+    nominal: 400000,
+    tipe: 'expense',
+    kategori: 'Belanja',
+    monthsAgo: 1,
+    dayOfMonth: 6,
+  ),
+  SeedTransaction(
+    judul: 'Angsuran bulan lalu',
+    nominal: 500000,
+    tipe: 'expense',
+    kategori: 'Cicilan',
+    monthsAgo: 1,
+    dayOfMonth: 9,
+  ),
+  SeedTransaction(
+    judul: 'Kelas bulan lalu',
+    nominal: 600000,
+    tipe: 'expense',
+    kategori: 'Pendidikan',
+    monthsAgo: 1,
+    dayOfMonth: 12,
+  ),
+  SeedTransaction(
+    judul: 'Kebutuhan rumah bulan lalu',
+    nominal: 300000,
+    tipe: 'expense',
+    kategori: 'Kebutuhan Keluarga',
+    monthsAgo: 1,
+    dayOfMonth: 14,
+  ),
+  SeedTransaction(
+    judul: 'Makan bulan lalu',
+    nominal: 100000,
+    tipe: 'expense',
+    kategori: 'Makanan',
+    monthsAgo: 1,
+    dayOfMonth: 18,
+  ),
+  SeedTransaction(
+    judul: 'Tagihan bulan lalu',
+    nominal: 80000,
+    tipe: 'expense',
+    kategori: 'Tagihan',
+    monthsAgo: 1,
+    dayOfMonth: 20,
+  ),
+  SeedTransaction(
+    judul: 'Hiburan bulan lalu',
+    nominal: 150000,
+    tipe: 'expense',
+    kategori: 'Hiburan',
+    monthsAgo: 1,
+    dayOfMonth: 22,
+  ),
+  SeedTransaction(
+    judul: 'Obat bulan lalu',
+    nominal: 50000,
+    tipe: 'expense',
+    kategori: 'Kesehatan',
+    monthsAgo: 1,
+    dayOfMonth: 24,
+  ),
+  SeedTransaction(
+    judul: 'Transport bulan lalu',
+    nominal: 30000,
+    tipe: 'expense',
+    kategori: 'Transport',
+    monthsAgo: 1,
+    dayOfMonth: 26,
   ),
 ];

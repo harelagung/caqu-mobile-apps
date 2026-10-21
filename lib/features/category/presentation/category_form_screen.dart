@@ -1,3 +1,4 @@
+import 'package:caqu/core/utils/necessity_format.dart';
 import 'package:caqu/design/app_colors.dart';
 import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
@@ -40,6 +41,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
 
   late int _colorValue;
   late int _iconCode;
+  late int _tingkatKebutuhan;
   bool _saving = false;
 
   bool get _isEditing => widget.category != null;
@@ -51,6 +53,7 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
     _nama = TextEditingController(text: existing?.nama ?? '');
     _colorValue = existing?.colorValue ?? categoryColorOptions.first.toARGB32();
     _iconCode = existing?.iconCode ?? categoryIconOptions.first.codePoint;
+    _tingkatKebutuhan = existing?.tingkatKebutuhan ?? 3;
   }
 
   @override
@@ -127,6 +130,10 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
               const SizedBox(height: AppSpacing.sm),
               _iconGrid(),
               const SizedBox(height: AppSpacing.xl),
+              _sectionLabel(context, 'Tingkat kebutuhan'),
+              const SizedBox(height: AppSpacing.sm),
+              _necessityPicker(context),
+              const SizedBox(height: AppSpacing.xl),
               _saveButton(context),
             ],
           ),
@@ -194,6 +201,35 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
     );
   }
 
+  Widget _necessityPicker(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            for (var value = 1; value <= 5; value++)
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(right: value == 5 ? 0 : AppSpacing.xs),
+                  child: _NecessityOption(
+                    value: value,
+                    selected: _tingkatKebutuhan == value,
+                    onTap: () => setState(() => _tingkatKebutuhan = value),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          '${necessityLabel(_tingkatKebutuhan)}. Semakin tinggi tingkat kebutuhan, semakin '
+          'rendah prioritas penghematannya.',
+          style: AppTextStyles.bodySmall.copyWith(color: context.palette.textSecondary),
+        ),
+      ],
+    );
+  }
+
   Widget _saveButton(BuildContext context) => FilledButton(
     onPressed: _saving ? null : _save,
     style: FilledButton.styleFrom(
@@ -239,11 +275,17 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
             iconCode: _iconCode,
             colorValue: _colorValue,
             createdAt: DateTime.now().millisecondsSinceEpoch,
+            tingkatKebutuhan: _tingkatKebutuhan,
           ),
         );
       } else {
         await repo.update(
-          existing.copyWith(nama: nama, iconCode: _iconCode, colorValue: _colorValue),
+          existing.copyWith(
+            nama: nama,
+            iconCode: _iconCode,
+            colorValue: _colorValue,
+            tingkatKebutuhan: _tingkatKebutuhan,
+          ),
         );
       }
     });
@@ -335,6 +377,52 @@ class _Swatch extends StatelessWidget {
               child: selected
                   ? const Icon(Icons.check, size: 22, color: AppColors.textOnBrandPrimary)
                   : null,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NecessityOption extends StatelessWidget {
+  const _NecessityOption({
+    required this.value,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final int value;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Tingkat kebutuhan $value',
+      child: Material(
+        color: selected ? palette.focusBorder : palette.sheetElevated,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          onTap: onTap,
+          child: Container(
+            height: AppSizes.minTouchTarget,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              border: Border.all(
+                color: selected ? palette.focusBorder : palette.inputBorder,
+              ),
+            ),
+            child: Text(
+              '$value',
+              style: AppTextStyles.titleMedium.copyWith(
+                color: selected ? palette.focusForeground : palette.textPrimary,
+              ),
             ),
           ),
         ),

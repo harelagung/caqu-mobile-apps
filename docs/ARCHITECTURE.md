@@ -32,11 +32,12 @@ lib/
   core/
     db/
       app_database.dart       open, onCreate, onUpgrade, transaction helper
-      seed_data.dart          8 categories, 1 wallet, 12 sample transactions
+      seed_data.dart          10 categories, 1 wallet, 23 sample transactions over two months
     utils/
       currency_format.dart    int rupiah to "Rp 1.200.000"
       thousand_separator_formatter.dart  groups digits as they are typed
       date_format.dart        epoch millis to Indonesian labels, day grouping
+      necessity_format.dart   1–5 necessity labels
       app_version.dart        the pubspec version string for the Profile caption
 
   features/
@@ -72,6 +73,12 @@ lib/
       data/                   report_repository_sqflite.dart (aggregation SQL)
       presentation/           report_providers.dart, laporan_screen.dart,
                               report_donut_chart.dart, breakdown_style.dart
+    priority/
+      domain/                 saw_criterion.dart, saw_alternative.dart, saw_result.dart,
+                              saw_calculator.dart (pure Dart), priority_data.dart,
+                              priority_repository.dart
+      data/                   priority_repository_sqflite.dart (current and previous month)
+      presentation/           priority_providers.dart, priority_screen.dart
     receipt/
       domain/                 scanned_receipt.dart, scan_failure.dart, image_format.dart,
                               receipt_scan_repository.dart, scan_settings_repository.dart,
@@ -129,6 +136,9 @@ rules that apply.
 | `reportRepositoryProvider` | `Provider<ReportRepository>` | `ReportRepositorySqflite` |
 | `monthlySummaryProvider` | `FutureProvider<MonthlySummary>` | aggregation SQL |
 | `categoryBreakdownProvider` | `FutureProvider<List<CategoryBreakdown>>` | aggregation SQL |
+| `priorityRepositoryProvider` | `Provider<PriorityRepository>` | `PriorityRepositorySqflite` |
+| `priorityMonthProvider` | `NotifierProvider<PriorityMonthNotifier, DateTime>` | in memory, current month start |
+| `priorityDataProvider` | `FutureProvider<PriorityData>` | repository, watches transactions, categories, and month |
 | `scanSettingsRepositoryProvider` | `Provider<ScanSettingsRepository>` | shared preferences |
 | `receiptScanRepositoryProvider` | `Provider<ReceiptScanRepository>` | HTTP to the optional API |
 | `connectivityProvider` | `Provider<Connectivity>` | `connectivity_plus` |
@@ -208,7 +218,8 @@ Two trust boundaries, and only two:
 ## 6. Testing seams
 
 - **`domain/`** — pure Dart, tested directly. Monthly summary arithmetic, filter composition,
-  rupiah formatting, date grouping, the PIN hash check.
+  rupiah formatting, date grouping, the PIN hash check, and `SawCalculator`'s normalisation and
+  ranking.
 - **`data/`** — tested against `sqflite_common_ffi` with an in-memory database. Real SQL, real
   constraints, no device. This is the only way to catch the `ON DELETE SET NULL` behaviour
   actually doing its job.

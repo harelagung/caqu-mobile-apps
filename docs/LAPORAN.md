@@ -22,7 +22,10 @@ pencatat keuangan umumnya menyelesaikan ini dengan daftar atau catatan teks, yan
 memberi jawaban atas satu pertanyaan sederhana: *ke mana uang saya bulan ini?*
 
 Caqu menjawab pertanyaan itu dengan satu layar ringkasan bulanan dan laporan per kategori yang
-sudah dihitung. Seluruh data keuangan bersifat pribadi dan tetap di perangkat: aplikasi luring
+sudah dihitung. Di atas laporan itu, Caqu menambahkan **Prioritas Hemat**: perankingan kategori
+pengeluaran dengan metode **SAW** (*Simple Additive Weighting*), sehingga aplikasi tidak hanya
+mengatakan ke mana uang pergi, tetapi juga kategori mana yang paling masuk akal untuk ditekan
+bulan depan. Seluruh data keuangan bersifat pribadi dan tetap di perangkat: aplikasi luring
 secara default, dan satu-satunya penggunaan jaringan adalah scan struk opsional yang mati kecuali
 build diberi `CAQU_API_BASE_URL`. Aksesnya dikunci dengan PIN 4 digit.
 
@@ -31,9 +34,10 @@ build diberi `CAQU_API_BASE_URL`. Aksesnya dikunci dengan PIN 4 digit.
 Cakupan v1 sengaja dibatasi pada yang benar-benar dipakai sehari-hari:
 
 - Transaksi pengeluaran dan pemasukan, dengan tambah, ubah, hapus, dan undo
-- Delapan kategori bawaan plus kategori buatan sendiri
+- Sepuluh kategori bawaan plus kategori buatan sendiri
 - Dompet buatan pengguna, dengan saldo turunan per dompet
 - Ringkasan bulanan, laporan per kategori dan per dompet, serta scan struk opsional
+- Perankingan Prioritas Hemat dengan metode SAW dan bobot dari kuesioner
 - Mode tampilan (Otomatis/Terang/Gelap)
 - Profil, ganti PIN, dan hapus semua data
 
@@ -52,7 +56,7 @@ lib/
     db/       AppDatabase (SQFlite) + seedData
     utils/     format mata uang dan tanggal
   features/
-    auth/  category/  transaction/  wallet/  report/  receipt/
+    auth/  category/  transaction/  wallet/  report/  receipt/  priority/
       domain/        model, interface repository, use case (Dart murni)
       data/          implementasi SQFlite / shared_preferences / HTTP
       presentation/  provider Riverpod + layar
@@ -105,6 +109,9 @@ Ringkasan skema ada di `docs/DATABASE.md`. Tiga keputusan yang paling menentukan
   yang dipulihkan mendarat di posisi yang salah.
 - **`transaksi_item` dengan `ON DELETE CASCADE`.** Baris rincian belanja hasil scan ikut terhapus
   bersama transaksinya; kolom `is_fee` menandai satu baris sebagai biaya (pajak) yang tidak punya qty.
+- **`kategori.tingkat_kebutuhan` (1–5).** Tingkat kebutuhan adalah sifat kategori, bukan sifat satu
+  transaksi, dan menjadi kriteria C4 (cost) pada SAW. Nilai bawaan 3; migrasi v5 menambalnya lalu
+  mengisi ulang sepuluh kategori bawaan berdasarkan nama.
 
 Uang disimpan sebagai `int` rupiah tanpa desimal, tanggal sebagai epoch milidetik UTC, dan
 diformat ke teks hanya di lapisan UI.
@@ -121,7 +128,7 @@ Seluruh alur berikut dijalankan di emulator `Pixel_3a_XL_API_35` (Android API 35
 > **Cakupan.** Tabel ini adalah rekaman build T27. Fitur yang menyusul setelahnya — dompet ganda
 > (F06), periode dan grafik Laporan (F07–F09), mode gelap (T28), retema terang+teal, dan scan struk
 > (R00–R07) — belum diverifikasi ulang di perangkat; verifikasi terakhirnya masih tertunda pada
-> task R08. Yang bisa dibuktikan kode dan 292 test ada di §5.1.
+> task R08. Yang bisa dibuktikan kode dan 318 test ada di §5.1.
 
 | Alur | Hasil di perangkat | Bukti |
 |---|---|---|
@@ -144,9 +151,9 @@ Dua catatan hasil observasi di perangkat:
 
 ### 3.2 Daftar User Story
 
-Seluruh 12 user story pada `docs/PRD.md` (US-1 sampai US-12, termasuk US-9a) diimplementasikan.
+Seluruh 14 user story pada `docs/PRD.md` (US-1 sampai US-13, termasuk US-9a) diimplementasikan.
 Rincian kriteria penerimaan per story tercantum di `docs/PRD.md`; verifikasi otomatisnya tercakup
-dalam 292 test pada §5.1.
+dalam test suite pada §5.1.
 
 | Story | Ringkasan |
 |---|---|
@@ -163,6 +170,7 @@ dalam 292 test pada §5.1.
 | US-10 | Laporan per kategori dan per dompet |
 | US-11 | Profil dan pengaturan |
 | US-12 | Scan struk |
+| US-13 | Prioritas hemat dengan SAW |
 
 ### 3.3 Catatan Implementasi yang Menarik
 
@@ -200,6 +208,151 @@ navigasi milik shell tersebut. Keduanya memakai `SubRouteScaffold`, yang menahan
 yang tidak dipilih pengguna — dan mengembalikan pilihan tab ke shell, karena di sanalah state tab
 tinggal. `AppBottomNavBar` tetap satu widget; komentar di `app_shell.dart` yang mengklaim bar itu
 dideklarasikan tepat sekali diperbaiki.
+
+**Prioritas Hemat dihitung murni di Dart.** `SawCalculator` tidak mengimpor Flutter maupun SQFlite,
+sehingga normalisasi dan perankingan diuji tanpa widget tree. Layar Prioritas Hemat menampilkan
+ringkasan total, urutan kategori, dan bagian "Cara menghitung" yang bisa dibuka untuk melihat
+faktor, bobot, serta rincian angka asli dan nilai 0–1. Di HP rincian tampil sebagai kartu per
+kategori; tabel hanya dipakai pada layar lebar. Istilah teknis tetap dipakai di dokumen ini,
+sedangkan antarmuka aplikasi memakai bahasa sehari-hari. Metodenya dijelaskan di §3.4.
+
+### 3.4 Metode SAW pada Prioritas Hemat
+
+SAW (*Simple Additive Weighting*) memilih alternatif dengan skor tertimbang terbesar. Di Caqu,
+alternatifnya adalah kategori pengeluaran pada bulan yang dipilih, dan kriterianya diambil dari
+kuesioner 14 responden. Skor Likert C1–C4 adalah 57, 53, 52, dan 53; totalnya 215, sehingga
+bobotnya:
+
+```text
+w_j = skor_j / 215
+```
+
+`skor_j` adalah total skor Likert kriteria `j`, sedangkan 215 adalah jumlah keempat skor tersebut.
+Bobot yang dipakai: C1 0,2651; C2 0,2465; C3 0,2419; C4 0,2465.
+
+**Keterangan variabel**
+
+| Simbol | Arti |
+|---|---|
+| `i` | indeks kategori yang dibandingkan (alternatif) |
+| `j` | indeks kriteria: C1, C2, C3, atau C4 |
+| `n` | jumlah kategori yang punya pengeluaran pada bulan terpilih |
+| `x_ij` | nilai asli kategori `i` pada kriteria `j` |
+| `total_i` | total pengeluaran kategori `i` pada bulan terpilih |
+| `total_i_prev` | total pengeluaran kategori `i` pada bulan sebelumnya |
+| `total_month` | total seluruh pengeluaran pada bulan terpilih |
+| `count_i` | jumlah transaksi kategori `i` pada bulan terpilih |
+| `kebutuhan_i` | tingkat kebutuhan kategori `i`, skala 1–5 |
+| `max_i(x_ij)` | nilai terbesar pada kriteria `j` di antara semua kategori |
+| `min_i(x_ij)` | nilai terkecil pada kriteria `j` di antara semua kategori |
+| `r_ij` | nilai normalisasi kategori `i` pada kriteria `j`, rentang 0–1 |
+| `w_j` | bobot kriteria `j` |
+| `skor_j` | total skor Likert kriteria `j`: 57, 53, 52, dan 53 |
+| `V_i` | skor akhir kategori `i` |
+| `Σ` | penjumlahan untuk seluruh kriteria `j` |
+
+| Kode | Kriteria | Jenis | Bobot | Normalisasi |
+|---|---|---|---|---|
+| C1 | Porsi pengeluaran kategori terhadap total bulan | Benefit | 0,2651 | `r_i1 = x_i1 / max_i(x_i1)` |
+| C2 | Kenaikan nominal dibanding bulan sebelumnya | Benefit | 0,2465 | `r_i2 = x_i2 / max_i(x_i2)` |
+| C3 | Frekuensi transaksi kategori | Benefit | 0,2419 | `r_i3 = x_i3 / max_i(x_i3)` |
+| C4 | Tingkat kebutuhan kategori (1–5) | Cost | 0,2465 | `r_i4 = min_i(x_i4) / x_i4` |
+
+Rumus normalisasi dan skor akhirnya:
+
+```text
+Benefit (C1, C2, C3):
+r_ij = x_ij / max_i(x_ij)
+
+Cost (C4):
+r_ij = min_i(x_ij) / x_ij
+
+Skor akhir:
+V_i = Σ (w_j × r_ij)
+```
+
+Bentuk lengkap skor akhir untuk empat kriteria:
+
+```text
+V_i = (0,2651 × r_i1)
+    + (0,2465 × r_i2)
+    + (0,2419 × r_i3)
+    + (0,2465 × r_i4)
+```
+
+Nilai asli `x_ij` dihitung dari data bulan terpilih:
+
+- **C1:** `x_i1 = total_i / total_month`, yaitu porsi pengeluaran kategori terhadap total bulan.
+- **C2:** `x_i2 = max(0, total_i - total_i_prev)`, yaitu kenaikan nominal dibanding bulan sebelumnya.
+- **C3:** `x_i3 = count_i`, yaitu jumlah transaksi kategori pada bulan terpilih.
+- **C4:** `x_i4 = kebutuhan_i`, yaitu tingkat kebutuhan kategori pada skala 1–5.
+
+Langkah perhitungannya:
+
+1. Ambil setiap kategori yang punya pengeluaran pada bulan berjalan. Kategori yang hanya muncul
+   bulan lalu bukan alternatif, karena tidak ada pengeluaran yang bisa dihemat bulan ini.
+2. Susun nilai asli `x_ij` untuk setiap kategori dan kriteria.
+3. Normalisasi tiap kolom. Untuk C1–C3 (benefit), nilai dibagi nilai terbesar di kolom itu. Untuk
+   C4 (cost), nilai terkecil dibagi nilai sel. Pembagian dengan nol tidak terjadi karena kolom
+   yang kosong tidak menghasilkan alternatif.
+4. Hitung `V_i = Σ (w_j × r_ij)` untuk setiap kategori.
+5. Urutkan `V_i` menurun. Jika dua kategori seri, yang pengeluarannya lebih besar didahulukan; jika
+   masih seri, nama kategori dipakai agar urutannya deterministik.
+
+C2 memakai `max(0, total_i - total_i_prev)`, jadi kategori yang justru turun tidak mendapat nilai
+negatif. Jika bulan sebelumnya tidak punya pengeluaran sama sekali, C2 bernilai nol untuk semua
+kategori, bukan `0/0`. Jika bulan sebelumnya punya data tetapi kategori tertentu belum muncul,
+`total_i_prev` bernilai 0, sehingga seluruh pengeluaran kategori itu dihitung sebagai kenaikan.
+
+C1 memakai porsi, baik untuk perhitungan maupun tampilan. Jika memakai nominal, hasil `r` dan
+peringkatnya tetap sama karena `total_month` menjadi penyebut yang sama untuk semua kategori dan
+saling menghabiskan. Porsi dipilih agar nilai asli C1 mudah dibaca sebagai persentase.
+
+**Contoh perhitungan**
+
+Misalkan total pengeluaran bulan terpilih adalah Rp1.000.000 dan hanya ada dua kategori:
+
+| Kategori | `total_i` | `total_i_prev` | `count_i` | `kebutuhan_i` |
+|---|---:|---:|---:|---:|
+| A | 600.000 | 400.000 | 6 | 4 |
+| B | 400.000 | 500.000 | 4 | 2 |
+
+Nilai asli:
+
+| Kategori | `x_i1` (porsi) | `x_i2` (kenaikan) | `x_i3` (frekuensi) | `x_i4` (kebutuhan) |
+|---|---:|---:|---:|---:|
+| A | 0,6000 | 200.000 | 6 | 4 |
+| B | 0,4000 | 0 | 4 | 2 |
+
+Nilai normalisasi:
+
+| Kategori | `r_i1` | `r_i2` | `r_i3` | `r_i4` |
+|---|---:|---:|---:|---:|
+| A | 1,0000 | 1,0000 | 1,0000 | 0,5000 |
+| B | 0,6667 | 0,0000 | 0,6667 | 1,0000 |
+
+C2 kategori B bernilai 0 karena `max(0, 400.000 - 500.000) = 0`, bukan negatif. C4 memakai
+normalisasi cost, sehingga kebutuhan 2 mendapat nilai lebih tinggi daripada kebutuhan 4.
+
+Skor akhir:
+
+```text
+V_A = (0,2651 × 1,0000) + (0,2465 × 1,0000)
+    + (0,2419 × 1,0000) + (0,2465 × 0,5000)
+    = 0,8768
+
+V_B = (0,2651 × 0,6667) + (0,2465 × 0,0000)
+    + (0,2419 × 0,6667) + (0,2465 × 1,0000)
+    = 0,5845
+```
+
+Karena `V_A > V_B`, kategori A berada di peringkat pertama.
+
+Batasan metode yang perlu disebut saat presentasi: bobot dikunci dari kuesioner dan tidak bisa
+diubah pengguna, tingkat kebutuhan adalah sifat kategori (bukan per transaksi), dan SAW menganggap
+kriteria saling kompensatif — nilai rendah pada satu kriteria bisa ditutup kriteria lain. Rincian
+perhitungan di layar memperlihatkan nilai asli dan nilai 0–1 supaya asumsi itu bisa diperiksa.
+Spesifikasi metode dan keputusan bobot lengkap ada di `docs/features/saw/README.md`.
 
 ---
 
@@ -240,9 +393,9 @@ teks, serta keypad — sisanya memang latar.
 > **Perlu direkam ulang:** seluruh screenshot diambil dari build T27 (gelap+peach) dan sudah
 > mendahului retema terang+teal, mode gelap (T28), periode dan grafik Laporan (F07–F09), dompet
 > ganda (F06), serta scan struk. Layar yang benar-benar baru belum ada sama sekali — scan, pilihan
-> tema, dan Laporan dengan donut. `04-home.png` masih memuat search bar yang sudah dihapus, dan
-> `15-dompet.png`/`16-laporan.png` mendahului perbaikan bar navigasi maupun perubahan Laporan.
-> Semuanya perlu diambil ulang dari build final sebelum laporan ini dikumpulkan.
+> tema, Laporan dengan donut, dan Prioritas Hemat. `04-home.png` masih memuat search bar yang sudah
+> dihapus, dan `15-dompet.png`/`16-laporan.png` mendahului perbaikan bar navigasi maupun perubahan
+> Laporan. Semuanya perlu diambil ulang dari build final sebelum laporan ini dikumpulkan.
 
 ### 4.2 Ikon Launcher
 
@@ -279,11 +432,11 @@ namun langsung terlihat di perangkat.
 
 ```
 flutter analyze     → 0 issues
-flutter test        → 292 tests, semua lulus
+flutter test        → 318 tests, semua lulus
 flutter build apk --debug → APK terbentuk
 ```
 
-292 test mencakup pemformatan mata uang dan tanggal, parsing nominal, hashing PIN, repository
+318 test mencakup pemformatan mata uang dan tanggal, parsing nominal, hashing PIN, repository
 SQFlite, use case, provider Riverpod, serta widget test untuk setiap layar pada viewport
 393×785 dp — 39 dp lebih sempit daripada emulator, dipilih supaya batas sempit yang paling
 ber kecenderungan meluap ikut teruji.
@@ -309,10 +462,11 @@ Empat keterbatasan berikut perlu diketahui sebelum aplikasi dipakai:
    menyimpan salinan PIN di tempat lain dan tidak menyediakan pertanyaan pemulihan. Ini
    keputusan v2: pemulihan yang aman memerlukan pertukaran kunci yang belum ada di v1.
 
-2. **Dua belas transaksi contoh harus dihapus sebelum dipakai sungguhan.** Database terisi 12
-   transaksi contoh saat pertama kali dibuka, supaya aplikasi tidak terlihat kosong dan
-   laporan punya sesuatu untuk ditampilkan. Aplikasi menandainya dengan chip "Data contoh"
-   sebagai pengingat, tetapi penghapusannya tetap manual oleh pengguna.
+2. **Dua puluh tiga transaksi contoh harus dihapus sebelum dipakai sungguhan.** Database terisi 23
+   transaksi contoh saat pertama kali dibuka — bulan berjalan dan bulan sebelumnya — supaya
+   aplikasi tidak terlihat kosong, laporan punya sesuatu untuk ditampilkan, dan C2 pada SAW punya
+   pembanding nyata. Aplikasi menandainya dengan chip "Data contoh" sebagai pengingat, tetapi
+   penghapusannya tetap manual oleh pengguna.
 
 3. **Dua proyek lain di mesin ini tidak lagi bisa dibuild untuk Android.** Konsekuensi dari
    upgrade Flutter ke 3.47.5 pada T00, bukan cacat pada Caqu. `D:/android/presensi` dan
@@ -369,8 +523,9 @@ terpasang di `android/`:
 
 | Dokumen | Isi |
 |---|---|
-| `docs/PRD.md` | Product requirements, 12 user story, data model |
+| `docs/PRD.md` | Product requirements, 14 user story, data model |
 | `docs/DESIGN.md` | Token warna, tipografi, spasi, spesifikasi layar |
 | `docs/DATABASE.md` | DDL, ERD, rationale kolom dan indeks, katalog query |
 | `docs/ARCHITECTURE.md` | Aturan layer dan ketergantungan |
-| `docs/tasks/T00..T27.md` | Rincian 28 task beserta acceptance criteria |
+| `docs/features/saw/README.md` | Metode, kriteria, bobot, dan rumus SAW |
+| `docs/tasks/T00..T34.md` | Rincian task beserta acceptance criteria |

@@ -474,6 +474,49 @@ need `flutter test` green.
   the half-open end) and one widget test that taps Pemasukan and asserts the income total and the
   wallet row, over a seeded month that includes one income row`
 
+## SAW
+
+- [x] **T29** — Method, criteria, weights, and the task breakdown
+  `docs/features/saw/README.md` records the 14-respondent questionnaire, Likert totals
+  (57/53/52/53), fixed weights (0.2651/0.2465/0.2419/0.2465), benefit/cost directions,
+  normalisation, the porsi-vs-nominal equivalence, the C2 null rule, and the forced-choice
+  result as descriptive only · `docs/tasks/T29..T34.md` written before implementation
+- [x] **T30** — Schema v5, necessity, seed data, category form
+  `schemaVersion 5` · `kategori.tingkat_kebutuhan INTEGER NOT NULL DEFAULT 3 CHECK (1..5)` ·
+  migration case 4 adds the column behind a `PRAGMA table_info` guard and backfills the ten
+  seeded names · ten categories (Cicilan, Kebutuhan Keluarga added) and 23 transactions over
+  two months · current-month rows clamp at day 1 so an early-month install cannot push them
+  into the previous month · `Category.tingkatKebutuhan`, `necessityLabel`, and the 1–5 selector
+  on the category form · data tests green
+- [x] **T31** — Pure SAW domain
+  `SawCriterion` (C1 share, C2 increase, C3 frequency, C4 necessity/cost), `SawAlternative`
+  with nullable `previousExpense`, `SawResult`, `SawCalculator`, `PriorityData`,
+  `PriorityRepository` · normalisation and ranking in Dart with no Flutter or sqflite import ·
+  `test/saw_calculator_test.dart` covers weights, cost inversion, zero max, ties, empty input,
+  and the share/nominal equivalence
+- [x] **T32** — Priority repository and providers
+  `PriorityRepositorySqflite` reads current-month expense grouped by category and the previous
+  month in a second query · `previousExpense` is null when the previous month has no rows at all,
+  so C2 is 0 rather than `0/0`; a category that grew from zero in a month with data gets its full
+  current expense · uncategorised rows become "Tanpa Kategori" with necessity 3 · provider
+  watches the transaction list, category list, and selected month, with `retry: ... => null` ·
+  data tests green
+- [x] **T33** — Priority screen and Laporan entry
+  `PriorityScreen` with fixed month selector, summary, ranked rows, and a collapsible "Cara
+  menghitung" section · plain-language factors and 0–1 explanation, no method jargon in the UI ·
+  phones get per-category detail cards; 680 dp and wider gets the table, with no horizontal
+  scrolling · plain `SheetScreen` + `SheetBackButton`, not `SubRouteScaffold`, because it is pushed
+  from Laporan · `PriorityLink` in Laporan under both directions · six widget tests, including
+  narrow and wide layouts · analyze clean
+- [x] **T34** — Docs, fresh-install check, and final verification
+  `DATABASE.md` v5/DDL/ERD/column/query/migration · `PRD.md` US-13, necessity, 10 categories and
+  23 samples · `DESIGN.md` §5.8.1 and the category form · `AGENTS.md`, `README.md`,
+  `docs/LAPORAN.md`, and this file · fresh-install test asserts ≥6 alternatives, previous-month
+  data, and a non-zero C2 · `dart format` clean, `flutter analyze` 0 issues, `flutter test`
+  318 green, `flutter build apk --debug` built
+
+---
+
 ## Off-list
 
 - [x] **Retheme light + teal** — `analyze clean · 278 tests green (incl. 3 new ink tests) ·
@@ -507,11 +550,12 @@ need `flutter test` green.
 ## Before the demo
 
 - [ ] Start the emulator — `flutter emulators --launch Pixel_3a_XL_API_35`
-- [ ] Delete the 12 seeded sample transactions, or leave them and expect the "Data contoh" chip
+- [ ] Delete the 23 seeded sample transactions, or leave them and expect the "Data contoh" chip
 - [x] Confirm Sora is rendering and not silently falling back to Roboto — confirmed in T27, see
       `DESIGN.md` §7.4: bundled in the APK, in `FontManifest.json`, and the glyphs are Sora
 - [ ] Re-record the screenshots that the two T27 fixes invalidated: Home now shows a white search
       bar, and Dompet and Laporan now carry a bottom nav. `16-laporan.png` also predates F07, which
       added the period control and the donut and bar charts. `04-home.png`, `15-dompet.png` and
       `16-laporan.png` still show the old rendering
+- [ ] Add a Prioritas Hemat screenshot; the current 21 predate the SAW screen
 - [ ] `flutter build apk --release` if a release APK is required

@@ -30,12 +30,13 @@
 | Question | Decision |
 |---|---|
 | Home grid (4 tiles) | Pengeluaran · Pemasukan · Dompet · Laporan |
-| Scope tier | CRUD only. Budget, export, notifications, legal, and search are cut — see §6. |
+| Scope tier | CRUD plus a SAW savings ranking. Budget, export, notifications, legal, and search are cut — see §6. |
 | App lock | Off until the user turns it on in Profile. There is no first-run PIN. |
 | Multi-wallet | The user creates wallets; `DompetScreen` is a `ListView` and the form has a wallet picker. A row's figure is summed from `transaksi`, never read from `dompet.saldo`. See §5.7. |
 | Opening balance | Not offered. Balance is derived from transactions, so a stored opening figure is a second source of truth — `DATABASE.md` §3. |
 | Row tap on a transaction | Opens a read-only detail screen with Edit and Delete. Not inline edit, not a no-op. |
 | Default Riwayat period | Bulan Ini. |
+| Savings ranking | SAW over four criteria, with the questionnaire weights fixed in code. Reached from Laporan; see §5.8.1. |
 
 **The 4 Home tiles are not passive navigation.** Pengeluaran and Pemasukan open the transaction
 form with the type already set; Dompet and Laporan open their screens. This is a `[DECISION]` that
@@ -51,7 +52,7 @@ uses before it is built.**
 | Mode | Screens | Structure |
 |---|---|---|
 | **A — Brand Header + Sheet** | Home | Two `Expanded` halves at 50:50. The brand one carries the report summary and floats on it with no card; the sheet one carries the 2×2 action grid. This is Mode B's structure with a summary header instead of a title bar — Home stopped being a full brand canvas when the summary moved up and the tiles moved down. |
-| **B — Header + Sheet** | Riwayat, Dompet, Laporan, Profile | Top 18–22% is brand (status bar, page title, optional profile row). Below it one large sheet container with 32 px rounded top corners holds all content. |
+| **B — Header + Sheet** | Riwayat, Dompet, Laporan, Profile, Prioritas Hemat | Top 18–22% is brand (status bar, page title, optional profile row). Below it one large sheet container with 32 px rounded top corners holds all content. Prioritas Hemat is pushed from Laporan and carries a back arrow, not the bottom nav. |
 | **C — Full screen** | Lock, Create PIN, transaction form, category form, detail | Neither canvas. Full-bleed, one background, chosen to suit the task. |
 
 Pinch the two modes together and the app stops looking designed. Commit to one per screen.
@@ -783,6 +784,7 @@ Dial: ENERGY 1 / RHYTHM 1 / MOTION 1. Uniform and quiet, like the rest of the sh
 [sheet]
   direction segmented control: [Pengeluaran] [Pemasukan]
   row: custom-range dates (left) + "Pilih tanggal" trigger (right)
+  PriorityLink: "Prioritas Hemat" / "Lihat kategori yang perlu dihemat"  ->  §5.8.1
   hero, for the chosen direction:
     "Total pengeluaran" + amountSubtitle + "N kategori" | ring 132 dp
     or "Total pemasukan" + amountSubtitle + "N dompet" | ring 132 dp
@@ -825,6 +827,63 @@ ordered list, and it keeps the report on one accent instead of inventing a palet
 that has none. The ramp darkens rather than lightens: a step toward the sheet would fall below
 3:1.
 
+### 5.8.1 Prioritas Hemat (Mode B)
+
+Dial: ENERGY 1 / RHYTHM 1 / MOTION 1, the same quiet sheet as Laporan. Pushed from the
+`PriorityLink` on Laporan, with the back arrow returning to Laporan.
+
+```
+[brand header: back icon at the left, "Prioritas Hemat" centred]
+[sheet]
+  fixed row: <  Oktober 2026  >       next disabled on the current month
+  scroll:
+    summary card: "Total pengeluaran bulan ini", amount, "N kategori diurutkan",
+                  previous-month total or "Belum ada data bulan lalu..."
+    "Urutan prioritas"
+      "Paling atas berarti paling perlu diperhatikan."
+      rank badge | tinted category icon | name / "Rp … • N transaksi"
+    "Cara menghitung" collapsible:
+      four plain-language factors with their weight %
+      necessity note
+      "Angka 0–1…" explanation
+      "Rincian angka per kategori"
+        phone: one card per category with raw and 0–1 values
+        wide: Kategori | Porsi | Kenaikan | Frekuensi | Kebutuhan | Skor
+```
+
+**No `SubRouteScaffold` here.** Laporan is a pushed `SheetScreen` and its `SubRouteScaffold` keeps
+the floating nav visible; Priority is pushed one level deeper, so its route covers that bar.
+Adding another would be duplicated chrome. The back arrow is the one way out, and it returns to
+Laporan with its direction and period intact; the scroll view ends on the bottom safe inset rather
+than reserving a nav bar that is not there.
+
+The month selector is outside the `ListView`, so it stays live while the ranking and the details
+scroll under it. Its right arrow is disabled at the current month: a future month has no expense,
+and an empty ranking for a month that has not happened is noise rather than information.
+
+**The ranking comes first; the method is one tap away.** The summary answers "how much", then the
+ranked rows answer "where to start", and only then does "Cara menghitung" expose the four factors,
+their weights, and the numbers behind the order. The first screen uses plain labels — "Porsi
+pengeluaran", "Kenaikan dari bulan lalu", "Frekuensi transaksi", "Tingkat kebutuhan" — with no C1–C4
+codes and no method name. The academic vocabulary stays in the report, not in the app.
+
+**Scores are explained, not left bare.** A ranking row carries the rank, category, amount, and
+frequency; the four-decimal score lives in the per-category detail. The detail opens with a
+sentence that says what the scale means: values 0–1 compare a category with the highest value on
+that factor, and the final score closer to 1 means a higher priority. Keeping the exact score out
+of the row is what lets the ranking be read at a glance without asking the user to interpret
+`0,8521` first.
+
+**No horizontal table on phones.** The full table is 668 dp wide, while the test phone is 393 dp.
+Under 680 dp of content width the detail switches to one card per category: name and score, then
+Porsi, Kenaikan, Frekuensi, and Kebutuhan with the raw value followed by the 0–1 value. At 680 dp
+and above the table returns, but without a horizontal scroll view. The rank order and the method
+are identical on both layouts.
+
+The ranking row uses the same tinted category icon and `ink` rule as every other category surface
+(§3.1); "Tanpa Kategori" uses `uncategorisedStyle`. Rank 1 sits in a `focusBorder` circle, the rest
+in `segmentTrack`: the winner is marked, but the list does not turn into a podium.
+
 ### 5.9 Profile (Mode B)
 
 ```
@@ -863,8 +922,10 @@ nowhere is a promise the screen cannot keep.
 ### 5.10 Category list and form (Mode B / Mode C)
 
 List: rows of tinted icon, name, transaction count, chevron. Plus FAB.
-Form: name field, an 8-swatch colour row, a 40-icon grid, then save. The selected colour and
-icon preview live at the top so the choice is visible while picking.
+Form: name field, an 8-swatch colour row, a 40-icon grid, a 1–5 necessity selector, then save. The
+selected colour and icon preview live at the top so the choice is visible while picking. The
+necessity row shows the label ("Tidak dibutuhkan" … "Sangat dibutuhkan") and a sentence that C4 is
+a cost criterion, so the direction is not left to guesswork.
 
 ### 5.11 Profile actions (T23)
 
@@ -917,6 +978,7 @@ the shared widgets do not already say.
 | Riwayat filter sheet | 3 pill skeletons | `Semua` chip alone | one line, retry invalidates `categoryListProvider` |
 | Transaction form category | 14 dp spinner, no chevron | "Belum ada kategori" | "Gagal dimuat, ketuk untuk coba lagi" |
 | Category picker sheet | — | sentence explaining where to make one | — |
+| Prioritas Hemat | `LoadingState` "Menyusun urutan..." | `EmptyState` "Belum ada pengeluaran", month-aware body with "Pilih bulan lain atau catat pengeluaran dulu." | `ErrorState` "Urutan belum bisa dihitung.", retry invalidates `priorityDataProvider` |
 | Dompet | balance + 2 row skeletons | `EmptyState`, no action | `ErrorState` + inline retry on the balance |
 | Laporan | skeleton block | `EmptyState`, period-aware body | `ErrorState`, retry |
 | Category list | `LoadingState` | `EmptyState`, "Tambah Kategori" | `ErrorState` |

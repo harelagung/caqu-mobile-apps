@@ -168,10 +168,25 @@ void main() {
   });
 
   group('seed', () {
-    test('creates 8 categories, 1 wallet, 12 transactions', () async {
-      expect(await _count(db, 'kategori'), 8);
-      expect(await _count(db, 'dompet'), 1);
-      expect(await _count(db, 'transaksi'), 12);
+    test(
+      'creates the seeded categories, one wallet, and the sample transactions',
+      () async {
+        expect(await _count(db, 'kategori'), seedCategories.length);
+        expect(await _count(db, 'dompet'), 1);
+        expect(await _count(db, 'transaksi'), seedTransactions.length);
+      },
+    );
+
+    test('every seeded category has a necessity score between 1 and 5', () async {
+      final rows = await db.query('kategori');
+      expect(rows, hasLength(seedCategories.length));
+      expect(
+        rows.every((row) {
+          final value = row['tingkat_kebutuhan'] as int;
+          return value >= 1 && value <= 5;
+        }),
+        isTrue,
+      );
     });
 
     test('no sample points at a missing category', () async {
@@ -187,12 +202,12 @@ void main() {
       );
     });
 
-    test('samples sit in one month, so a period filter has content', () async {
+    test('samples span two months, so C2 has a previous period', () async {
       final rows = await db.rawQuery(
         "SELECT DISTINCT strftime('%Y-%m', tanggal/1000, 'unixepoch', 'localtime') AS m "
         'FROM transaksi',
       );
-      expect(rows, hasLength(1));
+      expect(rows, hasLength(2));
     });
 
     test('all sample amounts are positive, as the CHECK requires', () async {
@@ -201,12 +216,12 @@ void main() {
   });
 
   group('clearAllData', () {
-    test('empties transactions and the wallet, keeps 8 categories', () async {
+    test('empties transactions and the wallet, keeps the seeded categories', () async {
       await appDatabase.clearAllData();
 
       expect(await _count(db, 'transaksi'), 0);
       expect(await _count(db, 'dompet'), 0);
-      expect(await _count(db, 'kategori'), 8);
+      expect(await _count(db, 'kategori'), seedCategories.length);
     });
 
     test('the survivors are the seeded categories, matched by name', () async {
@@ -230,7 +245,7 @@ void main() {
 
       final rows = await db.query('kategori', columns: ['nama']);
       expect(rows.map((row) => row['nama']), isNot(contains('Kopi')));
-      expect(rows, hasLength(8));
+      expect(rows, hasLength(seedCategories.length));
     });
 
     test('a seeded category the user renamed is no longer recognised as seed', () async {
@@ -253,7 +268,7 @@ void main() {
 
       expect(await _count(db, 'transaksi'), 0);
       expect(await _count(db, 'dompet'), 0);
-      expect(await _count(db, 'kategori'), 8);
+      expect(await _count(db, 'kategori'), seedCategories.length);
     });
 
     test('a failure part way through leaves nothing half-deleted', () async {
@@ -274,9 +289,17 @@ void main() {
       // already gone by the time it aborts. Without the transaction wrapper they would stay gone.
       await expectLater(appDatabase.clearAllData(), throwsA(isA<DatabaseException>()));
 
-      expect(await _count(db, 'transaksi'), 12, reason: 'the sample rows must be back');
+      expect(
+        await _count(db, 'transaksi'),
+        seedTransactions.length,
+        reason: 'the sample rows must be back',
+      );
       expect(await _count(db, 'dompet'), 1, reason: 'the wallet was never removed');
-      expect(await _count(db, 'kategori'), 9, reason: 'the user category must be back');
+      expect(
+        await _count(db, 'kategori'),
+        seedCategories.length + 1,
+        reason: 'the user category must be back',
+      );
     });
 
     test('the failure is not a partial state a second call can finish', () async {
@@ -293,7 +316,7 @@ void main() {
 
       expect(await _count(db, 'transaksi'), 0);
       expect(await _count(db, 'dompet'), 0);
-      expect(await _count(db, 'kategori'), 8);
+      expect(await _count(db, 'kategori'), seedCategories.length);
     });
   });
 
@@ -510,6 +533,82 @@ CREATE TABLE transaksi_item (
       expect(rows, hasLength(1), reason: 'an additive column must not cost a row');
       expect(rows.first['is_fee'], 0, reason: 'an existing item is a good, not a fee');
     });
+
+    test(
+      'a version 4 database gains tingkat_kebutuhan and backfills seed names',
+      () async {
+        final dir = await Directory.systemTemp.createTemp('caqu_migrate_test');
+        final path = '${dir.path}/v4.db';
+        addTearDown(() async {
+          await dir.delete(recursive: true);
+        });
+
+        // Written by hand at version 4: the category table has no necessity column yet.
+        final legacy = await databaseFactoryFfi.openDatabase(
+          path,
+          options: OpenDatabaseOptions(
+            version: 4,
+            onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
+            onCreate: (db, version) async {
+              await db.execute('''
+CREATE TABLE kategori (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  nama        TEXT    NOT NULL COLLATE NOCASE UNIQUE,
+  icon_code   INTEGER NOT NULL,
+  color_value INTEGER NOT NULL,
+  created_at  INTEGER NOT NULL
+)''');
+              await db.execute(createDompetTable);
+              await db.execute(createTransaksiTable);
+              await db.execute(createTransaksiItemTable);
+              for (final statement in createIndexes) {
+                await db.execute(statement);
+              }
+              await db.execute(
+                'CREATE INDEX idx_item_transaksi ON transaksi_item(transaksi_id)',
+              );
+            },
+          ),
+        );
+        await legacy.insert('kategori', {
+          'nama': 'Makanan',
+          'icon_code': 1,
+          'color_value': 1,
+          'created_at': 1,
+        });
+        await legacy.insert('kategori', {
+          'nama': 'Milik Sendiri',
+          'icon_code': 2,
+          'color_value': 2,
+          'created_at': 1,
+        });
+        await legacy.close();
+
+        final migrated = AppDatabase(
+          databaseFactoryOverride: databaseFactoryFfi,
+          pathOverride: path,
+        );
+        final db = await migrated.database;
+        addTearDown(migrated.close);
+
+        final info = await db.rawQuery('PRAGMA table_info(kategori)');
+        expect(info.map((r) => r['name']), contains('tingkat_kebutuhan'));
+
+        final rows = await db.query('kategori');
+        expect(rows, hasLength(2), reason: 'the migration must not cost a category');
+        final byName = {for (final row in rows) row['nama'] as String: row};
+        expect(
+          byName['Makanan']!['tingkat_kebutuhan'],
+          5,
+          reason: 'a seeded name gets its questionnaire score back',
+        );
+        expect(
+          byName['Milik Sendiri']!['tingkat_kebutuhan'],
+          3,
+          reason: 'a user category stays at the default',
+        );
+      },
+    );
   });
 
   group('reopening', () {
@@ -524,7 +623,7 @@ CREATE TABLE transaksi_item (
         databaseFactoryOverride: databaseFactoryFfi,
         pathOverride: path,
       );
-      expect(await _count(await first.database, 'transaksi'), 12);
+      expect(await _count(await first.database, 'transaksi'), seedTransactions.length);
       await first.close();
 
       final second = AppDatabase(
@@ -533,7 +632,7 @@ CREATE TABLE transaksi_item (
       );
       expect(
         await _count(await second.database, 'transaksi'),
-        12,
+        seedTransactions.length,
         reason: 'the seed runs in onCreate only',
       );
       await second.close();

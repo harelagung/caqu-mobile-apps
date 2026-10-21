@@ -33,6 +33,8 @@ String groupLabelForKey(String key, DateTime now) {
 String formatTanggalPendek(DateTime date) =>
     DateFormat('d MMM yyyy', 'id_ID').format(date);
 
+String formatBulanTahun(DateTime date) => DateFormat('MMMM yyyy', 'id_ID').format(date);
+
 String formatTanggalPanjang(DateTime date) =>
     DateFormat('d MMMM yyyy', 'id_ID').format(date);
 

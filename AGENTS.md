@@ -4,9 +4,9 @@ Operating rules for any agent working in this repository. Read this before writi
 
 ## 1. Project
 
-**Caqu** (Catatan Saku) — offline personal expense tracker for Android.
-Local SQLite storage, 4-digit PIN lock. Offline by default; the only sanctioned network use
-is the optional receipt scan, off in builds without `CAQU_API_BASE_URL`.
+**Caqu** (Catatan Saku) — offline personal expense tracker for Android with a SAW-based savings
+ranking. Local SQLite storage, 4-digit PIN lock. Offline by default; the only sanctioned network
+use is the optional receipt scan, off in builds without `CAQU_API_BASE_URL`.
 
 | | |
 |---|---|
@@ -83,7 +83,7 @@ lib/
     db/          app_database.dart seed_data.dart
     utils/       currency_format.dart date_format.dart
   features/
-    auth/  category/  transaction/  wallet/  report/
+    auth/  category/  transaction/  wallet/  report/  priority/
       domain/        models + repository interfaces + use cases (pure Dart)
       data/          sqflite / shared_preferences implementations
       presentation/  Riverpod providers + screens

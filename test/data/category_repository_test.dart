@@ -1,4 +1,5 @@
 import 'package:caqu/core/db/app_database.dart';
+import 'package:caqu/core/db/seed_data.dart';
 import 'package:caqu/features/category/data/category_repository_sqflite.dart';
 import 'package:caqu/features/category/domain/category.dart';
 import 'package:caqu/features/category/domain/category_repository.dart';
@@ -38,9 +39,9 @@ void main() {
   );
 
   group('getAll', () {
-    test('returns the eight seeded categories', () async {
+    test('returns every seeded category', () async {
       final rows = await categories.getAll();
-      expect(rows, hasLength(8));
+      expect(rows, hasLength(seedCategories.length));
     });
 
     test('sorted by name, not by id', () async {

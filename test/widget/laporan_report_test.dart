@@ -26,12 +26,14 @@ void main() {
     expect(find.byType(LaporanScreen), findsOneWidget);
     expect(find.byType(ReportDonutChart), findsOneWidget);
     expect(find.text('Total pengeluaran'), findsOneWidget);
-    expect(find.textContaining('kategori'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^\d+ kategori$')), findsOneWidget);
 
     // Three named periods plus the separate custom trigger, and the direction pair above them.
     expect(find.text('Bulan Ini'), findsOneWidget);
     expect(find.text('Pemasukan'), findsOneWidget);
     expect(find.text('Pilih tanggal'), findsOneWidget);
+    expect(find.text('Prioritas Hemat'), findsOneWidget);
+    expect(find.text('Lihat kategori yang perlu dihemat'), findsOneWidget);
   }, timeout: const Timeout(Duration(seconds: 90)));
 
   testWidgets('switching to Pemasukan shows the income total grouped by wallet', (

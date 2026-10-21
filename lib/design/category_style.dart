@@ -65,6 +65,11 @@ const styleTagihan = CategoryStyle(
   color: AppColors.categoryTagihan,
   icon: Icons.receipt_long,
 );
+const styleCicilan = CategoryStyle(
+  color: AppColors.categoryTagihan,
+  icon: Icons.credit_card,
+);
+const styleKeluarga = CategoryStyle(color: AppColors.categoryKesehatan, icon: Icons.home);
 const styleKesehatan = CategoryStyle(
   color: AppColors.categoryKesehatan,
   icon: Icons.medical_services,
@@ -84,6 +89,8 @@ const seedCategoryStyles = <String, CategoryStyle>{
   'Transport': styleTransport,
   'Hiburan': styleHiburan,
   'Tagihan': styleTagihan,
+  'Cicilan': styleCicilan,
+  'Kebutuhan Keluarga': styleKeluarga,
   'Kesehatan': styleKesehatan,
   'Pendidikan': stylePendidikan,
   'Lainnya': styleLainnya,
