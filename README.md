@@ -6,7 +6,7 @@ penggunaan jaringan adalah scan struk opsional, yang mati kecuali `CAQU_API_BASE
 saat build.
 
 Laporan bulanan juga memberi peringkat kategori mana yang paling masuk akal untuk dihemat, memakai
-metode **SAW** (*Simple Additive Weighting*) dengan bobot dari kuesioner. Hasilnya bisa diperiksa:
+metode **SAW** (_Simple Additive Weighting_) dengan bobot dari kuesioner. Hasilnya bisa diperiksa:
 layar Prioritas Hemat menampilkan bobot, nilai asli, nilai ternormalisasi, dan skor `V`.
 
 Dibangun sebagai tugas coursework: aplikasi CRUD plus perankingan SAW. Rasional desain, keputusan
@@ -15,15 +15,15 @@ build dan jalan.
 
 ## Prasyarat
 
-| Tool | Versi | Catatan |
-|---|---|---|
-| Flutter | 3.47.5 (stable) | `flutter --version` harus sama persis |
-| Dart | 3.13.4 | Bawaan Flutter di atas |
-| JDK | 23.0.2 | `C:/Program Files/Java/jdk-23.0.2` |
-| Android SDK | compileSdk 36, minSdk 24, targetSdk 36 | |
-| Android Gradle Plugin | 9.1.0 | Butuh Gradle 9.x |
-| Gradle | 9.3.1 | Via wrapper; jangan instal terpisah |
-| Emulator | `Pixel_3a_XL_API_35` | 1080x2160 pada 400 dpi = 432x864 dp |
+| Tool                  | Versi                                  | Catatan                               |
+| --------------------- | -------------------------------------- | ------------------------------------- |
+| Flutter               | 3.47.5 (stable)                        | `flutter --version` harus sama persis |
+| Dart                  | 3.13.4                                 | Bawaan Flutter di atas                |
+| JDK                   | 23.0.2                                 | `C:/Program Files/Java/jdk-23.0.2`    |
+| Android SDK           | compileSdk 36, minSdk 24, targetSdk 36 |                                       |
+| Android Gradle Plugin | 9.1.0                                  | Butuh Gradle 9.x                      |
+| Gradle                | 9.3.1                                  | Via wrapper; jangan instal terpisah   |
+| Emulator              | `Pixel_3a_XL_API_35`                   | 1080x2160 pada 400 dpi = 432x864 dp   |
 
 Arahkan Flutter ke JDK secara eksplisit:
 
@@ -95,7 +95,7 @@ php artisan serve --host=0.0.0.0 --port=8000
 
 ```bash
 flutter emulators --launch Pixel_3a_XL_API_35
-flutter run --dart-define=CAQU_API_BASE_URL=http://10.0.2.2:8000
+flutter run --profile --dart-define=CAQU_API_BASE_URL=http://10.0.2.2:8000
 ```
 
 Tiga hal yang harus benar:
