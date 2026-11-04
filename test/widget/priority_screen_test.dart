@@ -87,6 +87,16 @@ void main() {
     expect(find.text(currentLabel), findsOneWidget);
   }, timeout: const Timeout(Duration(seconds: 90)));
 
+  testWidgets('a fresh default install shows the empty state', (tester) async {
+    await pumpCaquApp(tester);
+    await openPriority(tester);
+
+    expect(find.text('Belum ada pengeluaran'), findsOneWidget);
+    expect(find.textContaining('Pilih bulan lain'), findsOneWidget);
+    expect(find.text('Urutan prioritas'), findsNothing);
+    expect(find.text('Cara menghitung'), findsNothing);
+  }, timeout: const Timeout(Duration(seconds: 90)));
+
   testWidgets('an empty month shows the empty state instead of a zero ranking', (
     tester,
   ) async {

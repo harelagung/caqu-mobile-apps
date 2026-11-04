@@ -72,10 +72,11 @@ flutter emulators --launch Pixel_3a_XL_API_35   # jika tidak ada
 flutter run
 ```
 
-Peluncuran pertama meminta Anda membuat PIN. Database men-seed 10 kategori dan 23 transaksi contoh
-(bulan berjalan dan bulan sebelumnya) agar layar tidak kosong, laporan punya data, dan C2 pada SAW
-punya pembanding; baris contoh ditandai chip "Data contoh" dan sebaiknya dihapus sebelum pemakaian
-nyata — lihat seksi Keterbatasan di [`docs/LAPORAN.md`](docs/LAPORAN.md).
+Peluncuran pertama meminta Anda membuat PIN. Database men-seed 10 kategori dan satu dompet
+"Dompet Utama", tanpa transaksi. Data contoh untuk demo diaktifkan dengan
+`flutter run --dart-define=CAQU_DEMO_DATA=true`; pemasangan lama (sebelum T35) mungkin masih
+berisi 23 transaksi contoh dan dapat dibersihkan dengan "Hapus Semua Data" — lihat seksi
+Keterbatasan di [`docs/LAPORAN.md`](docs/LAPORAN.md).
 
 ## Scan struk opsional (API lokal)
 
@@ -135,7 +136,7 @@ Tiga hal di `android/` akan merusak build jika "dibersihkan". Semuanya disengaja
 ## Tes
 
 ```bash
-flutter test                                        # 318 tes
+flutter test                                        # 323 tes
 flutter test test/data/                             # sqflite_common_ffi, SQL asli
 flutter test test/saw_calculator_test.dart          # normalisasi dan perankingan SAW
 flutter test test/widget/create_transaction_flow_test.dart   # satu alur end-to-end

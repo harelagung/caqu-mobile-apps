@@ -7,10 +7,11 @@ const _transaksi = 'transaksi';
 
 const _primaryWalletName = 'Dompet Utama';
 
-/// Applied once, inside `onCreate`. Never re-applied: a later `onUpgrade` does not seed, and
+/// Applied once, inside `onCreate`. The categories and the wallet are always inserted; the sample
+/// transactions are optional demo data. Never re-applied: a later `onUpgrade` does not seed, and
 /// "Hapus Semua Data" does not either, because a reset that repopulated the sample rows would
 /// make that button a lie. See DATABASE.md 6.
-Future<void> seedDatabase(DatabaseExecutor db) async {
+Future<void> seedDatabase(DatabaseExecutor db, {required bool includeSamples}) async {
   final kategoriIds = <String, int>{};
   for (final category in seedCategories) {
     final id = await db.insert(_kategori, {
@@ -28,6 +29,8 @@ Future<void> seedDatabase(DatabaseExecutor db) async {
     'saldo': 0,
     'created_at': _now,
   });
+
+  if (!includeSamples) return;
 
   final today = _localToday();
   for (final sample in seedTransactions) {

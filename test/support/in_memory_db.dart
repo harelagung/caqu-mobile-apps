@@ -12,21 +12,22 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart' hide Transaction;
 /// executes SQLite in a background isolate and waits for a reply over a real port, which never
 /// arrives while the test's clock is frozen. `databaseFactoryFfiNoIsolate` runs the same SQL on
 /// this isolate, so the futures complete on the microtask queue `pump` already drains.
-Future<AppDatabase> openTestDatabase({DatabaseFactory? factory}) async {
+Future<AppDatabase> openTestDatabase({
+  DatabaseFactory? factory,
+  bool withSamples = false,
+}) async {
   sqfliteFfiInit();
   return AppDatabase(
     databaseFactoryOverride: factory ?? databaseFactoryFfi,
     pathOverride: inMemoryDatabasePath,
+    includeDemoData: withSamples,
   );
 }
 
-/// `onCreate` seeds sample transactions. The categories are wanted; the sample rows are not,
-/// because these tests assert absolute totals.
-Future<AppDatabase> openTestDatabaseWithoutSamples({DatabaseFactory? factory}) async {
-  final appDatabase = await openTestDatabase(factory: factory);
-  final db = await appDatabase.database;
-  await db.delete('transaksi');
-  return appDatabase;
+/// The categories and wallet without the demo transactions, which most tests do not want because
+/// they assert absolute totals.
+Future<AppDatabase> openTestDatabaseWithoutSamples({DatabaseFactory? factory}) {
+  return openTestDatabase(factory: factory, withSamples: false);
 }
 
 Future<int> findKategoriId(AppDatabase appDatabase, String nama) async {

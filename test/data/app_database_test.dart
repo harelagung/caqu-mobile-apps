@@ -18,6 +18,12 @@ void main() {
 
   tearDown(() => appDatabase.close());
 
+  Future<void> openDemoDatabase() async {
+    await appDatabase.close();
+    appDatabase = await openTestDatabase(withSamples: true);
+    db = await appDatabase.database;
+  }
+
   group('schema', () {
     test('creates all three tables', () async {
       final rows = await db.rawQuery(
@@ -121,6 +127,8 @@ void main() {
   });
 
   group('soft detach', () {
+    setUp(openDemoDatabase);
+
     test('deleting a category detaches rather than deletes', () async {
       final kategoriId =
           (await db.query(
@@ -168,14 +176,11 @@ void main() {
   });
 
   group('seed', () {
-    test(
-      'creates the seeded categories, one wallet, and the sample transactions',
-      () async {
-        expect(await _count(db, 'kategori'), seedCategories.length);
-        expect(await _count(db, 'dompet'), 1);
-        expect(await _count(db, 'transaksi'), seedTransactions.length);
-      },
-    );
+    test('creates the seeded categories and one wallet, but no transactions', () async {
+      expect(await _count(db, 'kategori'), seedCategories.length);
+      expect(await _count(db, 'dompet'), 1);
+      expect(await _count(db, 'transaksi'), 0);
+    });
 
     test('every seeded category has a necessity score between 1 and 5', () async {
       final rows = await db.query('kategori');
@@ -189,33 +194,43 @@ void main() {
       );
     });
 
-    test('no sample points at a missing category', () async {
-      expect(
-        await _count(
-          db,
-          'transaksi',
-          where:
-              'kategori_id IS NOT NULL '
-              'AND kategori_id NOT IN (SELECT id FROM kategori)',
-        ),
-        0,
-      );
-    });
+    group('demo samples', () {
+      setUp(openDemoDatabase);
 
-    test('samples span two months, so C2 has a previous period', () async {
-      final rows = await db.rawQuery(
-        "SELECT DISTINCT strftime('%Y-%m', tanggal/1000, 'unixepoch', 'localtime') AS m "
-        'FROM transaksi',
-      );
-      expect(rows, hasLength(2));
-    });
+      test('includeDemoData inserts the 23 sample transactions', () async {
+        expect(await _count(db, 'transaksi'), seedTransactions.length);
+      });
 
-    test('all sample amounts are positive, as the CHECK requires', () async {
-      expect(await _count(db, 'transaksi', where: 'nominal <= 0'), 0);
+      test('no sample points at a missing category', () async {
+        expect(
+          await _count(
+            db,
+            'transaksi',
+            where:
+                'kategori_id IS NOT NULL '
+                'AND kategori_id NOT IN (SELECT id FROM kategori)',
+          ),
+          0,
+        );
+      });
+
+      test('samples span two months, so C2 has a previous period', () async {
+        final rows = await db.rawQuery(
+          "SELECT DISTINCT strftime('%Y-%m', tanggal/1000, 'unixepoch', 'localtime') AS m "
+          'FROM transaksi',
+        );
+        expect(rows, hasLength(2));
+      });
+
+      test('all sample amounts are positive, as the CHECK requires', () async {
+        expect(await _count(db, 'transaksi', where: 'nominal <= 0'), 0);
+      });
     });
   });
 
   group('clearAllData', () {
+    setUp(openDemoDatabase);
+
     test('empties transactions and the wallet, keeps the seeded categories', () async {
       await appDatabase.clearAllData();
 
@@ -612,7 +627,7 @@ CREATE TABLE kategori (
   });
 
   group('reopening', () {
-    test('does not re-seed an existing database', () async {
+    test('does not re-seed demo data into an existing database', () async {
       final dir = await Directory.systemTemp.createTemp('caqu_db_test');
       final path = '${dir.path}/reopen.db';
       addTearDown(() async {
@@ -622,6 +637,7 @@ CREATE TABLE kategori (
       final first = AppDatabase(
         databaseFactoryOverride: databaseFactoryFfi,
         pathOverride: path,
+        includeDemoData: true,
       );
       expect(await _count(await first.database, 'transaksi'), seedTransactions.length);
       await first.close();
@@ -629,12 +645,35 @@ CREATE TABLE kategori (
       final second = AppDatabase(
         databaseFactoryOverride: databaseFactoryFfi,
         pathOverride: path,
+        includeDemoData: true,
       );
       expect(
         await _count(await second.database, 'transaksi'),
         seedTransactions.length,
         reason: 'the seed runs in onCreate only',
       );
+      await second.close();
+    });
+
+    test('a default database stays at zero transactions after reopening', () async {
+      final dir = await Directory.systemTemp.createTemp('caqu_db_test');
+      final path = '${dir.path}/reopen_empty.db';
+      addTearDown(() async {
+        await dir.delete(recursive: true);
+      });
+
+      final first = AppDatabase(
+        databaseFactoryOverride: databaseFactoryFfi,
+        pathOverride: path,
+      );
+      expect(await _count(await first.database, 'transaksi'), 0);
+      await first.close();
+
+      final second = AppDatabase(
+        databaseFactoryOverride: databaseFactoryFfi,
+        pathOverride: path,
+      );
+      expect(await _count(await second.database, 'transaksi'), 0);
       await second.close();
     });
   });

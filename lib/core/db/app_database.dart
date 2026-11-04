@@ -7,6 +7,8 @@ import 'seed_data.dart';
 /// `_migrate` at the same time.
 const schemaVersion = 5;
 
+const bool _demoDataFlag = bool.fromEnvironment('CAQU_DEMO_DATA');
+
 const _kategoriTable = 'kategori';
 const _dompetTable = 'dompet';
 const _transaksiTable = 'transaksi';
@@ -95,13 +97,18 @@ const createIndexes = [_indexTanggal, _indexKategori, _indexDompet, _indexTipe];
 /// One handle for the process lifetime. `sqflite` serialises access internally, so a second
 /// handle would be a second connection with its own transaction scope.
 class AppDatabase {
-  AppDatabase({this.databaseFactoryOverride, this.pathOverride});
+  AppDatabase({this.databaseFactoryOverride, this.pathOverride, bool? includeDemoData})
+    : includeDemoData = includeDemoData ?? _demoDataFlag;
 
   final DatabaseFactory? databaseFactoryOverride;
 
   /// Overrides the resolved database path. Tests pass `inMemoryDatabasePath` so each case gets a
   /// fresh database, or a temp file path when a case needs to close and reopen the same one.
   final String? pathOverride;
+
+  /// Whether `onCreate` also inserts the demo transactions. Defaults to the `CAQU_DEMO_DATA`
+  /// build flag, which is off unless `--dart-define=CAQU_DEMO_DATA=true` is passed.
+  final bool includeDemoData;
 
   Database? _db;
   Future<Database>? _opening;
@@ -129,7 +136,9 @@ class AppDatabase {
             await db.execute(statement);
           }
           await db.execute(_indexItem);
-          await db.transaction((txn) => seedDatabase(txn));
+          await db.transaction(
+            (txn) => seedDatabase(txn, includeSamples: includeDemoData),
+          );
         },
         onUpgrade: _migrate,
       ),

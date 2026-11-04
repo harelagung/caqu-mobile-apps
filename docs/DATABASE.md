@@ -654,13 +654,14 @@ migration ends up half-applied.
 process lifetime. `sqflite` serialises access internally and a second handle is a second
 connection with its own transaction scope.
 
-**Seed data is applied once, inside `onCreate`.** 10 categories, 1 wallet, and 23 sample
-transactions dated relative to install time: the current month plus enough of the previous month
-for C2 to have a real comparison. The two extra categories, Cicilan and Kebutuhan Keluarga, exist
-so the ranking has a spread of necessity values and a fixed monthly obligation. It runs in
-`onCreate` rather than in `onUpgrade` so it happens exactly once. The consequence — that the
-empty states are unreachable on a clean install — is dealt with explicitly in `PRD.md` §7 and
-`docs/tasks/T24.md`.
+**Seed data is applied once, inside `onCreate`.** The 10 categories and 1 wallet are always
+inserted. The 23 sample transactions are optional demo data: they are inserted only when
+`AppDatabase.includeDemoData` is true, which reads the build flag `CAQU_DEMO_DATA` and defaults to
+off. The demo rows are dated relative to install time — the current month plus enough of the
+previous month for C2 to have a real comparison. The two extra categories, Cicilan and Kebutuhan
+Keluarga, exist so the ranking has a spread of necessity values and a fixed monthly obligation.
+The seed runs in `onCreate` rather than in `onUpgrade` so it happens exactly once, and a default
+install reaches the empty states directly. `PRD.md` §7 records both cases.
 
 **Reset does not re-seed.** "Hapus Semua Data" empties `transaksi` and `dompet` and deletes every
 category except the seeded ones, and nothing repopulates them afterwards. A reset that brought the

@@ -510,10 +510,24 @@ need `flutter test` green.
   narrow and wide layouts · analyze clean
 - [x] **T34** — Docs, fresh-install check, and final verification
   `DATABASE.md` v5/DDL/ERD/column/query/migration · `PRD.md` US-13, necessity, 10 categories and
-  23 samples · `DESIGN.md` §5.8.1 and the category form · `AGENTS.md`, `README.md`,
+  23 demo samples · `DESIGN.md` §5.8.1 and the category form · `AGENTS.md`, `README.md`,
   `docs/LAPORAN.md`, and this file · fresh-install test asserts ≥6 alternatives, previous-month
   data, and a non-zero C2 · `dart format` clean, `flutter analyze` 0 issues, `flutter test`
   318 green, `flutter build apk --debug` built
+- [x] **T35** — Zero transactions on a fresh install (sample data behind a build flag)
+  `dart format clean · flutter analyze 0 issues · flutter test 323 green (318 + 5) ·
+  flutter build apk --debug built · fresh default install: 10 kategori, 1 dompet, 0 transaksi;
+  on-device Home, Riwayat, Laporan, and Prioritas Hemat all show their empty states ·
+  CAQU_DEMO_DATA=true build: 23 transaksi; on-device Prioritas Hemat ranks Belanja, Makanan,
+  Pendidikan, Cicilan, Hiburan, Kebutuhan Keluarga, Tagihan, Kesehatan, Transport ·
+  demo regression test pins the nine scores within 1e-4 · existing installs and
+  "Hapus Semua Data" unchanged`
+- [x] **T36** — Docs sync after T35
+  `docs only · flutter analyze 0 issues · flutter test 323 green · README, PRD, DATABASE, LAPORAN,
+  saw README, T34, and ARCHITECTURE now say a fresh install has 10 categories, 1 wallet and 0
+  transactions, with the 23 rows only under CAQU_DEMO_DATA · PRD risk marked mitigated by
+  default, residual older installs and demo builds · saw README title dropped "Masyarakat" and
+  gained the demo dataset table · old 23-row/chip claims remain only in historical task files`
 
 ---
 
@@ -550,7 +564,7 @@ need `flutter test` green.
 ## Before the demo
 
 - [ ] Start the emulator — `flutter emulators --launch Pixel_3a_XL_API_35`
-- [ ] Delete the 23 seeded sample transactions, or leave them and expect the "Data contoh" chip
+- [ ] Demo with `flutter run --dart-define=CAQU_DEMO_DATA=true`; a default install starts empty.
 - [x] Confirm Sora is rendering and not silently falling back to Roboto — confirmed in T27, see
       `DESIGN.md` §7.4: bundled in the APK, in `FontManifest.json`, and the glyphs are Sora
 - [ ] Re-record the screenshots that the two T27 fixes invalidated: Home now shows a white search

@@ -128,7 +128,7 @@ Seluruh alur berikut dijalankan di emulator `Pixel_3a_XL_API_35` (Android API 35
 > **Cakupan.** Tabel ini adalah rekaman build T27. Fitur yang menyusul setelahnya — dompet ganda
 > (F06), periode dan grafik Laporan (F07–F09), mode gelap (T28), retema terang+teal, dan scan struk
 > (R00–R07) — belum diverifikasi ulang di perangkat; verifikasi terakhirnya masih tertunda pada
-> task R08. Yang bisa dibuktikan kode dan 318 test ada di §5.1.
+> task R08. Yang bisa dibuktikan kode dan 323 test ada di §5.1.
 
 | Alur | Hasil di perangkat | Bukti |
 |---|---|---|
@@ -432,11 +432,11 @@ namun langsung terlihat di perangkat.
 
 ```
 flutter analyze     → 0 issues
-flutter test        → 318 tests, semua lulus
+flutter test        → 323 tests, semua lulus
 flutter build apk --debug → APK terbentuk
 ```
 
-318 test mencakup pemformatan mata uang dan tanggal, parsing nominal, hashing PIN, repository
+323 test mencakup pemformatan mata uang dan tanggal, parsing nominal, hashing PIN, repository
 SQFlite, use case, provider Riverpod, serta widget test untuk setiap layar pada viewport
 393×785 dp — 39 dp lebih sempit daripada emulator, dipilih supaya batas sempit yang paling
 ber kecenderungan meluap ikut teruji.
@@ -462,11 +462,12 @@ Empat keterbatasan berikut perlu diketahui sebelum aplikasi dipakai:
    menyimpan salinan PIN di tempat lain dan tidak menyediakan pertanyaan pemulihan. Ini
    keputusan v2: pemulihan yang aman memerlukan pertukaran kunci yang belum ada di v1.
 
-2. **Dua puluh tiga transaksi contoh harus dihapus sebelum dipakai sungguhan.** Database terisi 23
-   transaksi contoh saat pertama kali dibuka — bulan berjalan dan bulan sebelumnya — supaya
-   aplikasi tidak terlihat kosong, laporan punya sesuatu untuk ditampilkan, dan C2 pada SAW punya
-   pembanding nyata. Aplikasi menandainya dengan chip "Data contoh" sebagai pengingat, tetapi
-   penghapusannya tetap manual oleh pengguna.
+2. **Pemasangan baru tidak berisi transaksi contoh.** Database hanya men-seed 10 kategori dan satu
+   dompet "Dompet Utama", sehingga layar kosong sampai pengguna mencatat transaksi. Data contoh
+   (23 baris: 14 bulan berjalan, 9 bulan sebelumnya, 1 pemasukan) hanya muncul pada build demo
+   dengan `--dart-define=CAQU_DEMO_DATA=true`, dan itulah dataset simulasi pada laporan ini.
+   Pemasangan lama (sebelum T35) masih berisi 23 transaksi contoh yang dapat dihapus dengan
+   "Hapus Semua Data"; aplikasi tidak menandainya.
 
 3. **Dua proyek lain di mesin ini tidak lagi bisa dibuild untuk Android.** Konsekuensi dari
    upgrade Flutter ke 3.47.5 pada T00, bukan cacat pada Caqu. `D:/android/presensi` dan

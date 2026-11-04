@@ -177,7 +177,7 @@ As a user, I manage my identity in the app and reset it when needed.
 - The profile screen greets me by the name I set and shows my chosen avatar colour.
 - Given I clear the name and save, then the greeting falls back to "Halo" without a name.
 - "Ganti PIN" requires the current PIN before accepting a new one, and only exists while the lock is on.
-- "Hapus Semua Data" asks for confirmation, states exactly what is deleted, and does not restore the seeded sample data afterwards. It asks for the PIN only while the lock is on; with the lock off it says why there is no PIN rather than showing a field that would reject everything.
+- "Hapus Semua Data" asks for confirmation, states exactly what is deleted, and does not restore the demo sample data afterwards. It asks for the PIN only while the lock is on; with the lock off it says why there is no PIN rather than showing a field that would reject everything.
 - The app version is displayed from the package metadata, not hard-coded.
 
 ### US-12 Scan a receipt
@@ -256,16 +256,18 @@ Applied once when the database is created:
 - 10 categories: Makanan, Belanja, Transport, Hiburan, Tagihan, Cicilan, Kebutuhan Keluarga,
   Kesehatan, Pendidikan, Lainnya
 - 1 wallet: "Dompet Utama"
-- 23 sample transactions across the current and previous month so the summary card, the report,
-  and the SAW ranking have something to show on first launch. The previous-month rows give C2 a
-  real comparison, and the two extra categories (Cicilan, Kebutuhan Keluarga) add a fixed monthly
-  obligation and a high-necessity category to the ranking. The one sample income carries no
-  category, because the form does not offer one.
+- 0 transactions by default.
 
-Consequence: the empty states are not reachable on a clean install and must be covered by tests
-that inject empty state rather than by manual inspection. "Hapus Semua Data" is the one exception,
-and the only route to them on a device: it empties `transaksi` and `dompet`, so the Riwayat, the
-Dompet list, and the form's wallet row all go empty in a single action.
+A demo build (`--dart-define=CAQU_DEMO_DATA=true`) adds 23 sample transactions across the current
+and previous month so the summary card, the report, and the SAW ranking have something to show.
+The previous-month rows give C2 a real comparison, and the two extra categories (Cicilan,
+Kebutuhan Keluarga) add a fixed monthly obligation and a high-necessity category to the ranking.
+The one sample income carries no category, because the form does not offer one.
+
+Consequence: a clean install now reaches the empty states directly, so they are covered by widget
+tests on the default test database rather than by manual inspection. "Hapus Semua Data" still
+empties `transaksi` and `dompet`, so the Riwayat, the Dompet list, and the form's wallet row go
+empty in a single action.
 
 ## 8. Visual design summary
 
@@ -298,7 +300,7 @@ more saturated variants.
 | The lock is off by default, so anyone holding the phone can read the records | **Accepted trade-off, not mitigated.** The switch in Profile and the confirmation before turning it off both say so in words. A default-on lock was considered and rejected: it put a wall in front of a user who did not ask for one. |
 | With the lock off, "Hapus Semua Data" has no PIN guard | **Accepted trade-off, not mitigated.** A mis-tap is the only thing the PIN was separating there. Refusing the wipe until the lock came back was considered and rejected, because it would make a user's own data undeletable. |
 | A user who turns the lock off and then forgets the PIN never set one they forgot | Nothing to recover, by construction: turning it off deletes the hash and the salt. |
-| Seeded sample data mistaken for real records | **Unmitigated.** The "Data contoh" chip lived on the Home recent list, which is gone; nothing in the app now distinguishes a seeded row from the user's own. The intended fix is to restore the check — a `hasSeededSamples` read and a chip on Home's peach header — when someone wants the warning back. |
+| Seeded sample data mistaken for real records | **Mitigated by default.** A fresh install no longer seeds transactions; samples exist only in installs older than T35 and in builds made with `--dart-define=CAQU_DEMO_DATA=true`. Those two cases still have no in-app marker, so the residual risk is limited to them. |
 | PIN typed wrong with no recovery | Out of scope for v1; documented in `LAPORAN.md` as a known limitation. Adding a recovery question is the v2 fix. |
 | Two sibling Flutter projects broke from the SDK upgrade | Recorded in `AGENTS.md` §10; not this repo's concern. |
 

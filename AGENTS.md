@@ -52,6 +52,7 @@ flutter analyze                    # MUST be clean (0 issues) — this is a task
 flutter test                       # MUST be green for tasks that touch tests
 dart format --line-length 90 .     # formatting is not automatic; run before analyze
 flutter run                        # debug on attached device / emulator
+flutter run --dart-define=CAQU_DEMO_DATA=true   # demo build: 23 sample transactions
 flutter build apk --debug          # T27 only
 ```
 

@@ -1,8 +1,8 @@
 # SAW — Prioritas Penghematan Kategori
 
 Decision-support feature added for the final project *Sistem Pendukung Keputusan Penentuan
-Prioritas Penghematan Kategori Pengeluaran Masyarakat (Karyawan Dealer Honda Motor Duta Victory
-Raya Karawang) Menggunakan Metode Simple Additive Weighting (SAW)*.
+Prioritas Penghematan Kategori Pengeluaran Karyawan Dealer Honda Motor Duta Victory Raya Karawang
+Menggunakan Metode Simple Additive Weighting (SAW)*.
 
 ## 1. Decision problem
 
@@ -117,7 +117,27 @@ PriorityScreen
 
 `domain/` is pure Dart, so the calculator is tested without a database or widget tree.
 
-## 7. Limitations
+## 7. Demo dataset
+
+The 23 sample transactions are applied only with `--dart-define=CAQU_DEMO_DATA=true`: 14 rows in
+the running month, 9 in the previous month, and 1 income. They are the simulation dataset used in
+the course report, not data that ships in a default install.
+
+For the running month, the demo data ranks as follows. The weights are the Likert weights in §2.
+
+| Rank | Category | Score |
+|---|---|---|
+| 1 | Belanja | 0.7364 |
+| 2 | Makanan | 0.4418 |
+| 3 | Pendidikan | 0.4358 |
+| 4 | Cicilan | 0.3772 |
+| 5 | Hiburan | 0.3418 |
+| 6 | Kebutuhan Keluarga | 0.3378 |
+| 7 | Tagihan | 0.2397 |
+| 8 | Kesehatan | 0.1753 |
+| 9 | Transport | 0.1660 |
+
+## 8. Limitations
 
 - 14 respondents is a small sample; validity and reliability testing should be reported as a
   limitation.

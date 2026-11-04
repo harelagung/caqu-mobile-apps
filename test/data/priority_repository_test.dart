@@ -171,13 +171,20 @@ void main() {
   });
 
   group('fresh install', () {
-    test('the seeded two months produce a ranking with a real C2', () async {
-      await appDatabase.close();
-      final seeded = await openTestDatabase();
-      addTearDown(() => seeded.close());
-      final seededPriority = PriorityRepositorySqflite(seeded);
+    test('the default database has no ranking and no previous month', () async {
+      final data = await priority.forMonth(DateTime.now());
 
-      final data = await seededPriority.forMonth(DateTime.now());
+      expect(data.isEmpty, isTrue);
+      expect(data.results, isEmpty);
+      expect(data.hasPreviousMonthData, isFalse);
+    });
+
+    test('the demo two months produce a ranking with a real C2', () async {
+      final demo = await openTestDatabase(withSamples: true);
+      addTearDown(() => demo.close());
+      final demoPriority = PriorityRepositorySqflite(demo);
+
+      final data = await demoPriority.forMonth(DateTime.now());
 
       expect(data.results.length, greaterThanOrEqualTo(6));
       expect(data.hasPreviousMonthData, isTrue);
@@ -185,6 +192,37 @@ void main() {
         data.results.any((result) => result.raw[SawCriterion.increase]! > 0),
         isTrue,
       );
+    });
+
+    test('the demo data ranks the expected categories and scores', () async {
+      final demo = await openTestDatabase(withSamples: true);
+      addTearDown(() => demo.close());
+      final demoPriority = PriorityRepositorySqflite(demo);
+
+      final data = await demoPriority.forMonth(DateTime.now());
+
+      const expected = <(String, double)>[
+        ('Belanja', 0.7364),
+        ('Makanan', 0.4418),
+        ('Pendidikan', 0.4358),
+        ('Cicilan', 0.3772),
+        ('Hiburan', 0.3418),
+        ('Kebutuhan Keluarga', 0.3378),
+        ('Tagihan', 0.2397),
+        ('Kesehatan', 0.1753),
+        ('Transport', 0.1660),
+      ];
+
+      expect(data.results.map((result) => result.alternative.name).toList(), [
+        for (final row in expected) row.$1,
+      ]);
+      for (var index = 0; index < expected.length; index++) {
+        expect(
+          data.results[index].score,
+          closeTo(expected[index].$2, 1e-4),
+          reason: '${expected[index].$1} score must not drift from the report',
+        );
+      }
     });
   });
 }

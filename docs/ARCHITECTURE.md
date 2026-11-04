@@ -32,7 +32,7 @@ lib/
   core/
     db/
       app_database.dart       open, onCreate, onUpgrade, transaction helper
-      seed_data.dart          10 categories, 1 wallet, 23 sample transactions over two months
+      seed_data.dart          10 categories, 1 wallet; 23 demo rows with CAQU_DEMO_DATA
     utils/
       currency_format.dart    int rupiah to "Rp 1.200.000"
       thousand_separator_formatter.dart  groups digits as they are typed
@@ -228,8 +228,8 @@ Two trust boundaries, and only two:
   available for the repository interface if a widget test needs a stub, but prefer the real
   in-memory database — it is faster to trust and no slower to run.
 
-Empty states are not reachable on a clean install because the database is seeded. Tests that
-need one construct the empty state directly rather than deleting the seed.
+A clean install seeds no transactions, so the empty states are the default and are tested against
+the default database. Tests that need sample rows opt in with `withSamples: true`.
 
 ## 7. Known external issue
 
