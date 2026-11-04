@@ -1,5 +1,11 @@
 # Laporan Verifikasi T35 dan T36
 
+> **Pembaruan dataset demo.** Setelah laporan ini dibuat, data contoh diperbarui menjadi 11
+> kategori dan 90 transaksi (30 per bulan selama tiga bulan, masing-masing dengan gaji
+> Rp 5.000.000). Bagian yang menggambarkan keadaan data saat ini (§3, §4, §5, dan §7.5) sudah
+> disesuaikan. Suite saat ini berisi 324 tes. Keluaran perintah historis pada §1 dan tabel grep
+> §7.4 dipertahankan sebagai bukti saat laporan itu dibuat.
+
 ## 1. Lingkungan dan perintah
 
 **Status: LULUS**
@@ -200,22 +206,22 @@ await db.transaction(
 );
 ```
 
-`seedCategories` dan `seedTransactions` tidak berubah. Diff `seed_data.dart` hanya menunjukkan perubahan komentar, signature, dan early return; tidak ada elemen daftar yang tersentuh.
+Pada T35, `seedCategories` dan `seedTransactions` tidak berubah; diff `seed_data.dart` hanya menunjukkan perubahan komentar, signature, dan early return. Setelah pembaruan dataset demo, `seedCategories` kini berisi 11 kategori (tambah Tempat Tinggal) dan `seedTransactions` berisi 90 baris.
 
-Jumlah data diperoleh dari tes sementara dan tes permanen:
+Jumlah data saat ini:
 
 ```text
-DEFAULT_COUNTS kategori=10 dompet=1 transaksi=0
-DEMO_COUNTS kategori=10 dompet=1 transaksi=23
+DEFAULT_COUNTS kategori=11 dompet=1 transaksi=0
+DEMO_COUNTS kategori=11 dompet=1 transaksi=90
 ```
 
 Tes permanen juga menegaskan hal yang sama:
 
-- `test/data/app_database_test.dart:179-183` — default: `seedCategories.length`, 1 wallet, 0 transaksi.
-- `test/data/app_database_test.dart:200-202` — `includeDemoData: true`: `seedTransactions.length`.
+- `test/data/app_database_test.dart` grup `seed` — default: `seedCategories.length` (11), 1 wallet, 0 transaksi.
+- `test/data/app_database_test.dart` grup `demo samples` — `includeDemoData: true`: `seedTransactions.length` (90), tiga bulan, dan tiap bulan punya gaji Rp 5.000.000 dengan surplus Rp 500.000–1.000.000.
 
-Pemasangan default: **10 kategori, 1 dompet, 0 transaksi**.
-Pemasangan demo: **10 kategori, 1 dompet, 23 transaksi**.
+Pemasangan default: **11 kategori, 1 dompet, 0 transaksi**.
+Pemasangan demo: **11 kategori, 1 dompet, 90 transaksi**.
 
 Jalur upgrade:
 
@@ -234,15 +240,17 @@ Nilai yang diharapkan dan toleransi:
 
 ```dart
 const expected = <(String, double)>[
-  ('Belanja', 0.7364),
-  ('Makanan', 0.4418),
-  ('Pendidikan', 0.4358),
-  ('Cicilan', 0.3772),
-  ('Hiburan', 0.3418),
-  ('Kebutuhan Keluarga', 0.3378),
-  ('Tagihan', 0.2397),
-  ('Kesehatan', 0.1753),
-  ('Transport', 0.1660),
+  ('Tagihan', 0.6068),
+  ('Makanan', 0.6056),
+  ('Tempat Tinggal', 0.3662),
+  ('Transport', 0.3644),
+  ('Hiburan', 0.3465),
+  ('Belanja', 0.3171),
+  ('Kesehatan', 0.2732),
+  ('Cicilan', 0.2590),
+  ('Kebutuhan Keluarga', 0.2514),
+  ('Lainnya', 0.2209),
+  ('Pendidikan', 0.2062),
 ];
 ...
 expect(
@@ -252,35 +260,37 @@ expect(
 );
 ```
 
-`git diff HEAD -- test/data/priority_repository_test.dart` menunjukkan sembilan pasangan nama/skor di atas sama dengan tabel T35, dengan toleransi `1e-4`.
-
 Hasil tes sementara:
 
 | Rank | Kategori | Skor | C1 porsi | C2 kenaikan (Rp) | C3 frekuensi | C4 kebutuhan | C1 norm | C2 norm | C3 norm | C4 norm |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | Belanja | 0.736408 | 0.281893 | 285000 | 1 | 3 | 1.000000 | 1.000000 | 0.250000 | 0.666667 |
-| 2 | Makanan | 0.441797 | 0.061728 | 50000 | 4 | 5 | 0.218978 | 0.175439 | 1.000000 | 0.400000 |
-| 3 | Pendidikan | 0.435769 | 0.203704 | 0 | 2 | 4 | 0.722628 | 0.000000 | 0.500000 | 0.500000 |
-| 4 | Cicilan | 0.377229 | 0.205761 | 0 | 1 | 4 | 0.729927 | 0.000000 | 0.250000 | 0.500000 |
-| 5 | Hiburan | 0.341806 | 0.037037 | 0 | 1 | 2 | 0.131387 | 0.000000 | 0.250000 | 1.000000 |
-| 6 | Kebutuhan Keluarga | 0.337773 | 0.144033 | 50000 | 1 | 5 | 0.510949 | 0.175439 | 0.250000 | 0.400000 |
-| 7 | Tagihan | 0.239724 | 0.041152 | 20000 | 1 | 4 | 0.145985 | 0.070175 | 0.250000 | 0.500000 |
-| 8 | Kesehatan | 0.175329 | 0.017284 | 0 | 1 | 5 | 0.061314 | 0.000000 | 0.250000 | 0.400000 |
-| 9 | Transport | 0.166041 | 0.007407 | 0 | 1 | 5 | 0.026277 | 0.000000 | 0.250000 | 0.400000 |
+| 1 | Tagihan | 0.606764 | 0.102445 | 10000 | 4 | 4 | 0.437811 | 1.000000 | 0.500000 | 0.500000 |
+| 2 | Makanan | 0.605600 | 0.233993 | 0 | 8 | 5 | 1.000000 | 0.000000 | 1.000000 | 0.400000 |
+| 3 | Tempat Tinggal | 0.366240 | 0.209546 | 0 | 1 | 5 | 0.895522 | 0.000000 | 0.125000 | 0.400000 |
+| 4 | Transport | 0.364435 | 0.074505 | 0 | 6 | 5 | 0.318408 | 0.000000 | 0.750000 | 0.400000 |
+| 5 | Hiburan | 0.346542 | 0.034924 | 0 | 2 | 2 | 0.149254 | 0.000000 | 0.250000 | 1.000000 |
+| 6 | Belanja | 0.317132 | 0.081490 | 0 | 2 | 3 | 0.348259 | 0.000000 | 0.250000 | 0.666667 |
+| 7 | Kesehatan | 0.273190 | 0.018626 | 5000 | 1 | 5 | 0.079602 | 0.500000 | 0.125000 | 0.400000 |
+| 8 | Cicilan | 0.259000 | 0.093132 | 0 | 1 | 4 | 0.398010 | 0.000000 | 0.125000 | 0.500000 |
+| 9 | Kebutuhan Keluarga | 0.251398 | 0.081490 | 0 | 2 | 5 | 0.348259 | 0.000000 | 0.250000 | 0.400000 |
+| 10 | Lainnya | 0.220949 | 0.023283 | 0 | 1 | 3 | 0.099502 | 0.000000 | 0.125000 | 0.666667 |
+| 11 | Pendidikan | 0.206244 | 0.046566 | 0 | 1 | 4 | 0.199005 | 0.000000 | 0.125000 | 0.500000 |
 
 Perbandingan dengan nilai yang diharapkan:
 
 | Kategori | Diharapkan | Aktual | Selisih |
 |---|---:|---:|---:|
-| Belanja | 0.7364 | 0.736408 | 0.000008 |
-| Makanan | 0.4418 | 0.441797 | 0.000003 |
-| Pendidikan | 0.4358 | 0.435769 | 0.000031 |
-| Cicilan | 0.3772 | 0.377229 | 0.000029 |
-| Hiburan | 0.3418 | 0.341806 | 0.000006 |
-| Kebutuhan Keluarga | 0.3378 | 0.337773 | 0.000027 |
-| Tagihan | 0.2397 | 0.239724 | 0.000024 |
-| Kesehatan | 0.1753 | 0.175329 | 0.000029 |
-| Transport | 0.1660 | 0.166041 | 0.000041 |
+| Tagihan | 0.6068 | 0.606764 | 0.000036 |
+| Makanan | 0.6056 | 0.605600 | 0.000000 |
+| Tempat Tinggal | 0.3662 | 0.366240 | 0.000040 |
+| Transport | 0.3644 | 0.364435 | 0.000035 |
+| Hiburan | 0.3465 | 0.346542 | 0.000042 |
+| Belanja | 0.3171 | 0.317132 | 0.000032 |
+| Kesehatan | 0.2732 | 0.273190 | 0.000010 |
+| Cicilan | 0.2590 | 0.259000 | 0.000000 |
+| Kebutuhan Keluarga | 0.2514 | 0.251398 | 0.000002 |
+| Lainnya | 0.2209 | 0.220949 | 0.000049 |
+| Pendidikan | 0.2062 | 0.206244 | 0.000044 |
 
 Semua selisih di bawah `1e-4`. Tidak ada perbedaan yang perlu dilaporkan.
 
@@ -288,22 +298,24 @@ Total dan jumlah transaksi:
 
 ```text
 MONTH=2026-11
-TOTAL_CURRENT=2430000
-TOTAL_PREVIOUS=2210000
+TOTAL_CURRENT=4295000
+TOTAL_PREVIOUS=4300000
 HAS_PREVIOUS_MONTH_DATA=true
 ```
 
 | Kategori | Jumlah transaksi | Total |
 |---|---:|---:|
-| Belanja | 1 | 685000 |
-| Cicilan | 1 | 500000 |
-| Pendidikan | 2 | 495000 |
-| Kebutuhan Keluarga | 1 | 350000 |
-| Makanan | 4 | 150000 |
-| Tagihan | 1 | 100000 |
-| Hiburan | 1 | 90000 |
-| Kesehatan | 1 | 42000 |
-| Transport | 1 | 18000 |
+| Tagihan | 4 | 440000 |
+| Makanan | 8 | 1005000 |
+| Tempat Tinggal | 1 | 900000 |
+| Transport | 6 | 320000 |
+| Hiburan | 2 | 150000 |
+| Belanja | 2 | 350000 |
+| Kesehatan | 1 | 80000 |
+| Cicilan | 1 | 400000 |
+| Kebutuhan Keluarga | 2 | 350000 |
+| Lainnya | 1 | 100000 |
+| Pendidikan | 1 | 200000 |
 
 Tes sementara sudah dihapus. `git status` tidak lagi memuat `tmp_report_test.dart`.
 
@@ -402,7 +414,7 @@ _ => 'Sangat dibutuhkan',
 
 Sumber: `lib/core/utils/necessity_format.dart:3-8`. Nilai 5 memakai label `Sangat dibutuhkan`.
 
-Sepuluh kategori bawaan:
+Sebelas kategori bawaan:
 
 | Kategori | Necessity |
 |---|---:|
@@ -413,37 +425,14 @@ Sepuluh kategori bawaan:
 | Tagihan | 4 |
 | Cicilan | 4 |
 | Kebutuhan Keluarga | 5 |
+| Tempat Tinggal | 5 |
 | Kesehatan | 5 |
 | Pendidikan | 4 |
 | Lainnya | 3 |
 
-Dua puluh tiga baris data demo:
-
-| No | Judul | Nominal | Tipe | Kategori | Bulan |
-|---:|---|---:|---|---|---|
-| 1 | Makan siang warung | 28000 | expense | Makanan | berjalan |
-| 2 | Kopi susu | 22000 | expense | Makanan | berjalan |
-| 3 | Ojek ke kampus | 18000 | expense | Transport | berjalan |
-| 4 | Beliebook | 145000 | expense | Pendidikan | berjalan |
-| 5 | Belanja bulanan | 685000 | expense | Belanja | berjalan |
-| 6 | Bilig pulsa | 100000 | expense | Tagihan | berjalan |
-| 7 | Nonton bioskop | 90000 | expense | Hiburan | berjalan |
-| 8 | Obat headache | 42000 | expense | Kesehatan | berjalan |
-| 9 | Kelas desain | 350000 | expense | Pendidikan | berjalan |
-| 10 | Makan malam | 65000 | expense | Makanan | berjalan |
-| 11 | Kerja part time | 2500000 | income | — | berjalan |
-| 12 | Jajan sore | 35000 | expense | Makanan | berjalan |
-| 13 | Angsuran motor | 500000 | expense | Cicilan | berjalan |
-| 14 | Belanja kebutuhan rumah | 350000 | expense | Kebutuhan Keluarga | berjalan |
-| 15 | Belanja bulan lalu | 400000 | expense | Belanja | lalu |
-| 16 | Angsuran bulan lalu | 500000 | expense | Cicilan | lalu |
-| 17 | Kelas bulan lalu | 600000 | expense | Pendidikan | lalu |
-| 18 | Kebutuhan rumah bulan lalu | 300000 | expense | Kebutuhan Keluarga | lalu |
-| 19 | Makan bulan lalu | 100000 | expense | Makanan | lalu |
-| 20 | Tagihan bulan lalu | 80000 | expense | Tagihan | lalu |
-| 21 | Hiburan bulan lalu | 150000 | expense | Hiburan | lalu |
-| 22 | Obat bulan lalu | 50000 | expense | Kesehatan | lalu |
-| 23 | Transport bulan lalu | 30000 | expense | Transport | lalu |
+Sembilan puluh baris data demo: 30 baris di bulan berjalan dan 30 baris di masing-masing dua bulan
+sebelumnya. Tiap bulan berisi satu gaji Rp 5.000.000. Rincian nominal ada di
+`lib/core/db/seed_data.dart`, dan ringkasan bulan berjalan ada di §4.
 
 ## 6. Kegunaan pada pemasangan baru
 
@@ -548,7 +537,7 @@ $ grep -rn -i -E "23 (transaksi|sample)|twenty-three|dua puluh tiga|Data contoh"
 27 matches in 11 files
 ```
 
-**GAGAL secara harfiah**, karena hasilnya bukan hanya baris yang menyatakan data demo di balik flag. Rincian:
+**GAGAL secara harfiah**, karena hasilnya bukan hanya baris yang menyatakan data demo di balik flag. Tabel di bawah adalah snapshot saat laporan dibuat; setelah pembaruan dataset, dokumen aktif memakai 11 kategori/90 transaksi, sedangkan angka 10/23 di tabel ini dipertahankan sebagai bukti historis. Rincian:
 
 | Lokasi | Isi | Penilaian |
 |---|---|---|
@@ -586,11 +575,11 @@ Dokumen aktif (`README`, `PRD`, `DATABASE`, `LAPORAN`, `saw/README`, `AGENTS`, `
 
 ```text
 $ grep -n "Demo dataset\|^| Rank\|^|---\|^| 1 \|^| 2 " docs/features/saw/README.md
-20:## 7. Demo dataset
-128:| Rank | Category | Score |
-129:|---|---|---|
-130:| 1 | Belanja | 0.7364 |
-131:| 2 | Makanan | 0.4418 |
+120:## 7. Demo dataset
+129:| Rank | Category | Score |
+130:|---|---|---|
+131:| 1 | Tagihan | 0.6068 |
+132:| 2 | Makanan | 0.6056 |
 ```
 
 Kutipan bagian:
@@ -598,16 +587,17 @@ Kutipan bagian:
 ```markdown
 ## 7. Demo dataset
 
-The 23 sample transactions are applied only with `--dart-define=CAQU_DEMO_DATA=true`: 14 rows in
-the running month, 9 in the previous month, and 1 income. They are the simulation dataset used in
-the course report, not data that ships in a default install.
+The 90 sample transactions are applied only with `--dart-define=CAQU_DEMO_DATA=true`: 30 rows in
+the running month and 30 in each of the two previous months. Each month has one Rp 5.000.000
+salary and about Rp 4.3 million of expenses. They are the simulation dataset used in the course
+report, not data that ships in a default install.
 
 | Rank | Category | Score |
 |---|---|---|
-| 1 | Belanja | 0.7364 |
+| 1 | Tagihan | 0.6068 |
 ```
 
-**LULUS** — judul dan tabel peringkat ada, dan sembilan skornya sama dengan tabel T35.
+**LULUS** — judul dan tabel peringkat ada, dan sebelas skornya sama dengan tabel §4.
 
 ### 7.6 Klaim PIN di README
 

@@ -34,7 +34,7 @@ build diberi `CAQU_API_BASE_URL`. Aksesnya dikunci dengan PIN 4 digit.
 Cakupan v1 sengaja dibatasi pada yang benar-benar dipakai sehari-hari:
 
 - Transaksi pengeluaran dan pemasukan, dengan tambah, ubah, hapus, dan undo
-- Sepuluh kategori bawaan plus kategori buatan sendiri
+- Sebelas kategori bawaan plus kategori buatan sendiri
 - Dompet buatan pengguna, dengan saldo turunan per dompet
 - Ringkasan bulanan, laporan per kategori dan per dompet, serta scan struk opsional
 - Perankingan Prioritas Hemat dengan metode SAW dan bobot dari kuesioner
@@ -111,7 +111,7 @@ Ringkasan skema ada di `docs/DATABASE.md`. Tiga keputusan yang paling menentukan
   bersama transaksinya; kolom `is_fee` menandai satu baris sebagai biaya (pajak) yang tidak punya qty.
 - **`kategori.tingkat_kebutuhan` (1–5).** Tingkat kebutuhan adalah sifat kategori, bukan sifat satu
   transaksi, dan menjadi kriteria C4 (cost) pada SAW. Nilai bawaan 3; migrasi v5 menambalnya lalu
-  mengisi ulang sepuluh kategori bawaan berdasarkan nama.
+  mengisi ulang sebelas kategori bawaan berdasarkan nama.
 
 Uang disimpan sebagai `int` rupiah tanpa desimal, tanggal sebagai epoch milidetik UTC, dan
 diformat ke teks hanya di lapisan UI.
@@ -128,7 +128,7 @@ Seluruh alur berikut dijalankan di emulator `Pixel_3a_XL_API_35` (Android API 35
 > **Cakupan.** Tabel ini adalah rekaman build T27. Fitur yang menyusul setelahnya — dompet ganda
 > (F06), periode dan grafik Laporan (F07–F09), mode gelap (T28), retema terang+teal, dan scan struk
 > (R00–R07) — belum diverifikasi ulang di perangkat; verifikasi terakhirnya masih tertunda pada
-> task R08. Yang bisa dibuktikan kode dan 323 test ada di §5.1.
+> task R08. Yang bisa dibuktikan kode dan 324 test ada di §5.1.
 
 | Alur | Hasil di perangkat | Bukti |
 |---|---|---|
@@ -432,11 +432,11 @@ namun langsung terlihat di perangkat.
 
 ```
 flutter analyze     → 0 issues
-flutter test        → 323 tests, semua lulus
+flutter test        → 324 tests, semua lulus
 flutter build apk --debug → APK terbentuk
 ```
 
-323 test mencakup pemformatan mata uang dan tanggal, parsing nominal, hashing PIN, repository
+324 test mencakup pemformatan mata uang dan tanggal, parsing nominal, hashing PIN, repository
 SQFlite, use case, provider Riverpod, serta widget test untuk setiap layar pada viewport
 393×785 dp — 39 dp lebih sempit daripada emulator, dipilih supaya batas sempit yang paling
 ber kecenderungan meluap ikut teruji.
@@ -462,11 +462,11 @@ Empat keterbatasan berikut perlu diketahui sebelum aplikasi dipakai:
    menyimpan salinan PIN di tempat lain dan tidak menyediakan pertanyaan pemulihan. Ini
    keputusan v2: pemulihan yang aman memerlukan pertukaran kunci yang belum ada di v1.
 
-2. **Pemasangan baru tidak berisi transaksi contoh.** Database hanya men-seed 10 kategori dan satu
+2. **Pemasangan baru tidak berisi transaksi contoh.** Database hanya men-seed 11 kategori dan satu
    dompet "Dompet Utama", sehingga layar kosong sampai pengguna mencatat transaksi. Data contoh
-   (23 baris: 14 bulan berjalan, 9 bulan sebelumnya, 1 pemasukan) hanya muncul pada build demo
-   dengan `--dart-define=CAQU_DEMO_DATA=true`, dan itulah dataset simulasi pada laporan ini.
-   Pemasangan lama (sebelum T35) masih berisi 23 transaksi contoh yang dapat dihapus dengan
+   (90 baris: 30 per bulan selama tiga bulan, termasuk tiga gaji Rp 5.000.000) hanya muncul pada
+   build demo dengan `--dart-define=CAQU_DEMO_DATA=true`, dan itulah dataset simulasi pada laporan
+   ini. Pemasangan lama (sebelum T35) masih berisi 23 transaksi contoh yang dapat dihapus dengan
    "Hapus Semua Data"; aplikasi tidak menandainya.
 
 3. **Dua proyek lain di mesin ini tidak lagi bisa dibuild untuk Android.** Konsekuensi dari

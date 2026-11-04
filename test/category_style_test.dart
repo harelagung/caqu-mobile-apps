@@ -49,6 +49,7 @@ void main() {
       expect(styleTransport.color, AppColors.categoryTransport);
       expect(styleHiburan.color, AppColors.categoryHiburan);
       expect(styleTagihan.color, AppColors.categoryTagihan);
+      expect(styleTempatTinggal.color, AppColors.categoryTagihan);
       expect(styleKesehatan.color, AppColors.categoryKesehatan);
       expect(stylePendidikan.color, AppColors.categoryPendidikan);
       expect(styleLainnya.color, AppColors.categoryLainnya);

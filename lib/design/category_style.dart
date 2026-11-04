@@ -70,6 +70,10 @@ const styleCicilan = CategoryStyle(
   icon: Icons.credit_card,
 );
 const styleKeluarga = CategoryStyle(color: AppColors.categoryKesehatan, icon: Icons.home);
+const styleTempatTinggal = CategoryStyle(
+  color: AppColors.categoryTagihan,
+  icon: Icons.home,
+);
 const styleKesehatan = CategoryStyle(
   color: AppColors.categoryKesehatan,
   icon: Icons.medical_services,
@@ -91,6 +95,7 @@ const seedCategoryStyles = <String, CategoryStyle>{
   'Tagihan': styleTagihan,
   'Cicilan': styleCicilan,
   'Kebutuhan Keluarga': styleKeluarga,
+  'Tempat Tinggal': styleTempatTinggal,
   'Kesehatan': styleKesehatan,
   'Pendidikan': stylePendidikan,
   'Lainnya': styleLainnya,

@@ -253,16 +253,17 @@ Settings that are not relational live in `shared_preferences`: `pin_hash`, `pin_
 
 Applied once when the database is created:
 
-- 10 categories: Makanan, Belanja, Transport, Hiburan, Tagihan, Cicilan, Kebutuhan Keluarga,
-  Kesehatan, Pendidikan, Lainnya
+- 11 categories: Makanan, Belanja, Transport, Hiburan, Tagihan, Cicilan, Kebutuhan Keluarga,
+  Tempat Tinggal, Kesehatan, Pendidikan, Lainnya
 - 1 wallet: "Dompet Utama"
 - 0 transactions by default.
 
-A demo build (`--dart-define=CAQU_DEMO_DATA=true`) adds 23 sample transactions across the current
-and previous month so the summary card, the report, and the SAW ranking have something to show.
-The previous-month rows give C2 a real comparison, and the two extra categories (Cicilan,
-Kebutuhan Keluarga) add a fixed monthly obligation and a high-necessity category to the ranking.
-The one sample income carries no category, because the form does not offer one.
+A demo build (`--dart-define=CAQU_DEMO_DATA=true`) adds 90 sample transactions across the current
+and two previous months so the summary card, the report, and the SAW ranking have something to
+show. Each month has a Rp 5.000.000 salary and about Rp 4.3 million of expenses, leaving a realistic
+surplus. The previous months give C2 a real comparison, and the extra categories (Cicilan,
+Kebutuhan Keluarga, Tempat Tinggal) add a fixed monthly obligation, a high-necessity category, and
+rent to the ranking. Salary rows carry no category, because the form does not offer one.
 
 Consequence: a clean install now reaches the empty states directly, so they are covered by widget
 tests on the default test database rather than by manual inspection. "Hapus Semua Data" still

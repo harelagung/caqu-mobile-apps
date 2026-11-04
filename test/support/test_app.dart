@@ -34,9 +34,9 @@ Future<void> setUpWidgetTest() async {
 /// Pumps the real `CaquApp` over a fresh in-memory database. Returns the database so a test can
 /// read back what the widgets wrote.
 ///
-/// [withSamples] adds the 23 demo transactions, which a report test needs for a non-empty
-/// breakdown. The empty default stays because the absolute totals other tests assert would include
-/// the samples.
+/// [withSamples] adds the demo transactions, which a report test needs for a non-empty breakdown.
+/// The empty default stays because the absolute totals other tests assert would include the
+/// samples.
 Future<AppDatabase> pumpCaquApp(WidgetTester tester, {bool withSamples = false}) async {
   tester.view.physicalSize = _viewport;
   tester.view.devicePixelRatio = _dpr;

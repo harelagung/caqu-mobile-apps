@@ -654,14 +654,16 @@ migration ends up half-applied.
 process lifetime. `sqflite` serialises access internally and a second handle is a second
 connection with its own transaction scope.
 
-**Seed data is applied once, inside `onCreate`.** The 10 categories and 1 wallet are always
-inserted. The 23 sample transactions are optional demo data: they are inserted only when
+**Seed data is applied once, inside `onCreate`.** The 11 categories and 1 wallet are always
+inserted. The 90 sample transactions are optional demo data: they are inserted only when
 `AppDatabase.includeDemoData` is true, which reads the build flag `CAQU_DEMO_DATA` and defaults to
-off. The demo rows are dated relative to install time — the current month plus enough of the
-previous month for C2 to have a real comparison. The two extra categories, Cicilan and Kebutuhan
-Keluarga, exist so the ranking has a spread of necessity values and a fixed monthly obligation.
-The seed runs in `onCreate` rather than in `onUpgrade` so it happens exactly once, and a default
-install reaches the empty states directly. `PRD.md` §7 records both cases.
+off. The demo rows are dated relative to install time — the running month plus the two before it so
+C2 has a real comparison and the report has a short history. Each month carries a Rp 5.000.000
+salary and about Rp 4.3 million of expenses. The extra categories — Cicilan, Kebutuhan Keluarga,
+and Tempat Tinggal — exist so the ranking has a spread of necessity values, a fixed monthly
+obligation, and a rent-like essential cost. The seed runs in `onCreate` rather than in `onUpgrade`
+so it happens exactly once, and a default install reaches the empty states directly. `PRD.md` §7
+records both cases.
 
 **Reset does not re-seed.** "Hapus Semua Data" empties `transaksi` and `dompet` and deletes every
 category except the seeded ones, and nothing repopulates them afterwards. A reset that brought the
@@ -745,7 +747,7 @@ no `is_fee`) so that `case 3` can add the column without a duplicate.
 
 **Version 5 is one column: `kategori.tingkat_kebutuhan`.** It is the C4 input for SAW, an integer
 1–5 with a `CHECK`, `NOT NULL DEFAULT 3`. The `ALTER` is additive and safe: it adds no table,
-moves no row, and every existing category becomes level 3. The migration then backfills the ten
+moves no row, and every existing category becomes level 3. The migration then backfills the eleven
 seeded names from `seedCategories`, so an install that already scored "Makanan" as essential keeps
 that meaning instead of silently resetting it to the default. Categories the user created keep
 level 3 until edited; there is no honest way to infer their score from the data on the device.

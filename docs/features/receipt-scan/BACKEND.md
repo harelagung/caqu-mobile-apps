@@ -23,7 +23,7 @@ Caqu SQLite database, syncing any Caqu data.
 | Money is integer rupiah (`transaksi.nominal`, `CHECK > 0`) | `total` is an integer, no floats anywhere |
 | `tipe` is `expense` or `income` | A receipt is always an expense; the API returns no `tipe` |
 | `tanggal` is a local calendar day | The API returns `YYYY-MM-DD` and no time |
-| 10 seeded categories; users may add more | Default list plus the optional `categories[]` field |
+| Seeded categories; users may add more | Default list plus the optional `categories[]` field |
 | No accounts, offline by design | Anonymous device token; feature disabled offline in the app |
 
 ## 3. Architecture

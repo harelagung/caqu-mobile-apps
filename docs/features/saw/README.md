@@ -119,23 +119,26 @@ PriorityScreen
 
 ## 7. Demo dataset
 
-The 23 sample transactions are applied only with `--dart-define=CAQU_DEMO_DATA=true`: 14 rows in
-the running month, 9 in the previous month, and 1 income. They are the simulation dataset used in
-the course report, not data that ships in a default install.
+The 90 sample transactions are applied only with `--dart-define=CAQU_DEMO_DATA=true`: 30 rows in
+the running month and 30 in each of the two previous months. Each month has one Rp 5.000.000
+salary and about Rp 4.3 million of expenses. They are the simulation dataset used in the course
+report, not data that ships in a default install.
 
 For the running month, the demo data ranks as follows. The weights are the Likert weights in §2.
 
 | Rank | Category | Score |
 |---|---|---|
-| 1 | Belanja | 0.7364 |
-| 2 | Makanan | 0.4418 |
-| 3 | Pendidikan | 0.4358 |
-| 4 | Cicilan | 0.3772 |
-| 5 | Hiburan | 0.3418 |
-| 6 | Kebutuhan Keluarga | 0.3378 |
-| 7 | Tagihan | 0.2397 |
-| 8 | Kesehatan | 0.1753 |
-| 9 | Transport | 0.1660 |
+| 1 | Tagihan | 0.6068 |
+| 2 | Makanan | 0.6056 |
+| 3 | Tempat Tinggal | 0.3662 |
+| 4 | Transport | 0.3644 |
+| 5 | Hiburan | 0.3465 |
+| 6 | Belanja | 0.3171 |
+| 7 | Kesehatan | 0.2732 |
+| 8 | Cicilan | 0.2590 |
+| 9 | Kebutuhan Keluarga | 0.2514 |
+| 10 | Lainnya | 0.2209 |
+| 11 | Pendidikan | 0.2062 |
 
 ## 8. Limitations
 

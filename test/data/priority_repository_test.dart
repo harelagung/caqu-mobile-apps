@@ -179,7 +179,7 @@ void main() {
       expect(data.hasPreviousMonthData, isFalse);
     });
 
-    test('the demo two months produce a ranking with a real C2', () async {
+    test('the demo three months produce a ranking with a real C2', () async {
       final demo = await openTestDatabase(withSamples: true);
       addTearDown(() => demo.close());
       final demoPriority = PriorityRepositorySqflite(demo);
@@ -202,15 +202,17 @@ void main() {
       final data = await demoPriority.forMonth(DateTime.now());
 
       const expected = <(String, double)>[
-        ('Belanja', 0.7364),
-        ('Makanan', 0.4418),
-        ('Pendidikan', 0.4358),
-        ('Cicilan', 0.3772),
-        ('Hiburan', 0.3418),
-        ('Kebutuhan Keluarga', 0.3378),
-        ('Tagihan', 0.2397),
-        ('Kesehatan', 0.1753),
-        ('Transport', 0.1660),
+        ('Tagihan', 0.6068),
+        ('Makanan', 0.6056),
+        ('Tempat Tinggal', 0.3662),
+        ('Transport', 0.3644),
+        ('Hiburan', 0.3465),
+        ('Belanja', 0.3171),
+        ('Kesehatan', 0.2732),
+        ('Cicilan', 0.2590),
+        ('Kebutuhan Keluarga', 0.2514),
+        ('Lainnya', 0.2209),
+        ('Pendidikan', 0.2062),
       ];
 
       expect(data.results.map((result) => result.alternative.name).toList(), [

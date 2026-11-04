@@ -32,7 +32,7 @@ lib/
   core/
     db/
       app_database.dart       open, onCreate, onUpgrade, transaction helper
-      seed_data.dart          10 categories, 1 wallet; 23 demo rows with CAQU_DEMO_DATA
+      seed_data.dart          11 categories, 1 wallet; 90 demo rows with CAQU_DEMO_DATA
     utils/
       currency_format.dart    int rupiah to "Rp 1.200.000"
       thousand_separator_formatter.dart  groups digits as they are typed

@@ -73,13 +73,14 @@ flutter run
 ```
 
 PIN bersifat opsional: peluncuran pertama langsung membuka aplikasi, dan PIN 4 digit dapat
-diaktifkan dari Profil. Database men-seed 10 kategori dan satu dompet "Dompet Utama", tanpa
+diaktifkan dari Profil. Database men-seed 11 kategori dan satu dompet "Dompet Utama", tanpa
 transaksi. Karena saldo dompet dihitung dari transaksi dan tidak ada saldo awal, pada pemasangan
 kosong Anda harus mencatat satu pemasukan terlebih dahulu sebelum dapat menyimpan pengeluaran;
 tanpa itu, form menampilkan "Tidak ada dompet dengan saldo cukup." Data contoh untuk demo
-diaktifkan dengan `flutter run --dart-define=CAQU_DEMO_DATA=true`; pemasangan lama (sebelum T35)
-mungkin masih berisi 23 transaksi contoh dan dapat dibersihkan dengan "Hapus Semua Data" — lihat
-seksi Keterbatasan di [`docs/LAPORAN.md`](docs/LAPORAN.md).
+diaktifkan dengan `flutter run --dart-define=CAQU_DEMO_DATA=true`; build demo berisi 90 transaksi
+selama tiga bulan, sedangkan pemasangan lama (sebelum T35) mungkin masih berisi transaksi contoh
+lama dan dapat dibersihkan dengan "Hapus Semua Data" — lihat seksi Keterbatasan di
+[`docs/LAPORAN.md`](docs/LAPORAN.md).
 
 ## Scan struk opsional (API lokal)
 
@@ -139,7 +140,7 @@ Tiga hal di `android/` akan merusak build jika "dibersihkan". Semuanya disengaja
 ## Tes
 
 ```bash
-flutter test                                        # 323 tes
+flutter test                                        # 324 tes
 flutter test test/data/                             # sqflite_common_ffi, SQL asli
 flutter test test/saw_calculator_test.dart          # normalisasi dan perankingan SAW
 flutter test test/widget/create_transaction_flow_test.dart   # satu alur end-to-end

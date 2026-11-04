@@ -197,7 +197,7 @@ void main() {
     group('demo samples', () {
       setUp(openDemoDatabase);
 
-      test('includeDemoData inserts the 23 sample transactions', () async {
+      test('includeDemoData inserts every sample transaction', () async {
         expect(await _count(db, 'transaksi'), seedTransactions.length);
       });
 
@@ -214,12 +214,34 @@ void main() {
         );
       });
 
-      test('samples span two months, so C2 has a previous period', () async {
+      test('samples span three months, so C2 has a previous period', () async {
         final rows = await db.rawQuery(
           "SELECT DISTINCT strftime('%Y-%m', tanggal/1000, 'unixepoch', 'localtime') AS m "
           'FROM transaksi',
         );
-        expect(rows, hasLength(2));
+        expect(rows, hasLength(3));
+      });
+
+      test('each demo month earns five million and leaves a realistic surplus', () async {
+        final rows = await db.rawQuery(
+          "SELECT strftime('%Y-%m', tanggal/1000, 'unixepoch', 'localtime') AS m, "
+          "SUM(CASE WHEN tipe = 'income' THEN nominal ELSE 0 END) AS income, "
+          "SUM(CASE WHEN tipe = 'expense' THEN nominal ELSE 0 END) AS expense "
+          'FROM transaksi GROUP BY m ORDER BY m',
+        );
+
+        expect(rows, hasLength(3));
+        for (final row in rows) {
+          final income = row['income']! as int;
+          final expense = row['expense']! as int;
+          expect(income, 5000000, reason: '${row['m']} salary');
+          expect(expense, lessThan(income), reason: '${row['m']} must not overspend');
+          expect(
+            income - expense,
+            inInclusiveRange(500000, 1000000),
+            reason: '${row['m']} surplus',
+          );
+        }
       });
 
       test('all sample amounts are positive, as the CHECK requires', () async {
