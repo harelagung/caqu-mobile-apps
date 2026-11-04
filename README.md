@@ -72,11 +72,14 @@ flutter emulators --launch Pixel_3a_XL_API_35   # jika tidak ada
 flutter run
 ```
 
-Peluncuran pertama meminta Anda membuat PIN. Database men-seed 10 kategori dan satu dompet
-"Dompet Utama", tanpa transaksi. Data contoh untuk demo diaktifkan dengan
-`flutter run --dart-define=CAQU_DEMO_DATA=true`; pemasangan lama (sebelum T35) mungkin masih
-berisi 23 transaksi contoh dan dapat dibersihkan dengan "Hapus Semua Data" — lihat seksi
-Keterbatasan di [`docs/LAPORAN.md`](docs/LAPORAN.md).
+PIN bersifat opsional: peluncuran pertama langsung membuka aplikasi, dan PIN 4 digit dapat
+diaktifkan dari Profil. Database men-seed 10 kategori dan satu dompet "Dompet Utama", tanpa
+transaksi. Karena saldo dompet dihitung dari transaksi dan tidak ada saldo awal, pada pemasangan
+kosong Anda harus mencatat satu pemasukan terlebih dahulu sebelum dapat menyimpan pengeluaran;
+tanpa itu, form menampilkan "Tidak ada dompet dengan saldo cukup." Data contoh untuk demo
+diaktifkan dengan `flutter run --dart-define=CAQU_DEMO_DATA=true`; pemasangan lama (sebelum T35)
+mungkin masih berisi 23 transaksi contoh dan dapat dibersihkan dengan "Hapus Semua Data" — lihat
+seksi Keterbatasan di [`docs/LAPORAN.md`](docs/LAPORAN.md).
 
 ## Scan struk opsional (API lokal)
 

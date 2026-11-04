@@ -157,7 +157,7 @@ dalam test suite pada §5.1.
 
 | Story | Ringkasan |
 |---|---|
-| US-1 | Pembuatan PIN pada pemakaian pertama |
+| US-1 | Mengaktifkan kunci aplikasi dari Profil (opsional) |
 | US-2 | Unlock dan auto-lock |
 | US-3 | Tambah transaksi |
 | US-4 | Ubah transaksi |
