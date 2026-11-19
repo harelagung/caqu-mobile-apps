@@ -895,6 +895,7 @@ in `segmentTrack`: the winner is marked, but the list does not turn into a podiu
   SettingsMenuTile("Mode Tampilan", trailing: current choice label)
   SettingsMenuTile("Hapus Semua Data")
   SettingsMenuTile("Tentang Caqu")
+  SettingsMenuTile("Biodata Pengembang")
   Spacer
   caption: app version
   AppBottomNavBar(Profile active)
@@ -934,6 +935,7 @@ Kunci Aplikasi  -> Switch; off -> confirmDialog, on -> CreatePinScreen
 Ganti PIN       -> ChangePinScreen        (Mode C, PinScreenShell; only while on)
 Hapus Semua Data -> AlertDialog            (sheet canvas, destructive; PIN field only while on)
 Tentang Caqu     -> bottom sheet           (sheetElevated)
+Biodata Pengembang -> DeveloperProfileScreen (Mode B, pushed)
 ```
 
 The switch is the whole feature. Off is the shipped default, so the row is what a user reaches for
@@ -962,6 +964,12 @@ too. `confirmDialog` could not carry this, since it has no field to verify with.
 "Tentang Caqu" is a bottom sheet beside "Bantuan" because both are reference text a user opens and
 dismisses, not a place they stay. It reuses `IconTextRow` with `Bantuan`'s tips, so the two sheets
 cannot drift apart.
+
+"Biodata Pengembang" is the one row that leaves the sheet for a full screen: a pushed
+`SheetScreen` with `SheetBackButton`, holding a two-column grid of member cards. Each card is a
+4:5 photo over the NIM in `caption`/`textSecondary` and the name in `bodyMedium`/`textPrimary`,
+centred and capped at two lines. A missing photo file falls back to the member's initial on
+`sheetElevated`, so the screen is never a row of broken-image boxes.
 
 ### 5.12 Loading, empty, and error (T24)
 

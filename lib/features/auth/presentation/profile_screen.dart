@@ -7,6 +7,7 @@ import 'package:caqu/features/auth/presentation/about_sheet.dart';
 import 'package:caqu/features/auth/presentation/auth_providers.dart';
 import 'package:caqu/features/auth/presentation/change_pin_screen.dart';
 import 'package:caqu/features/auth/presentation/create_pin_screen.dart';
+import 'package:caqu/features/auth/presentation/developer_profile_screen.dart';
 import 'package:caqu/features/auth/domain/theme_repository.dart';
 import 'package:caqu/features/auth/presentation/reset_data_dialog.dart';
 import 'package:caqu/features/auth/presentation/theme_choice_sheet.dart';
@@ -126,6 +127,15 @@ class ProfileScreen extends ConsumerWidget {
                   icon: Icons.info_outline,
                   label: 'Tentang Caqu',
                   onTap: () => showTentangCaquSheet(context),
+                ),
+                SettingsMenuTile(
+                  icon: Icons.groups_outlined,
+                  label: 'Biodata Pengembang',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const DeveloperProfileScreen(),
+                    ),
+                  ),
                 ),
                 SettingsMenuTile(
                   icon: Icons.help_outline,
