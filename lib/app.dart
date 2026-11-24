@@ -30,7 +30,8 @@ class _CaquAppState extends ConsumerState<CaquApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Locks while the app is on its way out, so the swap is done before the user comes back.
     // `resumed` deliberately does nothing: only a correct PIN unlocks.
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
       ref.read(lockedProvider.notifier).lock();
     }
   }
@@ -47,7 +48,8 @@ class _CaquAppState extends ConsumerState<CaquApp> with WidgetsBindingObserver {
     final pinConfigured = ref.watch(pinConfiguredProvider);
     final locked = ref.watch(lockedProvider);
     // Loading reads as the default: Otomatis follows the phone, so the splash matches it.
-    final themeChoice = ref.watch(themeChoiceProvider).value ?? ThemeChoice.system;
+    final themeChoice =
+        ref.watch(themeChoiceProvider).value ?? ThemeChoice.system;
 
     return MaterialApp(
       title: 'Caqu',
@@ -111,7 +113,10 @@ class _StartupError extends StatelessWidget {
   Widget build(BuildContext context) {
     return ColoredBox(
       color: context.palette.sheet,
-      child: ErrorState(message: 'Penyimpanan tidak bisa dibuka.', onRetry: onRetry),
+      child: ErrorState(
+        message: 'Penyimpanan tidak bisa dibuka.',
+        onRetry: onRetry,
+      ),
     );
   }
 }
@@ -124,7 +129,11 @@ class _Splash extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(gradient: AppColors.brandCanvasGradient),
       child: Center(
-        child: Image.asset('assets/images/logo_glyph.png', width: 128, height: 128),
+        child: Image.asset(
+          'assets/images/logo_glyph.png',
+          width: 128,
+          height: 128,
+        ),
       ),
     );
   }

@@ -820,6 +820,10 @@ below, the ranked rows, and their proportional track is the bar chart: a second 
 mini bar per row would say the same thing three times. The ring is `CustomPaint` and the bars are
 layout (`FractionallySizedBox`); no plotting package. See `AGENTS.md` §9.
 
+The ring is the screen's one entrance animation: it sweeps in clockwise from twelve o'clock over
+600 ms with an ease-out, replaying whenever the breakdown data changes and rendering instantly
+when the platform asks for reduced motion. `MOTION 1` means one quiet reveal, not a sequence.
+
 A wallet has no stored colour (see §3.1 for categories, which do). The Pemasukan ring and bars
 therefore use one hue stepped by rank: the largest wallet is full `brand` and each smaller one
 steps toward deep teal `textOnBrandSecondary`. That is a sequential encoding, honest for an
