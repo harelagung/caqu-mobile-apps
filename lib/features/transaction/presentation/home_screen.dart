@@ -145,13 +145,21 @@ class HomeScreen extends ConsumerWidget {
 /// height. They are not (48 against 70), so on a 432 x 864 dp device the balance's label lands 22
 /// dp above centre. A `Stack` with `Alignment.center` would fix that and cost three lines; 22 dp
 /// is not worth a second layout.
-class _BrandSummary extends ConsumerWidget {
+class _BrandSummary extends ConsumerStatefulWidget {
   const _BrandSummary({required this.filter});
 
   final TransactionFilter filter;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_BrandSummary> createState() => _BrandSummaryState();
+}
+
+class _BrandSummaryState extends ConsumerState<_BrandSummary> {
+  bool _obscured = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final filter = widget.filter;
     final balance = ref.watch(balanceProvider);
     final summary = ref.watch(monthlySummaryProvider);
     final failed = balance.hasError || summary.hasError;
@@ -185,13 +193,20 @@ class _BrandSummary extends ConsumerWidget {
           balance.when(
             loading: () => const _SummaryPlaceholder(),
             error: (error, stack) => const SizedBox.shrink(),
-            data: (value) => _BalanceFigure(amount: value),
+            data: (value) => _BalanceFigure(
+              amount: value,
+              obscured: _obscured,
+              onToggle: () => setState(() => _obscured = !_obscured),
+            ),
           ),
         const Spacer(),
         if (!failed)
           summary.maybeWhen(
-            data: (value) =>
-                _TotalsPair(expense: value.totalExpense, income: value.totalIncome),
+            data: (value) => _TotalsPair(
+              expense: value.totalExpense,
+              income: value.totalIncome,
+              obscured: _obscured,
+            ),
             orElse: () => const SizedBox.shrink(),
           ),
       ],
@@ -297,18 +312,54 @@ class _Segment extends StatelessWidget {
 /// The middle slot: everything left over across all time, not per period. The only 44 dp figure in
 /// the app, and the one number the brand half exists to answer. A negative balance renders as
 /// negative rather than clamped, the same rule the Dompet screen states for the same figure.
+///
+/// It starts obscured, like a banking app: the balance is the one figure on the screen someone
+/// can read over a shoulder, so it takes a deliberate tap to reveal. The masked form keeps the
+/// `amountHero` size so the slot does not resize, and takes the neutral on-brand colour because a
+/// red or green mask would leak the sign it is hiding.
 class _BalanceFigure extends StatelessWidget {
-  const _BalanceFigure({required this.amount});
+  const _BalanceFigure({
+    required this.amount,
+    required this.obscured,
+    required this.onToggle,
+  });
 
   final int amount;
+  final bool obscured;
+  final VoidCallback onToggle;
 
   @override
   Widget build(BuildContext context) {
-    return _Figure(
-      label: 'Sisa Uang',
-      amount: formatRupiahBalance(amount),
-      color: amount < 0 ? AppColors.expenseOnBrand : AppColors.incomeOnBrand,
-      style: AppTextStyles.amountHero,
+    return Row(
+      children: [
+        Expanded(
+          child: _Figure(
+            label: 'Sisa Uang',
+            amount: obscured
+                ? 'Rp \u2022\u2022\u2022\u2022\u2022\u2022'
+                : formatRupiahBalance(amount),
+            color: obscured
+                ? AppColors.textOnBrandPrimary
+                : amount < 0
+                ? AppColors.expenseOnBrand
+                : AppColors.incomeOnBrand,
+            style: AppTextStyles.amountHero,
+          ),
+        ),
+        IconButton(
+          onPressed: onToggle,
+          tooltip: obscured ? 'Tampilkan sisa uang' : 'Sembunyikan sisa uang',
+          padding: EdgeInsets.zero,
+          color: AppColors.textOnBrandPrimary,
+          constraints: const BoxConstraints.tightFor(
+            width: AppSizes.minTouchTarget,
+            height: AppSizes.minTouchTarget,
+          ),
+          icon: Icon(
+            obscured ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -316,11 +367,19 @@ class _BalanceFigure extends StatelessWidget {
 /// The bottom slot: the two directions the net came from, under the divider. Colour is not what
 /// tells them apart — they sit at 1.03:1 against each other by design, so the labels carry it,
 /// the same rule `currency_format.dart` states for a row's sign.
+///
+/// Both figures obey the same [obscured] flag as the balance above them. The colour stays: the
+/// labels already state each direction, so a mask does not hide anything the row is not saying.
 class _TotalsPair extends StatelessWidget {
-  const _TotalsPair({required this.expense, required this.income});
+  const _TotalsPair({
+    required this.expense,
+    required this.income,
+    required this.obscured,
+  });
 
   final int expense;
   final int income;
+  final bool obscured;
 
   @override
   Widget build(BuildContext context) {
@@ -335,7 +394,9 @@ class _TotalsPair extends StatelessWidget {
             Expanded(
               child: _Figure(
                 label: 'Pengeluaran',
-                amount: formatRupiah(expense),
+                amount: obscured
+                    ? 'Rp \u2022\u2022\u2022\u2022\u2022\u2022'
+                    : formatRupiah(expense),
                 color: AppColors.expenseOnBrand,
                 style: AppTextStyles.amountSubtitle,
               ),
@@ -343,7 +404,9 @@ class _TotalsPair extends StatelessWidget {
             Expanded(
               child: _Figure(
                 label: 'Pemasukan',
-                amount: formatRupiah(income),
+                amount: obscured
+                    ? 'Rp \u2022\u2022\u2022\u2022\u2022\u2022'
+                    : formatRupiah(income),
                 color: AppColors.incomeOnBrand,
                 style: AppTextStyles.amountSubtitle,
               ),
