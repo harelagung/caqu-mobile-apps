@@ -3,6 +3,7 @@ import 'package:caqu/design/app_colors.dart';
 import 'package:caqu/design/app_palette.dart';
 import 'package:caqu/design/app_spacing.dart';
 import 'package:caqu/design/app_text_styles.dart';
+import 'package:caqu/features/auth/presentation/auth_providers.dart';
 import 'package:caqu/features/report/presentation/laporan_screen.dart';
 import 'package:caqu/features/report/presentation/report_providers.dart';
 import 'package:caqu/features/transaction/domain/transaction.dart';
@@ -132,8 +133,9 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-/// The summary on the brand header, in three vertical slots: the period control flush to the top,
-/// the balance in the middle, the period's two totals at the bottom above the seam.
+/// The summary on the brand header, in four vertical slots: the greeting flush to the top, the
+/// period control under it, the balance in the middle, the period's two totals at the bottom
+/// above the seam.
 ///
 /// The balance is the all-time figure from [balanceProvider], so it holds still while the period
 /// moves; only the two totals change. The totals read the shared filter rather than a period of
@@ -142,9 +144,9 @@ class HomeScreen extends ConsumerWidget {
 /// a dead end only changeable from another tab.
 ///
 /// Two `Spacer`s put the middle slot at true centre only when the top and bottom blocks are equal
-/// height. They are not (48 against 70), so on a 432 x 864 dp device the balance's label lands 22
-/// dp above centre. A `Stack` with `Alignment.center` would fix that and cost three lines; 22 dp
-/// is not worth a second layout.
+/// height. They are not (the greeting, the period control and a custom range's label against the
+/// totals), so the balance's label sits a few dp above centre. A `Stack` with `Alignment.center`
+/// would fix that and cost three lines; a few dp is not worth a second layout.
 class _BrandSummary extends ConsumerStatefulWidget {
   const _BrandSummary({required this.filter});
 
@@ -160,12 +162,17 @@ class _BrandSummaryState extends ConsumerState<_BrandSummary> {
   @override
   Widget build(BuildContext context) {
     final filter = widget.filter;
+    final name = ref
+        .watch(userNameProvider)
+        .when(data: (value) => value, loading: () => '', error: (error, stack) => '');
     final balance = ref.watch(balanceProvider);
     final summary = ref.watch(monthlySummaryProvider);
     final failed = balance.hasError || summary.hasError;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _Greeting(name: name),
+        const SizedBox(height: AppSpacing.sm),
         _PeriodSegments(filter: filter),
         // The three named periods are already named on the segments, so a second line repeating
         // them is noise. A custom range from the date picker has no segment to light up, and a
@@ -210,6 +217,26 @@ class _BrandSummaryState extends ConsumerState<_BrandSummary> {
             orElse: () => const SizedBox.shrink(),
           ),
       ],
+    );
+  }
+}
+
+/// One line, above the period control. It is subordinate to the balance on purpose — the greeting
+/// is orientation, the balance is the answer — so it takes the secondary on-brand colour rather
+/// than the primary one the figures use. An unset name still gets a welcome instead of a bare
+/// "Halo,".
+class _Greeting extends StatelessWidget {
+  const _Greeting({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      name.isEmpty ? 'Selamat datang' : 'Halo, $name',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textOnBrandSecondary),
     );
   }
 }
