@@ -46,3 +46,9 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+/AGENTS.md
+/PROGRESS.md
+/LAPORAN_VERIFIKASI_T35_T36.md
+/.opencode/
+/docs/
