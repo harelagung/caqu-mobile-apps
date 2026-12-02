@@ -122,6 +122,45 @@ flutter build apk --debug        # build/app/outputs/flutter-apk/app-debug.apk
 
 Build debug berukuran ~190 MB karena membawa semua ABI. Itu wajar, bukan bug packaging.
 
+## Rilis
+
+Build debug hanya untuk pengembangan. Untuk tester, pakai release APK; untuk Play Store, pakai
+Android App Bundle (AAB).
+
+```bash
+flutter build apk --release        # build/app/outputs/flutter-apk/app-release.apk
+flutter build appbundle --release  # build/app/outputs/bundle/release/app-release.aab
+```
+
+Jalankan `flutter analyze` dan `flutter test` sebelum build rilis. Naikkan `version` di
+`pubspec.yaml` untuk setiap build yang dibagikan, misalnya `1.0.0+2`; angka setelah `+` adalah
+versionCode dan harus selalu naik.
+
+### Signing
+
+Build release memakai upload key dari:
+
+- `android/app/upload-keystore.jks`
+- `android/key.properties` (berisi password; gitignored)
+
+Keduanya tidak boleh di-commit atau dibagikan. Backup keduanya di luar repository. Tanpa file
+tersebut, APK/AAB tidak bisa ditandatangani ulang dengan identitas yang sama. Jangan menyalin
+password ke README, issue, atau chat.
+
+### Play Store
+
+1. Upload AAB ke Play Console.
+2. Lengkapi privacy policy dan Data safety. Aplikasi menyimpan data secara lokal; jika scan struk
+   diaktifkan, deklarasikan juga pengiriman foto ke API.
+3. Akun personal yang dibuat setelah 13 November 2023 harus menjalankan closed testing dengan
+   minimal 12 tester yang opt-in terus-menerus selama 14 hari sebelum mengajukan production access.
+4. Play App Signing menandatangani ulang AAB dengan app signing key Google. Tester yang memasang
+   APK sideload perlu uninstall dulu sebelum memasang versi dari Play Store.
+
+APK yang dibagikan langsung memakai upload key. Jika tester sebelumnya memasang build debug, mereka
+juga harus uninstall dulu karena tanda tangannya berbeda. Build APK release tanpa
+`CAQU_API_BASE_URL` tetap mematikan fitur scan struk.
+
 ## Pengaturan khusus mesin
 
 Tiga hal di `android/` akan merusak build jika "dibersihkan". Semuanya disengaja.
